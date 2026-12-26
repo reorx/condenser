@@ -1,6 +1,6 @@
 ---
 created: 2026-08-21
-updated: 2026-11-15
+updated: 2026-12-27
 tags:
   - ios
   - swiftui
@@ -368,14 +368,14 @@ required-reason API 是 UserDefaults/CA92.1 —— 新增文件时间戳、磁�
 生成；asc CLI 认证已持久化到系统钥匙串（默认 profile `reorx-admin`，Admin 角色，裸跑即可）。
 **ASC app record 已创建（2026-08-13）**：`com.reorx.condenser` / SKU `condenser-ios`，
 经 `asc web apps create` 无头创建——app id、设备与 API key 等标识不入公开库，见私密 KB
-`kb.private/condenser/kb/docs/ios-app-store-release.md`；剩余发布步骤（隐私标签/截图/
-文案/定价/demo 账号）见 `ios/AGENTS.md`「App Store 发布」。
+`~/Code/kb.private/condenser/kb/docs/ios-app-store-release.md`。隐私标签、截图、文案、定价与
+审核 demo 以私密 KB 为准，工程命令和提审限制见 [App Store 发布](../../ios/AGENTS.md#app-store-发布)。
 ~~⚠️ 阻塞点：付费 Team 下一台设备都没注册过~~ —— **已解除（2026-08-13）**：USB 连机跑
 `make device`，`-allowProvisioningDeviceRegistration` 把这台 iPhone 自动
 注册进了 Team（ASC API 实测可见），签名链路首次真正跑通。当时的安装一步被预告过的一次性
 迁移挡住（旧 app 是旧免费 Personal Team 签的，`application-identifier` 前缀不匹配，
 iOS 拒绝覆盖）——删旧 app 重装即可，装好后重走 `/authorize` 配对。历史教训与 Wi-Fi 构建
-限制见 `ios/AGENTS.md` 的「真机部署」。**`make archive` 已实跑验证（2026-08-13）**：
+限制见 [真机部署](../../ios/AGENTS.md#真机部署)。**`make archive` 已实跑验证（2026-08-13）**：
 ipa 落地 `.build/DerivedData/export/Condenser.ipa`，签名 Apple Distribution（云签名
 自动补发分发证书），App Store 型 profile 有效期 1 年——发布链路本地部分全通。
 **首版素材全部上架（2026-08-15）**：文案 / 分类（NEWS+PRODUCTIVITY）/ 年龄分级（4+）/

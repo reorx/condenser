@@ -1,6 +1,6 @@
 ---
 created: 2026-08-21
-updated: 2026-10-27
+updated: 2026-12-27
 tags:
   - database
   - sqlite
@@ -12,8 +12,8 @@ tags:
 
 One SQLite file, shared between [telememo](https://pypi.org/project/telememo/) (a PyPI
 dependency) and condenser. condenser's peewee models bind to telememo's `db` instance, so
-everything runs on one connection. `SCHEMA_VERSION` lives in `condenser/db.py` (currently
-**21**).
+each thread shares a connection across both sets of models. `SCHEMA_VERSION` lives in
+`condenser/db.py` (currently **21**).
 
 ## Table ownership
 
@@ -299,7 +299,7 @@ plus the `items.py` triple and a sort timestamp as `UNINDEXED` columns.
 - Upgrade is a **backfill** (`search.ensure_index`): everything in the table is derived
   from the source tables. Measured 80ms at 2630 items (~0.3s extrapolated to
   production), so it runs inline at startup.
-- Tokenizer + query semantics live in `search.py` (see the module table in AGENTS.md);
+- Tokenizer and query semantics live in `search.py` (see [backend modules](../../AGENTS.md#backend-modules)).
   `TOKENIZER_VERSION` bumps trigger a rebuild — including for a **new source** (4: RSS,
   2026-08-20), since an archive predating a source is missing from the index just as
   silently as a tokenizer change makes it wrong.

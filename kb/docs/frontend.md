@@ -1,6 +1,6 @@
 ---
 created: 2026-09-28
-updated: 2026-09-28
+updated: 2026-12-27
 tags:
   - frontend
   - react
@@ -11,11 +11,9 @@ tags:
 
 # Frontend — cross-cutting behavior
 
-How the web frontend behaves across views: the auth gate, reading state, the reading-view
-shell, cache mutation rules and the per-source surfaces. Moved out of the root `AGENTS.md`
-on 2026-09-28; this is the behavior half, and `frontend/AGENTS.md` is the inventory half
-(one row per component, plus `hooks/` and `lib/`). Read this before changing a behavior
-that spans more than one component.
+Read the relevant behavior sections before changing anything that spans components.
+The behavior guide moved from the root AGENTS.md on 2026-09-28. The
+[module inventory](#module-inventory) below follows the [frontend maintenance and verification rules](../../frontend/AGENTS.md).
 
 Stack: React 19 + Vite 6 + TS (strict) + Tailwind v4 + shadcn/ui (new-york) + TanStack
 Query v5 + React Router v7, pnpm. The backend serves `frontend/dist` at `/` when it exists.
@@ -268,3 +266,184 @@ contract is in `lib/vibeReader.ts`'s comments and its test; the plan is
   A user feed's `name` stays NULL until the first push teaches the display name, and the
   row shows `@handle` until then.
 - Feedback (thumbs and down-reason chips) is documented in `kb/docs/x-feedback.md`.
+
+## Module inventory
+
+Paths start at `frontend/src/` under `components/`, `pages/`, `hooks/` or `lib/`.
+Keep one purpose line per module when adding, removing,
+renaming, moving or changing responsibilities. See [frontend rules](../../frontend/AGENTS.md#rules)
+for placement and generated UI exclusions. Related Swift views are noted below.
+
+### Components
+
+#### Shared components
+
+| Component | Purpose |
+|---|---|
+| `Sidebar` | Unread `/`, All `/?all=1`, Saved, Forwards, Search, Filters, Subscriptions, settings and one source group per `GET /api/sources` entry |
+| `SidebarSourceGroup` | Collapsible `/s/:source` header (`useCollapsedSources`), private `SidebarSubLink` dispatch |
+| `SidebarChannelLink` + `navLinkClass` | Telegram channel row and shared nav class |
+| `SidebarHnFeedLink` | Single HN feed → `/s/hn` |
+| `SidebarXFeedLink` | Full feed → `/s/x/:feed` (`XGlyph` for For You/Following, `XAvatar` for accounts). Aggregate obeys `XAggregateMenu` |
+| `SidebarRssFeedLink` | `/s/rss/:feed` with percent-encoded URL key |
+| `PageHeader` + `IconBadge` | Reading header (icon, title, meta, actions) and muted lucide circle |
+| `CalendarPopover` | Only dates with content in current channel/source/feed |
+| `ChannelFilter` + `AllChannelsHidden` | Multi-channel visibility dropdown and all-hidden empty state |
+| `ChannelFilterOption` | Channel visibility row |
+| `ChannelAvatar` / `XAvatar` | Proxied avatars with colored initial fallback |
+| `HnGlyph` / `TgGlyph` / `XGlyph` / `RssGlyph` | Matching colored squares (RSS uses em) |
+| `HnFeedRulesMenu` | Future HN admissions (day quota, score floor, peak rank). Server merges one-key PATCHes |
+| `SettingsDialog` | Telegram, theme, unread, 语言, forward channel, Vibe Reader, devices, lock. Only post-gate login via Connect Telegram → `/connect-telegram` |
+| `LanguageOption` | Global 语言 pill, PATCH whole list per toggle |
+| `SegmentedOption` | Settings theme/unread segment, icon above label |
+| `DeviceList` | List and revoke device tokens in Settings |
+| `ConfirmDialog` | Confirm modal with destructive and pending states |
+| `VibeReaderPrompt` | Renders nothing, raises one-time 「开启联动？」 toast on unlinked hello. Only dismissal persists locally |
+| `VibeReaderDot` | Settings bridge indicator (green linked, grey unlinked, absent without bridge) |
+| `UnreadBadge` | Hide zero, cap at `999+` |
+| `Spinner` + `FullScreenSpinner` | Inline and full-screen spinners |
+
+#### components/timeline
+
+| Component | Purpose |
+|---|---|
+| `Timeline` | Presentational day list, infinite scroll, new banner, loading/error/empty states |
+| `TimelineDayGroup` | Static day divider and source dispatch |
+| `TimelineSkeleton` | Loading rows |
+| `DatedItemRow` | Per-item date and source dispatch for Saved, Search and Forwards |
+| `MessageCard` | `item.telegram` header, text, media, webpage preview, forwarded-in box |
+| `HnCard` | Title link, AI summary, admission badge (`hn.day_rank` from `qualified_rank`), meta, prefetched `LinkPreviewCard`, clamped self-post HTML. Vibe Reader links use `hnLinkAttrs` |
+| `RssCard` | Feed, title link, AI summary or server text excerpt (no list HTML), 「查看全文」 opens pane |
+| `XCard` | Author, linkified body with RT caption or article card, `XMedia`, `XQuoteCard`. Always render `XVerdictBadge` · metrics · `XFeedbackButtons` footer |
+| `XQuoteCard` | Depth-one quote styled like a forward |
+| `MessageMedia` / `MediaThumb` | Telegram single or 2/3-column grid and skeleton thumb with reserved aspect and file fallback |
+| `XMedia` / `XMediaThumb` | Tweet layout and thumb (video badge, images via `/api/preview/image`) |
+| `Lightbox` / `XLightbox` | Fullscreen Telegram message proxy / X proxied origin URLs (video links out) |
+| `WebPagePreview` | Telegram inline preview |
+| `LinkPreviewCard` | Self-fetched preview in pane and `HnCard` |
+| `AiSummaryBlock` + `displaySummary` | Shared summary quote and presence check (iOS `AiSummaryBlock`) |
+| `XFeedbackButtons` | 👍/👎 via `useFeedback`, click lit side to clear, 👎 opens one-shot reason chips. See [X feedback](x-feedback.md) |
+| `XVerdictBadge` | For You chip opens pane, hidden for `neutral` and `null` |
+| `XVerdictDetail` | 判定 row with score, neighbours, channel votes and model version |
+| `ForwardedBadge` | 「我转发过这条」 from outbound `forwarded_by_me`, independent of inbound `telegram.is_forwarded` |
+| `AnnotationBadge` | 「我在这条上写过东西」 via `hasNotes` (note or highlight) |
+| `VibeReaderBadge` | Last-touched outbound link status via `useVibeReaderStatus` |
+| `ItemDetailPane` | Single 条目详情 sheet in `AppShell` (see [pane structure](#item-detail-pane-and-link-previews)) |
+| `ItemDetailInfo` | Source label/value pairs including pane-only HN admission time, X down reason and verdict details |
+| `ItemDetailBody` | `AnnotatedText` around Telegram text, HN self-post, `xBodyText` or lazy RSS/X article |
+| `MessageStatsRow` + `ReactionChip` | Live Telegram views, forwards, reactions via `useMessageStats`, never stored |
+| `ItemNoteDialog` | 条目评论 (iOS `ItemNoteSheet`), replace or clear. 保存并转发 saves before prefilling `ForwardDialog` |
+| `ForwardDialog` | 转发到我的频道 for all sources (`POST /api/forward`), stamp success unless `recorded: false` |
+
+#### components/annotations
+
+| Component | Purpose |
+|---|---|
+| `AnnotatedText` | Locate DOM quotes and paint with CSS Custom Highlight API without React node changes. Select for 高亮, click for 评论 / 删除 |
+| `AnnotationCommentDialog` | Highlight comment (iOS `AnnotationCommentSheet`), empty removes only the comment |
+| `AnnotationOrphans` | List 「失效的高亮」 for missing quotes |
+
+#### components/search
+
+| Component | Purpose |
+|---|---|
+| `SearchFilters` | Scope, All / Unread / Saved and sort below box |
+| `SearchScopeMenu` + `SearchScopeOption` | Flat all/source/subscription menu from `GET /api/sources` including paused rows, exports `sourceGlyph` |
+| `SearchFilterChip` | Header-size icon and label |
+| `SearchResults` | Offset-paged `DatedItemRow` list, no scroll-to-read, 422 means “nothing searchable” |
+
+#### components/forwards
+
+| Component | Purpose |
+|---|---|
+| `ForwardRecordRow` | `/forwards` time, target, comment and actions above optional snapshot (`DatedItemRow`). Delete only local record |
+
+#### components/filters
+
+| Component | Purpose |
+|---|---|
+| `CreateFilterDialog` | Scope, channel, keyword and live preview |
+| `ScopeOption` | Global / Single channel card |
+| `ChannelPicker` + `ChannelPickerOption` | Searchable single channel and option |
+| `FilterPreviewResult` + `FilterPreviewSample` | Loading/error/summary, near-miss rewrite (`Use arc*`), samples and one match |
+| `HighlightedText` | Wrap server code-point ranges in `<mark>`, never match locally |
+| `FilterGroupSection` + `FilterGroup` type | Scope section and type for `FiltersView.groupFilters` |
+| `FilterKeywordChip` | Removable keyword pill |
+
+#### components/subscriptions
+
+| Component | Purpose |
+|---|---|
+| `TelegramSection` | Browse, add by handle and list channels |
+| `SubscriptionRow` | Channel enable switch, actions and confirmations |
+| `AddByHandleDialog` | Public @handle or t.me link |
+| `BrowseChannelsDialog` + `BrowseChannelRow` | Joined-channel multi-select and row |
+| `HackerNewsSection` | Subscribe, pause sampling, `HnFeedRulesMenu` and status |
+| `XSection` | Add For You/Following/account, list rows, probe status (last push, parse errors, `XVerdictLine` inactivity explanation) |
+| `XSubscriptionRow` | Archive size, last push, filter counts, `XLangFilterToggle`, `XAggregateMenu`, pause, unsubscribe |
+| `XAggregateMenu` | For You/Following inclusion (`config.aggregate`), no “recommended only” for unjudged Following |
+| `XLangFilterToggle` | For You ingest uses global language list (`config.lang_filter`), warn on empty |
+| `RssSection` | URL add, browser OPML import, sorted `RssSubscriptionRow` list, polling and summary status lines. See module for adaptive `refetchInterval` and sort tiers |
+| `RssSubscriptionRow` | Miniflux-style facts, verbatim error, refresh, pause, unsubscribe. Separate 异常 (yellow), failure (red), recovered warning (amber) |
+
+### Pages
+
+| Page | Purpose |
+|---|---|
+| `AppShell` | Desktop sidebar, mobile drawer, content, `ItemDetailPane`, `VibeReaderPrompt`, `installVibeReader(document)` |
+| `TimelineView` | Owns timeline query and channel filter for `/`, `/c/:channelId`, `/s/:source`, `/s/:source/:feed` |
+| `RecordsView` | `/saved` |
+| `ForwardsView` | `/forwards` offset-paged publish log |
+| `SearchView` | `/search` local debounced draft, committed query and filters in URL |
+| `FiltersView` | `/filters` keywords by scope |
+| `SubscriptionsView` | `/subscriptions` tab per source |
+| `AppLogin` / `TgLogin` | Password unlock / Telegram step login (also `/connect-telegram`) |
+| `AuthorizeView` | iOS device authorization via cookie in `App.tsx` before Telegram gate |
+
+### Hooks
+
+| Hook | Purpose |
+|---|---|
+| `useTgStatus` | `tg-status` auth gate |
+| `useSources` | `GET /api/sources` tree for sidebar, search and Telegram gate |
+| `useSubscriptions` + `useChannelLabels` | Telegram subscriptions and timeline channel ID → title join |
+| `useSubscriptionMutations` | Enable/delete Telegram subscription |
+| `useTimeline` / `useTimelineDays` / `useNewContent` / `useBulkRead` | Pages / calendar / poll / mark all read, all scoped by `source` and `feed` |
+| `useInfiniteScrollSentinel` | Tail sentinel for Timeline, SearchResults and ForwardsView |
+| `useScrollToRead` | 看过即读 |
+| `useChannelFilter` | Visibility per channel on multi-channel views |
+| `useRefresh` | Refresh one/all channels, fetch older or reset one |
+| `useCollapsedSources` | Persist sidebar collapse |
+| `useSaveToggle` / `useHideItem` + `useUnhideItem` / `useFeedback` / `useNote` | Optimistic changes across item caches via `lib/itemCaches.ts`, rollback on error |
+| `useItemAnnotations` | Pane highlights (iOS `ItemAnnotationsModel`) |
+| `useForwards` + `useDeleteForward` | Paged `['forwards']` log, non-optimistic deletion |
+| `useSearch` + `scopeParams` | Paged `['search']`, sole scope → API translation |
+| `useRssArticle` / `useXArticle` | On-demand pane article |
+| `useLinkPreviews` + `useUrlPreview` | Telegram message previews / single URL preview |
+| `useMessageStats` | Live Telegram pane stats (`staleTime: 0`) |
+| `useAppMeta` + `useSetForwardChannel` / `useSetLanguages` | Runtime settings |
+| `useAllFilters` + `useCreateFilter` / `useDeleteFilter` | Keyword filter CRUD |
+| `useHnFeedRules` | Admission options, defaults, tooltip and single-key PATCH |
+| `useXAggregate` | Aggregate modes and PATCH |
+| `useVibeReader` | Bridge `available`, `linked`, `version`, `setLink` |
+
+### Lib
+
+| Module | Purpose |
+|---|---|
+| `api.ts` | Typed fetch (`ApiError`, `errorMessage`) and proxy URLs |
+| `types.ts` | Backend JSON mirror |
+| `queryClient.ts` | Query client and global 401 handling |
+| `itemCaches.ts` | All item caches, `patchItem`, `removeItem`, `findItem`, `invalidateItemLists` |
+| `itemDetailPane.tsx` | Open envelope context |
+| `sources.ts` | Source/row labels, URLs (`hnCommentsUrl`, `xTweetUrl`), synthetic X keys, `FEEDBACK_REASONS` |
+| `xUrls.ts` | t.co expansion and shared `xBodyText` for `XCard` and pane |
+| `format.ts` | UTC day keys, dates, `tgMessageUrl`, `channelName`, `compactNumber` |
+| `linkify.tsx` / `extractUrls.ts` | Render links / extract URLs for links and pane |
+| `sanitize.ts` | DOMPurify for HN, RSS and X articles, `proxyImages` |
+| `annotate.ts` | Quote relocation matching Kit `Annotations.swift`, `selectionContext`, `hasNotes` |
+| `domText.ts` | DOM text index, offset ↔ Range, selection and caret |
+| `vibeReader.ts` | Protocol copy, bridge store, click delegate, per-URL status |
+| `theme.tsx` / `unreadIndicator.tsx` | Theme and unread providers |
+| `swUpdate.ts` / `swDenylist.ts` / `pwa.ts` | Update prompt / service-worker navigation denylist / standalone sizing |
+| `utils.ts` | `cn` |
