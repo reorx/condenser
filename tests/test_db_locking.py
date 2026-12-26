@@ -24,14 +24,16 @@ in the codebase issues a write as its first statement (a bare ``get_or_create``
 runs its SELECT outside any transaction), which starts the transaction as a
 writer and stays on the busy-handler path.
 
-Each test freezes the transaction inside its read-to-write gap (by
-monkeypatching the first write), commits a write from another connection, then
-resumes — a deterministic replay of the interleaving. Red on deferred, green on
-IMMEDIATE.
+Each test pauses the transaction before its first write. Another connection
+tries to become a writer without waiting. If it can, commit a competing write
+before resuming to reproduce the stale snapshot. Otherwise let both writers
+finish immediately, without waiting for an event timeout to break the tie.
 """
 
 import os
+import sqlite3
 import threading
+from contextlib import closing
 
 from telememo import db as tdb
 
@@ -59,32 +61,45 @@ def _run_in_thread(fn):
 
 
 def _commit_during_gap(monkeypatch, model, method, txn):
-    """Run ``txn`` on a worker thread, pause it at ``model.method`` (its first
-    write), commit an unrelated write from this thread's connection, resume.
-
-    The pause is a bounded wait rather than a strict handshake: under IMMEDIATE
-    the worker holds the write lock through the gap, so this thread's probe
-    write *blocks* in the busy handler until the worker times out and commits —
-    which is exactly the post-fix behavior being pinned.
-    """
+    """Probe the worker's lock without changing either peewee connection's timeout."""
     in_gap = threading.Event()
     resume = threading.Event()
     real = getattr(model, method)
 
     def paused(cls, *args, **kwargs):
         in_gap.set()
-        resume.wait(timeout=1.0)
+        assert resume.wait(timeout=5), 'transaction never released by the competing writer'
         return real(*args, **kwargs)
 
     monkeypatch.setattr(model, method, classmethod(paused))
 
     t, result = _run_in_thread(txn)
-    assert in_gap.wait(timeout=5), 'transaction never reached its first write'
-    db.set_meta('locking_probe', '1')  # any committed write invalidates the snapshot
-    resume.set()
-    t.join(timeout=15)
-    assert not t.is_alive(), 'transaction thread wedged'
+    try:
+        assert in_gap.wait(timeout=5), 'transaction never reached its first write'
+        with closing(sqlite3.connect(os.environ['CONDENSER_DB_PATH'], timeout=0)) as probe:
+            try:
+                probe.execute('BEGIN IMMEDIATE')
+            except sqlite3.OperationalError as exc:
+                # Python 3.10 lacks sqlite_errorname.
+                assert str(exc) == 'database is locked'
+                assert getattr(exc, 'sqlite_errorname', 'SQLITE_BUSY') == 'SQLITE_BUSY'
+                blocked = True
+            else:
+                probe.rollback()
+                blocked = False
+
+        if blocked:
+            resume.set()
+        # With deferred BEGIN the worker is still paused, so this commit
+        # invalidates its snapshot before it can attempt the first write.
+        db.set_meta('locking_probe', '1')
+    finally:
+        resume.set()
+        t.join(timeout=15)
+        assert not t.is_alive(), 'transaction thread wedged'
+    assert db.get_meta('locking_probe') == '1'
     assert 'error' not in result, f'concurrent writer broke the transaction: {result["error"]!r}'
+    assert blocked, 'transaction did not hold the write lock before its first write'
     return result['value']
 
 

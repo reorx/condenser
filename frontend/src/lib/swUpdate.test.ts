@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setupUpdatePrompt, UPDATE_CHECK_INTERVAL_MS, type RegisterSWOptions, type SWDocument } from './swUpdate';

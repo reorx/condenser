@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest';
 
 import { NAVIGATE_FALLBACK_DENYLIST } from './swDenylist';

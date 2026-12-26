@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 // Ports the CondenserKit AnnotationsTests cases: the two clients must agree on
 // where a stored quote lands, or a highlight made on one platform drifts on the
 // other. Same fixtures, same expectations (ios/CondenserKit/Tests/.../AnnotationsTests.swift).
