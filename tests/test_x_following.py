@@ -11,14 +11,23 @@ that can never be recovered.
 import json
 import os
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 
+import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from condenser import db, x
 from condenser.app import create_app
+from probe.condenser_probe.client import ProbeClient, ServerError
 
 FIXTURES = Path(__file__).parent / 'fixtures' / 'x'
+
+
+@pytest.fixture(autouse=True)
+def _keep_archived_samples(monkeypatch):
+    monkeypatch.setenv('CONDENSER_CLEANUP_X_ENABLED', 'false')
 
 
 def _client():
@@ -179,25 +188,47 @@ def test_push_is_refused_while_the_source_is_disabled(env, monkeypatch):
 # --- when the probe is asked to sync ------------------------------------------
 
 
-def test_probe_config_asks_for_a_sync_when_the_list_has_never_been_synced(env):
-    _init()
-    db.add_x_subscription('foryou', name='X For You', config=x.default_config('foryou'))
+def test_probe_client_syncs_following_and_pushes_only_to_active_feeds(env, monkeypatch):
+    monkeypatch.setenv('CONDENSER_X_ENABLED', 'true')
+    monkeypatch.setenv('CONDENSER_X_FOLLOWING_SYNC_HOURS', '24')
+    monkeypatch.setenv('CONDENSER_X_FOLLOWING_MAX_AGE_HOURS', '24')
     with _client() as client:
         _login(client)
-        assert client.get('/api/sources/x/probe-config').json()['sync_following'] is True
+        assert _subscribe(client, 'foryou').status_code == 200
+        token = client.post('/api/auth/device', json={'name': 'Test Probe'}).json()['token']
+        client.cookies.clear()
+        assert client.get('/api/sources/x/probe-config').status_code == 401
 
+        # Forward the actual Bearer request, headers and body intact, to the ASGI app.
+        transport = httpx.MockTransport(partial(client.send, stream=True))
+        with monkeypatch.context() as patch:
+            patch.setattr(httpx, 'Client', partial(httpx.Client, transport=transport))
+            probe = ProbeClient(str(client.base_url), token)
 
-def test_probe_config_stops_asking_once_the_list_is_fresh(env):
-    _init()
-    db.add_x_subscription('foryou', name='X For You', config=x.default_config('foryou'))
-    with _client() as client:
-        _login(client)
-        _push_following(client, _users('alice'))
-        assert client.get('/api/sources/x/probe-config').json()['sync_following'] is False
+        with probe:
+            config = probe.probe_config()
+            assert [f['channel_id'] for f in config['feeds']] == ['foryou']
+            assert config['sync_following'] is True
+            assert probe.push_following(_users('alice'))['stored'] == 1
+            assert probe.probe_config()['sync_following'] is False
+            stale = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=25)
+            db.set_meta(db.FOLLOWING_SYNCED_META_KEY, stale.isoformat(sep=' ', timespec='seconds'))
+            assert probe.probe_config()['sync_following'] is True
 
-        stale = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=25)
-        db.set_meta(db.FOLLOWING_SYNCED_META_KEY, stale.isoformat(sep=' ', timespec='seconds'))
-        assert client.get('/api/sources/x/probe-config').json()['sync_following'] is True
+            client.headers['Authorization'] = f'Bearer {token}'
+            assert _subscribe(client, 'following').status_code == 200
+            feed = next(f for f in probe.probe_config()['feeds'] if f['kind'] == 'following')
+            channel = feed['channel_id']
+            result = probe.ingest(channel, [_entry(11, 'alice'), _entry(12, 'stranger')])
+            assert result['new_items'] == 1 and result['filtered_ads'] == 1
+            page = _timeline(client, source='x', feed=channel)
+            assert [item['key'] for item in page['items']] == ['x:11']
+
+            paused = client.patch(f'/api/sources/x/subscriptions/{channel}', json={'enabled': False})
+            assert paused.status_code == 200
+            with pytest.raises(ServerError, match='POST /api/sources/x/ingest -> 404'):
+                probe.ingest(channel, [_entry(13, 'alice')])
+            assert db.get_x_tweet(13) is None
 
 
 def test_probe_config_does_not_ask_when_nothing_is_subscribed(env):

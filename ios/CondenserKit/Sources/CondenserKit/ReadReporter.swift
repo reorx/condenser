@@ -43,10 +43,18 @@ public final class ReadReporter {
         await flush()
     }
 
+    // 内部可替换的延时任务，让测试能控制到期并等待这一批完成。
+    @ObservationIgnored
+    var delayedTask: @MainActor (Duration, @escaping @MainActor () async -> Void) -> Task<Void, Never> = { delay, send in
+        Task {
+            try? await Task.sleep(for: delay)
+            await send()
+        }
+    }
+
     private func scheduleFlush(after delay: Duration) {
         flushTask?.cancel()
-        flushTask = Task {
-            try? await Task.sleep(for: delay)
+        flushTask = delayedTask(delay) { [self] in
             guard !Task.isCancelled else { return }
             await flush()
         }

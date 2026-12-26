@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from condenser import db, filters
 from condenser.app import create_app
 from tests.conftest import md, seed_channel, seed_messages
-from tests.test_multi_source import _future_naive, seed_hn, subscribe_hn
+from tests.test_multi_source import _future_naive, keys_of, seed_hn, subscribe_hn
 
 
 def _client():
@@ -24,12 +24,17 @@ def _login(client):
     assert client.post('/api/auth/login', json={'password': 'pw'}).status_code == 200
 
 
-def _count(client, head, **params):
-    resp = client.get('/api/timeline/new/count', params={'after': head, **params})
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert set(body) == {'count'}, 'count-only payload — no items'
-    return body['count']
+def _assert_new(client, head, expected, **params):
+    """Small pages only: the full poll has a fetch cap, the count does not."""
+    assert head
+    params = {'after': head, **params}
+    poll = client.get('/api/timeline/new', params=params)
+    count = client.get('/api/timeline/new/count', params=params)
+    assert poll.status_code == 200, poll.text
+    assert count.status_code == 200, count.text
+    assert keys_of(poll.json()['items']) == expected
+    assert poll.json()['count'] == len(expected)
+    assert count.json() == {'count': len(expected)}
 
 
 def test_count_is_zero_at_head_and_grows_with_new_messages(env):
@@ -40,13 +45,13 @@ def test_count_is_zero_at_head_and_grows_with_new_messages(env):
         db.add_subscription(1)
         head = client.get('/api/timeline').json()['head_cursor']
 
-        assert _count(client, head) == 0
-
-        seed_messages([md(1, 12, 3), md(1, 13, 4)])
-        filters.recompute_messages(1, [12, 13])
-        assert _count(client, head) == 2
-        # agrees with the full poll
-        assert client.get(f'/api/timeline/new?after={head}').json()['count'] == 2
+        _assert_new(client, head, [])
+        seed_messages([md(1, 12, 3)])
+        filters.recompute_messages(1, [12])
+        _assert_new(client, head, ['tg:1:12'])
+        seed_messages([md(1, 13, 4)])
+        filters.recompute_messages(1, [13])
+        _assert_new(client, head, ['tg:1:13', 'tg:1:12'])
 
 
 def test_count_telegram_album_is_one_unit(env):
@@ -61,8 +66,7 @@ def test_count_telegram_album_is_one_unit(env):
         seed_messages([md(1, 20 + i, 5, grouped_id=777, has_media=True, media_type='photo') for i in range(5)])
         seed_messages([md(1, 30, 6)])
         filters.recompute_messages(1, list(range(20, 25)) + [30])
-        assert _count(client, head) == 2
-        assert client.get(f'/api/timeline/new?after={head}').json()['count'] == 2
+        _assert_new(client, head, ['tg:1:30', 'tg:1:20'])
 
 
 def test_count_respects_unread_only(env):
@@ -72,15 +76,17 @@ def test_count_respects_unread_only(env):
         seed_messages([md(1, 10, 1), md(1, 11, 2), md(1, 12, 3)])
         db.add_subscription(1)
         client.post('/api/read', json={'keys': ['tg:1:12']})
-        head = client.get('/api/timeline?unread_only=true').json()['head_cursor']
+        page = client.get('/api/timeline?unread_only=true').json()
+        assert keys_of(page['items']) == ['tg:1:11', 'tg:1:10']
+        head = page['head_cursor']
 
         # msg 12 is newer than the unread head but read → not new content
-        assert _count(client, head, unread_only='true') == 0
-        assert _count(client, head) == 1  # the all-items view does count it
+        _assert_new(client, head, [], unread_only='true')
+        _assert_new(client, head, ['tg:1:12'])  # the all-items view does count it
 
         seed_messages([md(1, 13, 4)])
         filters.recompute_messages(1, [13])
-        assert _count(client, head, unread_only='true') == 1
+        _assert_new(client, head, ['tg:1:13'], unread_only='true')
 
 
 def test_count_sums_active_sources_and_honours_source_scope(env):
@@ -89,6 +95,8 @@ def test_count_sums_active_sources_and_honours_source_scope(env):
         seed_channel(1, 'C')
         seed_messages([md(1, 10, 1)])
         db.add_subscription(1)
+        seed_channel(2, 'Other')
+        db.add_subscription(2)
         subscribe_hn()
         seed_hn(100, 1)
         head = client.get('/api/timeline').json()['head_cursor']
@@ -96,13 +104,16 @@ def test_count_sums_active_sources_and_honours_source_scope(env):
         fs = _future_naive()
         for j in range(3):
             seed_hn(101 + j, 0, first_seen_at=fs, day=str(fs.date()))
-        seed_messages([md(1, 11, 2)])
+        seed_messages([md(1, 11, 2), md(2, 12, 3)])
         filters.recompute_messages(1, [11])
+        filters.recompute_messages(2, [12])
 
-        assert _count(client, head) == 4
-        assert _count(client, head, source='hn') == 3
-        assert _count(client, head, source='telegram') == 1
-        assert _count(client, head, channel_id=1) == 1
+        hn = ['hn:103', 'hn:102', 'hn:101']
+        telegram = ['tg:2:12', 'tg:1:11']
+        _assert_new(client, head, hn + telegram)
+        _assert_new(client, head, hn, source='hn')
+        _assert_new(client, head, telegram, source='telegram')
+        _assert_new(client, head, ['tg:1:11'], channel_id=1)
 
 
 def test_count_skips_source_without_anchor(env):
@@ -118,7 +129,7 @@ def test_count_skips_source_without_anchor(env):
         subscribe_hn()
         fs = _future_naive()
         seed_hn(101, 0, first_seen_at=fs, day=str(fs.date()))
-        assert _count(client, head) == 0
+        _assert_new(client, head, [])
 
 
 def test_count_rejects_bad_cursor(env):

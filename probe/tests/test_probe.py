@@ -13,7 +13,7 @@ import pytest
 
 from condenser_probe import xsource
 from condenser_probe.cache import ArticleFailures, SeenCache
-from condenser_probe.client import ProbeClient, ServerError
+from condenser_probe.client import ServerError
 from condenser_probe.config import ConfigError, load_settings
 from condenser_probe.runner import run_round
 
@@ -63,12 +63,12 @@ def test_round_is_a_no_op_without_server_side_feeds():
 
 
 def test_round_fetches_and_pushes_every_feed():
-    client = FakeClient([HOME, USER])
+    client = FakeClient([HOME, FOLLOWING, USER])
     outcomes = run_round(client, fetch=lambda feed: tweets(feed['n']))
 
-    assert [o.channel_id for o in outcomes] == ['foryou', 'novoreorx']
+    assert [o.channel_id for o in outcomes] == ['foryou', 'following', 'novoreorx']
     assert all(o.ok for o in outcomes)
-    assert [(cid, len(t)) for cid, t in client.pushed] == [('foryou', 50), ('novoreorx', 10)]
+    assert client.pushed == [('foryou', tweets(50)), ('following', tweets(50)), ('novoreorx', tweets(10))]
 
 
 def test_one_failing_feed_does_not_stop_the_others():
@@ -110,12 +110,6 @@ def test_a_round_can_be_scoped_to_feed_kinds():
     outcomes = run_round(client, fetch=lambda feed: tweets(2), kinds={'following', 'user'})
     assert [o.channel_id for o in outcomes] == ['following', 'novoreorx']
     assert [cid for cid, _ in client.pushed] == ['following', 'novoreorx']
-
-
-def test_no_kind_filter_means_every_feed():
-    client = FakeClient([HOME, FOLLOWING, USER])
-    outcomes = run_round(client, fetch=lambda feed: tweets(2))
-    assert [o.channel_id for o in outcomes] == ['foryou', 'following', 'novoreorx']
 
 
 def test_a_scoped_round_with_no_matching_feeds_is_idle():
@@ -220,7 +214,19 @@ def _pushed(client, channel_id='novoreorx'):
 
 
 def test_a_new_article_is_pushed_with_its_body_merged_in():
-    client = FakeClient([USER])
+    # Without a follow sync, the body travels in the only ingest of the round.
+    calls = []
+
+    class ArticleClient:
+        def probe_config(self):
+            calls.append('config')
+            return {'feeds': [USER], 'sync_following': False}
+
+        def ingest(self, channel_id, tweets):
+            calls.append(('ingest', channel_id, tweets))
+            return {'new_items': len(tweets)}
+
+    client = ArticleClient()
     fetched = []
 
     def fetch_article(tweet_id):
@@ -231,7 +237,10 @@ def test_a_new_article_is_pushed_with_its_body_merged_in():
         client, fetch=_feed(article_tweet('11'), *tweets(1)), fetch_article=fetch_article, article_delay=0
     )
     assert fetched == ['11']
-    pushed = {t['id']: t for t in _pushed(client)}
+    config, ingest = calls
+    assert config == 'config' and ingest[:2] == ('ingest', 'novoreorx')
+    assert [o.ok for o in outcomes] == [True]
+    pushed = {t['id']: t for t in ingest[2]}
     # the article block grew the body; the tweet's own text stays the timeline's title
     assert pushed['11']['article'] == body('11')
     assert pushed['11']['text'] == 'title 11'
@@ -562,15 +571,6 @@ def test_a_failed_feed_read_reads_no_articles():
 
     run_round(client, fetch=fetch, fetch_article=lambda i: calls.append(i), article_delay=0)
     assert calls == []
-
-
-def test_the_round_asks_the_server_for_nothing_but_config_and_ingest():
-    """The end-of-round work order is gone (plan 2026-09-17), on both sides of the
-    wire: the real client lost its two methods, and a round runs without them."""
-    assert not hasattr(ProbeClient, 'pending_articles') and not hasattr(ProbeClient, 'push_articles')
-    client = FakeClient([USER])
-    outcomes = run_round(client, fetch=_feed(article_tweet('11')), fetch_article=body, article_delay=0)
-    assert [o.ok for o in outcomes] == [True]
 
 
 # --- the incremental cache ----------------------------------------------------
