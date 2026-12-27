@@ -38,33 +38,45 @@ struct SubscriptionsScreen: View {
 
     @Environment(ReaderSession.self) private var reader
 
-    var body: some View {
-        ScrollViewReader { proxy in
-            list
-                .onAppear {
-                    guard let scrollToSource else { return }
-                    proxy.scrollTo(scrollToSource, anchor: .top)
-                }
-        }
-    }
+    @Environment(\.dynamicTypeSize) private var size
+    @State private var search = SubscriptionSearch()
+    private var query: String { search.query }
+    @State private var expanded: Set<String> = []
+    @State private var failures: [String: RSSSubscriptionStatus] = [:]
+    @State private var refreshID = 0
+    @FocusState private var searching: Bool
 
-    private var list: some View {
-        List {
-            ForEach(reader.sources) { group in
-                Section(SourceID.label(group.source)) {
-                    ForEach(enabledSubs(group)) { sub in
-                        NavigationLink(value: destination(group.source, sub)) {
-                            row(group.source, sub)
+    var body: some View {
+        let groups = SubscriptionSearch.filter(reader.sources, query: query)
+        VStack(spacing: 0) {
+            searchBar
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(groups) { group in
+                        Text(SourceID.label(group.source))
+                            .font(.headline)
+                            .padding(.vertical, 12)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id(group.source)
+                        ForEach(group.subscriptions) { sub in
+                            subscription(group.source, sub)
+                                .padding(.horizontal, 16)
+                                .id("\(group.source)/\(sub.id)")
                         }
                     }
                 }
-                .id(group.source)
+                .scrollTargetLayout()
             }
-        }
-        .listStyle(.insetGrouped)
-        .overlay {
-            if reader.sources.allSatisfy({ $0.subscriptions.filter(\.enabled).isEmpty }) {
-                emptyState
+            .scrollPosition(id: $search.top, anchor: .top)
+            .scrollDismissesKeyboard(.immediately)
+            .refreshable { await refresh() }
+            .overlay {
+                if groups.isEmpty {
+                    ContentUnavailableView(query.isEmpty ? "暂无订阅" : "没有匹配的订阅",
+                                           systemImage: query.isEmpty ? "square.stack" : "magnifyingglass")
+                }
             }
         }
         .readerNavigationTitle("订阅")
@@ -81,12 +93,101 @@ struct SubscriptionsScreen: View {
                 RssFeedTimelineScreen(subscription: sub)
             }
         }
-        .refreshable { await reader.loadSources() }
-        .task { await reader.loadSources() }
+        .task {
+            await refresh()
+        }
+        .onChange(of: groups.map(\.source), initial: true) { old, new in
+            if let scrollToSource, old.isEmpty || old == new, new.contains(scrollToSource) {
+                search.top = scrollToSource
+            }
+        }
     }
 
-    private func enabledSubs(_ group: SourceGroup) -> [SourceSub] {
-        group.subscriptions.filter(\.enabled)
+    private var searchBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").accessibilityHidden(true)
+                TextField("查找名称或账号", text: Binding(get: { query }, set: changeQuery))
+                    .focused($searching)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+            if searching || !query.isEmpty {
+                Button("取消") {
+                    changeQuery("")
+                    searching = false
+                }
+                .frame(minWidth: 44, minHeight: 44)
+                .fixedSize()
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    private func changeQuery(_ text: String) {
+        search.setQuery(text, in: reader.sources)
+    }
+
+    private func refresh() async {
+        refreshID += 1
+        let id = refreshID
+        await reader.loadSources()
+        guard !Task.isCancelled, id == refreshID else { return }
+        let urls = Set(reader.rssSubs.filter(\.enabled).map(\.id))
+        guard !urls.isEmpty else { failures = [:]; return }
+        let statuses = try? await reader.api.rssSubscriptionStatuses()
+        guard id == refreshID, !Task.isCancelled, reader.api.isActive else { return }
+        var problems: [String: RSSSubscriptionStatus] = [:]
+        for status in statuses ?? [] where status.abnormal && urls.contains(status.url) {
+            problems[status.url] = status
+        }
+        failures = problems
+        expanded.formIntersection(problems.keys)
+    }
+
+    private func subscription(_ source: String, _ sub: SourceSub) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            NavigationLink(value: destination(source, sub)) {
+                row(source, sub)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if source == SourceID.rss, let status = failures[sub.id] {
+                failureSummary(status)
+                    .padding(.leading, size.isAccessibilitySize ? 0 : 52)
+            }
+            Divider()
+        }
+    }
+
+    private func failureSummary(_ status: RSSSubscriptionStatus) -> some View {
+        let open = expanded.contains(status.url)
+        return VStack(alignment: .leading, spacing: 8) {
+            Button {
+                if open { expanded.remove(status.url) } else { expanded.insert(status.url) }
+            } label: {
+                HStack(spacing: 8) {
+                    Label("更新异常", systemImage: "exclamationmark.triangle")
+                    Image(systemName: open ? "chevron.up" : "chevron.down")
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(minHeight: 44)
+            }
+            .accessibilityValue(open ? "已展开" : "已收起")
+            .accessibilityHint(open ? "收起原因和下次检查时间" : "展开原因和下次检查时间")
+            .help(open ? "收起异常详情" : "查看原因和下次检查时间")
+            if open {
+                Text(status.reason)
+                Text("下次检查　\(status.nextAttemptAt?.formatted(date: .abbreviated, time: .shortened) ?? "下一轮更新时")")
+                    .padding(.bottom, 12)
+            }
+        }
+        .font(.subheadline)
     }
 
     private func destination(_ source: String, _ sub: SourceSub) -> SubDestination {
@@ -99,7 +200,10 @@ struct SubscriptionsScreen: View {
     }
 
     private func row(_ source: String, _ sub: SourceSub) -> some View {
-        HStack(spacing: 12) {
+        let layout = size.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             switch source {
             case SourceID.hn:
                 HnGlyph(size: 40)
@@ -119,50 +223,39 @@ struct SubscriptionsScreen: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(rowTitle(source, sub))
-                    .font(.subheadline.weight(.medium))
-                    .lineLimit(1)
+                    .readingFont(.body, weight: .semibold)
+                    .lineLimit(size.isAccessibilitySize ? nil : 2)
                 if let username = sub.username {
                     Text("@\(username)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .readingFont(.footnote)
+                        .foregroundStyle(Color.primary.opacity(0.73))
                 }
             }
-            Spacer()
+            if !size.isAccessibilitySize { Spacer() }
             if sub.unread > 0 {
-                Text("\(sub.unread)")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(.tint, in: Capsule())
+                Text(size.isAccessibilitySize ? "\(sub.unread) 条未读" : "\(sub.unread)")
+                    .readingFont(.footnote, weight: .semibold)
+                    .foregroundStyle(.tint)
+                    .accessibilityLabel("\(sub.unread) 条未读")
             }
         }
-        .padding(.vertical, 2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .combine)
     }
 
-    /// 两个源的名字在学到之前都是 NULL，各自回落到自己的键而不是画一个占位：
-    /// X 关注人回落 @handle（否则会出现「@x @x」），RSS feed 回落 URL。
+    /// 名称缺失时，X 回落到账号，RSS 仅显示主机名，避免泄露订阅地址里的凭据。
     private func rowTitle(_ source: String, _ sub: SourceSub) -> String {
         switch source {
         case SourceID.x:
             return XFeed.label(sub.channelID.description, name: sub.name)
         case SourceID.rss:
-            return RssFeed.label(sub.channelID.description, name: sub.name)
+            return sub.name ?? URL(string: sub.id)?.host ?? "RSS"
         default:
             return sub.name ?? "频道 \(sub.channelID.description)"
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "square.stack")
-                .font(.largeTitle)
-                .foregroundStyle(.tertiary)
-            Text("暂无订阅")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-    }
 }
 
 /// 单频道 timeline（TG）：复用 MessageListView，store 按频道现建（无快照、无轮询）。

@@ -7,8 +7,7 @@ public extension TimelineItem {
         switch source {
         case SourceID.telegram:
             guard let telegram else { return nil }
-            let username = telegramUsername ?? telegram.channel?.username
-            if let username, !username.isEmpty {
+            if let username = publicUsername(telegramUsername) {
                 return URL(string: "https://t.me/\(username)/\(telegram.id)")
             }
             return URL(string: "https://t.me/c/\(telegram.channelID)/\(telegram.id)")
@@ -21,5 +20,17 @@ public extension TimelineItem {
         default:
             return nil
         }
+    }
+}
+
+extension TimelineItem {
+    func publicUsername(_ supplied: String?) -> String? {
+        guard let telegram else { return nil }
+        for candidate in [supplied, telegram.channel?.username] {
+            if let name = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+                return name
+            }
+        }
+        return nil
     }
 }

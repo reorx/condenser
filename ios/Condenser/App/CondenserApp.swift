@@ -7,8 +7,9 @@ struct CondenserApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if session.isAuthenticated {
+                if let reader = session.reader {
                     MainView()
+                        .id(reader.scope.id)
                 } else {
                     LoginView()
                 }

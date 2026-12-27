@@ -2,7 +2,7 @@ import SwiftUI
 import CondenserKit
 
 /// 紧凑消息卡片（Telegram 条目）：头像 + 频道名 + 相对时间 + 收藏星；正文预览
-/// （截断显示蓝色 more，链接可直接点击）；媒体缩略图（点击直接开全屏查看器）；转发标记。
+/// （截断显示「展开全文」，链接可直接点击）；媒体缩略图（点击直接开全屏查看器）；转发标记。
 /// 已读/收藏态在外层 TimelineItem envelope 上。
 struct MessageCard: View {
     let item: TimelineItem
@@ -16,187 +16,111 @@ struct MessageCard: View {
     @Environment(ReaderSession.self) private var reader
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
+        let source = message.forwardSource
+        let channel = reader.channelTitle(for: message)
+        let time = feedTimestamp(message.date)
+        FeedCard(item: item, showsUnread: showsUnread, author: source?.name ?? channel,
+                 caption: source == nil ? time : "\(channel) 转发 · \(time)",
+                 onToggleSaved: onToggleSaved) {
+            ChannelAvatarView(channelID: source?.peerID ?? message.channelID, title: source?.name ?? channel)
+        } content: {
             // 有来源主体的转发已在 header 展示；只剩隐藏来源时才补一行降级标记
             if message.isForwarded, message.forwardSource == nil {
                 Label("转发", systemImage: "arrowshape.turn.up.right")
-                    .readingFont(.caption)
-                    .foregroundStyle(.secondary)
+                    .readingFont(.footnote)
+                    .foregroundStyle(Color.feedMetadata)
                     .lineLimit(1)
             }
             if let text = message.text, !text.isEmpty {
-                TruncatableText(text: text)
+                TruncatableText(text: text).equatable()
             }
-            MessageMediaView(message: message, onOpenPhoto: onOpenPhoto)
+            MessageMediaView(item: item, message: message, onOpenPhoto: onOpenPhoto)
             if let webpage = message.webpage {
                 WebPagePreviewCard(message: message, webpage: webpage)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
     }
-
-    /// 转发消息以来源频道/用户为主体（头像 + 名称），小字标 Forwarded by 订阅频道；
-    /// 普通消息主体即订阅频道本身。
-    private var header: some View {
-        let source = message.forwardSource
-        return HStack(spacing: 10) {
-            ChannelAvatarView(
-                channelID: source.map(\.peerID) ?? message.channelID,
-                title: source?.name ?? reader.channelTitle(for: message))
-            VStack(alignment: .leading, spacing: 1) {
-                Text(source?.name ?? reader.channelTitle(for: message))
-                    .readingFont(.subheadline, weight: .semibold)
-                    .lineLimit(1)
-                HStack(spacing: 4) {
-                    ReadStateDot(item: item, showsUnread: showsUnread)
-                    Text(source != nil
-                        ? "Forwarded by \(reader.channelTitle(for: message)) · \(timestampText)"
-                        : timestampText)
-                        .readingFont(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            Spacer(minLength: 8)
-            AnnotationBadge(item: item)
-            Button(action: onToggleSaved) {
-                Image(systemName: isSaved ? "star.fill" : "star")
-                    .foregroundStyle(isSaved ? .orange : .secondary)
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    /// 3 天内相对时间，更早直接绝对时间（与详情 sheet 同格式）
-    private var timestampText: String {
-        switch MessageTimestamp.style(for: message.date) {
-        case .relative:
-            message.date.formatted(.relative(presentation: .named))
-        case .absolute:
-            message.date.formatted(date: .abbreviated, time: .shortened)
-        }
-    }
-
-    private var isSaved: Bool { item.isSaved }
 }
 
-/// 8 行截断正文：隐藏的不限行副本测高判断是否截断，截断时末尾追加蓝色 more；
-/// 链接高亮、可直接点击（由列表层的 openURL 环境接管）。TG 与 X 卡片共用。
-struct TruncatableText: View {
+/// 读取实际显示的 Text 排版结果。宽度、字号变化由 SwiftUI 重排，
+/// 不再另铺一份不限行的全文，截断状态变化也不必重新解析链接。
+struct TruncatableText: View, Equatable {
     let text: String
-    /// X 专用（schema v13）：t.co → 原始链接的替换元数据，其他卡片不传
     var urlEntities: [XUrlEntity]? = nil
 
-    @State private var limitedHeight: CGFloat = 0
-    @State private var fullHeight: CGFloat = 0
+    var body: some View {
+        var attributed = linkified(text, urlEntities: urlEntities)
+        for run in attributed.runs where run.link != nil {
+            attributed[run.range].foregroundColor = .feedAction
+        }
+        return FeedExcerpt(attributed: attributed)
+    }
+}
 
-    private var isTruncated: Bool { fullHeight > limitedHeight + 1 }
+private struct FeedExcerpt: View {
+    let attributed: AttributedString
+    @State private var reachesLimit = false
+    @State private var visibleHeight: CGFloat = 0
+    @State private var probeHeight: CGFloat = 0
 
     var body: some View {
-        let attributed = linkified(text, urlEntities: urlEntities)
         VStack(alignment: .leading, spacing: 2) {
             Text(attributed)
-                .readingFont(.subheadline)
+                .tint(Color.feedAction)
+                .readingFont(.feedBody)
                 .lineLimit(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { limitedHeight = $0 }
-                .background(alignment: .topLeading) {
-                    // 测量用副本：不参与布局尺寸，只报告全文高度
-                    Text(attributed)
-                        .readingFont(.subheadline)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .hidden()
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                .fixedSize(horizontal: false, vertical: true)
+                .onPreferenceChange(Text.LayoutKey.self) { layouts in
+                    reachesLimit = layouts.contains { $0.layout.count >= 8 }
                 }
-            if isTruncated {
-                Text("more")
-                    .readingFont(.subheadline, weight: .medium)
-                    .foregroundStyle(.tint)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
+                .background(alignment: .topLeading) {
+                    // iOS 26.5 上换行截断也可能返回 isTruncated == false。
+                    // 只为满八行的文本检查第九行，不测量完整长文。
+                    if reachesLimit {
+                        Text(attributed)
+                            .readingFont(.feedBody)
+                            .lineLimit(9)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hidden()
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { probeHeight = $0 }
+                    }
+                }
+            if reachesLimit && probeHeight > visibleHeight + 1 {
+                Text("展开全文")
+                    .readingFont(.feedBody, weight: .medium)
+                    .foregroundStyle(Color.feedAction)
+                    .frame(minHeight: 44)
+                    .accessibilityAddTraits(.isButton)
             }
         }
     }
 }
 
-/// 媒体区：photo 缩略图；单图按 API 尺寸预留纵横比（竖图收敛到 3:4），多图方形网格；
-/// 缩略图始终装在固定占位盒里再裁剪，避免原图尺寸把布局撑爆。
-/// 视频/文件显示类型 chip（v1 不播放）。
+/// 相册和附件分别展示，始终按频道和子消息定位。
 struct MessageMediaView: View {
+    let item: TimelineItem
     let message: DisplayMessage
-    /// 点击第 i 张图片；nil 时图片不响应点击
-    var onOpenPhoto: ((Int) -> Void)? = nil
+    var fullSize = false
+    var onOpenPhoto: ((Int) -> Void)?
 
     @Environment(ReaderSession.self) private var reader
 
-    private var photos: [MediaItem] {
-        message.mediaItems.filter { $0.mediaType == "photo" && $0.hasMedia }
-    }
-
-    private var others: [MediaItem] {
-        message.mediaItems.filter { $0.hasMedia && $0.mediaType != "photo" && $0.mediaType != "webpage" }
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if photos.count == 1 {
-                singlePhoto(photos[0])
-            } else if photos.count > 1 {
-                photoGrid
-            }
-            ForEach(others, id: \.messageID) { item in
-                fileChip(item)
-            }
-        }
-    }
-
-    private func singlePhoto(_ item: MediaItem) -> some View {
-        photoBox(item, index: 0, ratio: previewRatio(item), cornerRadius: 10)
-    }
-
-    private var photoGrid: some View {
-        // 2/4 张走 2 列（避免孤行），其余 3 列
-        let columns = Array(
-            repeating: GridItem(.flexible(), spacing: 4),
-            count: photos.count == 2 || photos.count == 4 ? 2 : 3)
-        return LazyVGrid(columns: columns, spacing: 4) {
-            ForEach(Array(photos.enumerated()), id: \.element.messageID) { index, item in
-                photoBox(item, index: index, ratio: 1, cornerRadius: 6)
+        let targets = item.mediaTargets(telegramUsername: reader.channelUsername(for: message))
+        let files = targets.filter { $0.photo == nil }
+        MediaGrid(targets: targets.filter { $0.photo != nil }, fullSize: fullSize, onOpenPhoto: onOpenPhoto)
+        ForEach(Array(files.enumerated()), id: \.element.id) { index, target in
+            MediaButton(target: target, group: files) {
+                Label(files.count == 1 ? "查看附件" : "查看附件 \(index + 1)", systemImage: "paperclip")
+                    .readingFont(.subheadline, weight: .medium)
+                    .foregroundStyle(Color.feedAction)
+                    .padding(.horizontal, 12)
+                    .frame(minHeight: 44)
+                    .background(Color(.secondarySystemBackground), in: Capsule())
             }
         }
-    }
-
-    /// 固定纵横比的占位盒 + overlay 装图：图片以 fill 居中裁剪，绝不影响布局尺寸
-    private func photoBox(_ item: MediaItem, index: Int, ratio: CGFloat, cornerRadius: CGFloat) -> some View {
-        Color.clear
-            .aspectRatio(ratio, contentMode: .fit)
-            .overlay { AuthedAsyncImage(request: thumbRequest(item)) }
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
-            .contentShape(RoundedRectangle(cornerRadius: cornerRadius))
-            .onTapGesture { onOpenPhoto?(index) }
-    }
-
-    /// 竖图收敛到最小 3:4，避免单图占满整屏（全图看详情/查看器）
-    private func previewRatio(_ item: MediaItem) -> CGFloat {
-        guard let w = item.width, let h = item.height, w > 0, h > 0 else { return 4 / 3 }
-        return max(CGFloat(w) / CGFloat(h), 3 / 4)
-    }
-
-    private func fileChip(_ item: MediaItem) -> some View {
-        Label(
-            item.mediaType == "document" ? "视频 / 文件" : (item.mediaType ?? "附件"),
-            systemImage: "doc.fill")
-            .readingFont(.caption)
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color(.secondarySystemBackground), in: Capsule())
-    }
-
-    private func thumbRequest(_ item: MediaItem) -> URLRequest {
-        reader.api.authedRequest(
-            reader.api.mediaURL(channelID: message.channelID, messageID: item.messageID, thumb: true))
     }
 }
 
@@ -209,25 +133,37 @@ struct WebPagePreviewCard: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        if let raw = webpage.url, let url = URL(string: raw) {
+            Button { openURL(url) } label: { preview }
+                .buttonStyle(FeedButtonStyle())
+                .multilineTextAlignment(.leading)
+                .accessibilityHint("打开网页")
+                .help("打开网页")
+        } else {
+            preview
+        }
+    }
+
+    private var preview: some View {
+        HStack(alignment: .top, spacing: 8) {
             RoundedRectangle(cornerRadius: 2)
                 .fill(.tint)
                 .frame(width: 3)
             VStack(alignment: .leading, spacing: 2) {
                 if let site = webpage.siteName {
                     Text(site)
-                        .readingFont(.caption, weight: .semibold)
-                        .foregroundStyle(.tint)
+                        .readingFont(.footnote, weight: .semibold)
+                        .foregroundStyle(Color.feedAction)
                 }
                 if let title = webpage.title {
                     Text(title)
-                        .readingFont(.caption, weight: .medium)
+                        .readingFont(.footnote, weight: .medium)
                         .lineLimit(2)
                 }
                 if let description = webpage.description {
                     Text(description)
-                        .readingFont(.caption)
-                        .foregroundStyle(.secondary)
+                        .readingFont(.footnote)
+                        .foregroundStyle(Color.feedMetadata)
                         .lineLimit(2)
                 }
             }
@@ -242,10 +178,5 @@ struct WebPagePreviewCard: View {
         .padding(8)
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
         .contentShape(RoundedRectangle(cornerRadius: 10))
-        .onTapGesture {
-            if let raw = webpage.url, let url = URL(string: raw) {
-                openURL(url)
-            }
-        }
     }
 }

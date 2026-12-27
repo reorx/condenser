@@ -8,6 +8,39 @@ import Testing
 @MainActor
 @Suite("RecordsStore")
 struct RecordsStoreTests {
+    @Test("仅笔记/高亮的空星点亮，再从旧详情去星仍保留条目", arguments: [true, false])
+    func toggleNoteOnly(highlight: Bool) async {
+        var detail = makeItem(id: 1)
+        if highlight { detail.annotations = [ItemAnnotation(id: 9, quote: "q")] }
+        else { detail.note = "想法" }
+        let api = StubAPI()
+        api.recordsResults = [.success([detail])]
+        let store = RecordsStore(api: api)
+        await store.loadInitial()
+        await store.toggleSaved(detail)
+        #expect(store.items.first?.isSaved == true)
+        #expect(api.saveCalls == [detail.key])
+        await store.toggleSaved(detail)
+        #expect(store.items == [detail])
+        #expect(api.deleteCalls == [detail.key])
+    }
+
+    @Test("详情旧副本重复点同一拇指应撤销，迟到的理由不能复活标签")
+    func staleFeedback() async {
+        let detail = makeXItem(isSaved: true)
+        let api = StubAPI()
+        api.recordsResults = [.success([detail])]
+        let store = RecordsStore(api: api)
+        await store.loadInitial()
+        await store.setFeedback(detail, .down)
+        let prompt = store.items[0]
+        await store.setFeedback(detail, .down)
+        await store.setReason(prompt, .topic)
+        #expect(store.items == [detail])
+        #expect(api.clearFeedbackCalls == [detail.key])
+        #expect(api.feedbackCalls.count == 1)
+    }
+
     @Test("loadInitial → 列表内容；再次调用不重复请求")
     func initialLoad() async {
         let api = StubAPI()

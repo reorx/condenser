@@ -1,113 +1,204 @@
 import CondenserKit
 import SwiftUI
 
-/// 条目评论抽屉：整条内容的一段 note（不是针对某段文字的高亮评论）。
-/// 重开即编辑——预填现有 note，清空保存 = 删除（覆盖语义，没有单独删除按钮）。
-///
-/// 「转发」= 先落库再转发：note 先 POST 成功，再让父视图关掉本抽屉、带着这段
-/// 文字打开 ForwardDialog——用户打了字只进 TG 没进笔记的惊讶感必须避免。
-/// 转发弹窗里继续改文字只影响发出的消息，不回写 note。
+/// 笔记和预填附言共用这张 sheet。保存后只推入一页，详情和会话都不换。
 struct ItemNoteSheet: View {
-    let itemKey: String
-    let initialNote: String
-    /// note 已写进服务端（参数是新值，'' = 已清除）——父视图更新本地状态
-    var onSaved: (String) -> Void
-    /// 「转发」按钮：note 已保存，父视图切换到 ForwardDialog 并预填这段文字
-    var onForward: (String) -> Void
-
-    @Environment(ReaderSession.self) private var reader
+    let reader: ReaderSession
+    let item: TimelineItem
+    @State private var note: ItemNoteFlow
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
+    @State private var confirmDelete = false
 
-    @State private var text: String
-    @State private var sending = false
-    @State private var errorText: String?
-
-    init(
-        itemKey: String, initialNote: String,
-        onSaved: @escaping (String) -> Void, onForward: @escaping (String) -> Void
-    ) {
-        self.itemKey = itemKey
-        self.initialNote = initialNote
-        self.onSaved = onSaved
-        self.onForward = onForward
-        _text = State(initialValue: initialNote)
+    init(reader: ReaderSession, item: TimelineItem) {
+        self.reader = reader
+        self.item = item
+        _note = State(initialValue: ItemNoteFlow(note: item.note ?? ""))
     }
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                TextEditor(text: $text)
-                    .frame(minHeight: 120, maxHeight: 200)
-                    .padding(6)
-                    .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(alignment: .topLeading) {
-                        if text.isEmpty {
-                            Text(initialNote.isEmpty ? "对这条内容写点什么…" : "清空保存 = 删除评论")
-                                .font(.footnote)
-                                .foregroundStyle(.tertiary)
-                                .padding(.top, 14)
-                                .padding(.leading, 11)
-                                .allowsHitTesting(false)
-                        }
+            editor
+                .navigationTitle("我的笔记")
+                .navigationBarTitleDisplayMode(.inline)
+                .editorExit(note.exit, discard: "放弃笔记修改") { dismiss() }
+                .navigationDestination(isPresented: Binding(
+                    get: { note.forward != nil },
+                    set: { if !$0 { note.back() } }
+                )) {
+                    if let draft = note.forward {
+                        ForwardComposer(reader: reader, itemKey: item.key,
+                                        isTelegram: item.source == SourceID.telegram,
+                                        draft: draft, back: note.back, finish: { dismiss() })
                     }
-                if let errorText {
-                    Text(errorText)
-                        .font(.footnote)
-                        .foregroundStyle(.red)
                 }
-                HStack(spacing: 10) {
-                    Button {
-                        submit(thenForward: false)
-                    } label: {
-                        if sending {
-                            ProgressView().frame(maxWidth: .infinity)
-                        } else {
-                            Text("保存").frame(maxWidth: .infinity)
-                        }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    Button {
-                        submit(thenForward: true)
-                    } label: {
-                        Label("转发", systemImage: "arrowshape.turn.up.forward")
-                    }
-                    .buttonStyle(.bordered)
-                    // 空评论没有可预填的东西，直接用转发按钮就好
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                .disabled(sending)
-                Spacer(minLength: 0)
-            }
-            .padding(16)
-            .navigationTitle("条目评论")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
-                }
-            }
         }
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .editorPresentation()
+        .onChange(of: note.finished) { _, done in
+            if done { dismiss() }
+        }
     }
 
-    private func submit(thenForward: Bool) {
-        errorText = nil
-        sending = true
-        let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        Task {
-            do {
-                try await reader.api.setNote(key: itemKey, note: note)
-                onSaved(note)
-                if thenForward {
-                    onForward(note)
-                } else {
-                    dismiss()
-                }
-            } catch {
-                errorText = note.isEmpty ? "删除失败，请重试" : "保存失败，请重试"
+    private var editor: some View {
+        @Bindable var note = note
+        return VStack(alignment: .leading, spacing: 12) {
+            Label("仅自己可见", systemImage: "lock")
+                .readingFont(.footnote)
+                .foregroundStyle(.secondary)
+            TextEditor(text: $note.text)
+                .editorStyle()
+                .accessibilityLabel("我的笔记")
+                .focused($focused)
+                .onAppear { focused = true }
+            if let error = note.error {
+                Text(error).readingFont(.footnote).foregroundStyle(.red)
             }
-            sending = false
+            if note.saving {
+                ProgressView("正在保存…").frame(maxWidth: .infinity)
+            } else if note.deleting {
+                Button(role: .destructive) {
+                    confirmDelete = true
+                } label: {
+                    Text("删除笔记").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .alert("删除这条笔记？", isPresented: $confirmDelete) {
+                    Button("删除笔记", role: .destructive) { submit(.delete) }
+                    Button("取消", role: .cancel) {}
+                }
+            } else {
+                HStack {
+                    Button { submit(.save) } label: {
+                        Text("保存").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button { submit(.forward) } label: {
+                        Text("保存并转发").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityHint("先保存笔记，再确认转发频道和附言")
+                }
+                .disabled(note.empty)
+            }
+        }
+        .padding(16)
+        .disabled(note.saving)
+    }
+
+    private func submit(_ action: ItemNoteFlow.Action) {
+        Task {
+            await note.save(action) { value in
+                try await reader.records.saveNote(value, for: item) {
+                    try await reader.api.setNote(key: item.key, note: value)
+                }
+                focused = false
+            }
+        }
+    }
+}
+
+extension View {
+    func editorPresentation() -> some View {
+        readingFontScale()
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+    }
+
+    func editorStyle() -> some View {
+        readingFont(.body)
+            .scrollContentBackground(.hidden)
+            .padding(6)
+            .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    func editorExit(_ rule: EditorExit, discard: String, pushed: Bool = false,
+                    leave: @escaping () -> Void) -> some View {
+        modifier(EditorExitModifier(rule: rule, discard: discard, pushed: pushed, leave: leave))
+    }
+}
+
+private struct EditorExitModifier: ViewModifier {
+    let rule: EditorExit
+    let discard: String
+    let pushed: Bool
+    let leave: () -> Void
+    @State private var confirming = false
+
+    func body(content: Content) -> some View {
+        content
+            .interactiveDismissDisabled(rule != .allow)
+            .navigationBarBackButtonHidden(pushed && rule != .allow)
+            .background {
+                if rule == .confirm {
+                    DismissAttempt { confirming = true }.frame(width: 0, height: 0)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    if !pushed || rule == .confirm {
+                        Button(pushed ? "返回" : "取消") {
+                            if rule == .confirm { confirming = true } else { leave() }
+                        }
+                        .keyboardShortcut(.cancelAction)
+                        .disabled(rule == .blocked)
+                    }
+                }
+            }
+            .alert("放弃未保存的修改？", isPresented: $confirming) {
+                Button(discard, role: .destructive, action: leave)
+                Button("继续编辑", role: .cancel) {}
+            }
+    }
+}
+
+/// iOS 18 的 interactiveDismissDisabled 只能阻止下拉。仅在草稿有改动时接管
+/// 被阻止的尝试，离开编辑态立刻还原 SwiftUI 的 delegate，让系统处理正常关闭。
+private struct DismissAttempt: UIViewControllerRepresentable {
+    let action: () -> Void
+
+    func makeUIViewController(context: Context) -> Observer { Observer() }
+
+    func updateUIViewController(_ controller: Observer, context: Context) {
+        controller.action = action
+        controller.install()
+    }
+
+    static func dismantleUIViewController(_ controller: Observer, coordinator: ()) {
+        controller.restore()
+    }
+
+    final class Observer: UIViewController, UIAdaptivePresentationControllerDelegate {
+        var action: (() -> Void)?
+        weak var presentation: UIPresentationController?
+        weak var previous: UIAdaptivePresentationControllerDelegate?
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            install()
+        }
+
+        func install() {
+            var ancestor = parent
+            while let current = ancestor {
+                if let sheet = current.presentationController, sheet.presentedViewController === current {
+                    guard sheet.delegate !== self else { return }
+                    presentation = sheet
+                    previous = sheet.delegate
+                    sheet.delegate = self
+                    return
+                }
+                ancestor = current.parent
+            }
+        }
+
+        func restore() {
+            if presentation?.delegate === self { presentation?.delegate = previous }
+        }
+
+        func presentationControllerShouldDismiss(_ presentationController: UIPresentationController) -> Bool { false }
+
+        func presentationControllerDidAttemptToDismiss(_ presentationController: UIPresentationController) {
+            action?()
         }
     }
 }

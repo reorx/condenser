@@ -139,3 +139,159 @@ private func split(_ text: String, images: [ArticleImage]) -> [ArticleBlock] {
     appendText(text[cursor...])
     return blocks
 }
+
+/// 样式是原文本块的附加信息，既不切分选区，也不影响分享图和旧标注的块号。
+public struct ArticleStyle: Equatable, Sendable {
+    public enum Kind: Equatable, Sendable {
+        case heading(Int), paragraph, caption, code
+    }
+
+    public let kind: Kind
+    public let range: NSRange
+}
+
+/// 详情加载阶段构造一次。文本编号与图集编号各自递增，相同 URL 也有独立的位置。
+public struct ArticleDocument: Sendable {
+    public struct Row: Sendable, Identifiable {
+        public enum ID: Hashable, Sendable {
+            case text(Int), image(Int)
+        }
+        public let id: ID
+        public let block: ArticleBlock
+        public let styles: [ArticleStyle]
+
+        public var textIndex: Int? {
+            if case let .text(i) = id { return i }
+            return nil
+        }
+
+        public var imageIndex: Int? {
+            if case let .image(i) = id { return i }
+            return nil
+        }
+    }
+
+    public let blocks: [ArticleBlock]
+    public let rows: [Row]
+    public let textBlocks: [String]
+    public let imageURLs: [String]
+
+    public init(fromHTML html: String, baseURL: URL?) {
+        let lifted = liftImages(html, baseURL: baseURL)
+        let clean = rssBodyHTML(lifted.text)
+        let blocks = split(rssBodyText(clean), images: lifted.images)
+        // 同一组图片占位符给样式匹配提供边界。原 HTML 中空标签可能独占一块，
+        // 因此按已经遇到的图片数对齐，不能按全块下标对齐。
+        var sources: [Int: String] = [:]
+        var count = 0
+        for source in split(clean, images: lifted.images) {
+            switch source {
+            case .image: count += 1
+            case .text(let html): sources[count] = html
+            }
+        }
+        self.init(blocks: blocks, sources: sources)
+    }
+
+    public init(blocks: [ArticleBlock]) {
+        self.init(blocks: blocks, sources: [:])
+    }
+
+    private init(blocks: [ArticleBlock], sources: [Int: String]) {
+        self.blocks = blocks
+        var texts: [String] = []
+        var images: [String] = []
+        var rows: [Row] = []
+        for block in blocks {
+            switch block {
+            case .text(let text):
+                let styles = sources[images.count].map { articleStyles(html: $0, text: text) } ?? []
+                rows.append(Row(id: .text(texts.count), block: block, styles: styles))
+                texts.append(text)
+            case .image(let image):
+                rows.append(Row(id: .image(images.count), block: block, styles: []))
+                images.append(image.src)
+            }
+        }
+        self.rows = rows
+        textBlocks = texts
+        imageURLs = images
+    }
+}
+
+// 只读投影：按源码顺序逐字对齐已经生成的底本，跳过被 RSS 折叠的空白。
+// 不能用 range(of: 标题) 猜位置，正文里经常先出现同一句。遇到残缺标签、跨图
+// 样式或无法解释的字符，整个受影响的文本块保留原样，绝不改写底本。
+private let articleTag = try? NSRegularExpression(pattern: #"<[^>]+>"#)
+
+private func articleStyles(html: String, text: String) -> [ArticleStyle] {
+    guard let articleTag else { return [] }
+    var stack: [(tag: String, start: String.Index, kind: ArticleStyle.Kind)] = []
+    var styles: [ArticleStyle] = []
+    var cursor = text.startIndex
+    func skipWhitespace() {
+        while cursor < text.endIndex, text[cursor].isWhitespace {
+            cursor = text.index(after: cursor)
+        }
+    }
+    func align(_ source: Substring) -> Bool {
+        let value = source.contains("&") ? decodeEntities(String(source)) : String(source)
+        for char in value where !char.isWhitespace {
+            skipWhitespace()
+            guard cursor < text.endIndex, text[cursor] == char else { return false }
+            cursor = text.index(after: cursor)
+        }
+        return true
+    }
+
+    func closeParagraph() {
+        guard stack.last?.tag == "p", let open = stack.popLast(), cursor > open.start else { return }
+        styles.append(ArticleStyle(kind: .paragraph, range: NSRange(open.start..<cursor, in: text)))
+    }
+
+    var start = html.startIndex
+    for match in articleTag.matches(in: html, range: NSRange(html.startIndex..., in: html)) {
+        guard let range = Range(match.range, in: html),
+              align(html[start..<range.lowerBound]) else { return [] }
+        start = range.upperBound
+        var tag = html[range].dropFirst().dropLast()
+        let closing = tag.first == "/"
+        if closing { tag = tag.dropFirst() }
+        let name = tag.prefix { !$0.isWhitespace && $0 != "/" }.lowercased()
+        // HTML 允许省略 </p>，后一个段落或块标签会自动结束前一段。
+        if !closing, ["p", "div", "ol", "ul", "hr", "pre", "h1", "h2", "h3", "h4", "h5", "h6"].contains(name) {
+            closeParagraph()
+        }
+        if name == "li", !closing, !align("•") { return [] }
+        guard let kind = articleStyleKind(name) else { continue }
+        if closing {
+            guard let open = stack.popLast(), open.tag == name else { return [] }
+            if cursor > open.start && !(kind == .code && stack.last?.kind == .code) {
+                styles.append(ArticleStyle(kind: open.kind, range: NSRange(open.start..<cursor, in: text)))
+            }
+        } else {
+            skipWhitespace()
+            stack.append((name, cursor, kind))
+        }
+    }
+    guard align(html[start...]) else { return [] }
+    closeParagraph()
+    guard stack.isEmpty else { return [] }
+    skipWhitespace()
+    guard cursor == text.endIndex else { return [] }
+    return styles.sorted {
+        $0.range.location == $1.range.location
+            ? $0.range.length > $1.range.length
+            : $0.range.location < $1.range.location
+    }
+}
+
+private func articleStyleKind(_ tag: String) -> ArticleStyle.Kind? {
+    switch tag {
+    case "h1", "h2", "h3", "h4", "h5", "h6": return .heading(Int(tag.dropFirst()) ?? 6)
+    case "p": return .paragraph
+    case "pre", "code": return .code
+    case "figcaption": return .caption
+    default: return nil
+    }
+}

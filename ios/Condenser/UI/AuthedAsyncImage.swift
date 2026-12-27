@@ -1,39 +1,60 @@
 import SwiftUI
 import CondenserKit
 
-/// AsyncImage 的带认证版本：skeleton 占位 → 淡入；失败显示占位图标。
+/// 不预取。SwiftUI 会提前建立相邻的行和图集页，只给进入视口的图片发请求。
+/// 无滚动容器的固定详情头也要加载。滚动时只交付尺寸或可见性变化。
+extension GeometryProxy {
+    var visibleImageSize: CGSize {
+        if let viewport = bounds(of: .scrollView),
+           !viewport.intersects(CGRect(origin: .zero, size: size)) { return .zero }
+        return size
+    }
+}
+
+struct ImageTaskID: Equatable {
+    let url: URL?
+    let purpose: ImagePurpose
+}
+
+/// 父级固定缩略图尺寸，解码结果不参与测量。
 struct AuthedAsyncImage: View {
     let request: URLRequest
     var contentMode: ContentMode = .fill
 
+    @Environment(\.displayScale) private var scale
+    @State private var edge: CGFloat = 0
     @State private var image: UIImage?
     @State private var failed = false
 
     var body: some View {
-        ZStack {
+        let purpose = ImagePurpose.thumbnail(Int(ceil(edge * scale)))
+        Color(.secondarySystemBackground).overlay {
             if let image {
                 Image(uiImage: image)
                     .resizable()
                     .aspectRatio(contentMode: contentMode)
-                    .transition(.opacity)
-            } else {
-                Rectangle()
-                    .fill(Color(.secondarySystemBackground))
-                if failed {
-                    Image(systemName: "photo")
-                        .foregroundStyle(.tertiary)
-                }
+            } else if failed {
+                Image(systemName: "photo")
+                    .foregroundStyle(.tertiary)
             }
         }
-        .task(id: request.url) {
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            let size = proxy.visibleImageSize
+            return max(size.width, size.height)
+        } action: { edge = $0 }
+        .task(id: ImageTaskID(url: request.url, purpose: purpose)) {
+            image = nil
+            guard edge > 0 else { return }
             failed = false
             do {
-                let loaded = try await ImageLoader.shared.load(request)
-                withAnimation(.easeIn(duration: 0.15)) { image = loaded }
+                let loaded = try await ImageLoader.shared.load(request, for: purpose)
+                guard !Task.isCancelled else { return }
+                image = loaded
             } catch {
-                failed = true
+                if !Task.isCancelled { failed = true }
             }
         }
+        .onDisappear { image = nil }
     }
 }
 
@@ -62,11 +83,9 @@ struct ChannelAvatarView: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .task(id: channelID) {
-            guard let channelID else { return }
-            image = try? await ImageLoader.shared.load(
-                reader.api.authedRequest(reader.api.avatarURL(channelID: channelID)))
-        }
+        .avatarImage($image, size: size, request: channelID.map {
+            reader.api.authedRequest(reader.api.avatarURL(channelID: $0))
+        })
     }
 
     private var initial: String {
@@ -78,5 +97,33 @@ struct ChannelAvatarView: View {
         let seed = channelID ?? title.unicodeScalars.reduce(0) { $0 + Int($1.value) }
         let palette: [Color] = [.blue, .green, .orange, .pink, .purple, .teal, .indigo, .red]
         return palette[abs(seed) % palette.count]
+    }
+}
+
+private struct AvatarImage: ViewModifier {
+    @Binding var image: UIImage?
+    @State private var visible = false
+    let size: CGFloat
+    let request: URLRequest?
+    @Environment(\.displayScale) private var scale
+
+    func body(content: Content) -> some View {
+        // 列表、引用、详情和订阅的同一头像共用当前最大显示尺寸（40 pt）。
+        let purpose = ImagePurpose.avatar(Int(ceil(max(size, 40) * scale)))
+        content
+            .onGeometryChange(for: Bool.self) { $0.visibleImageSize != .zero } action: { visible = $0 }
+            .task(id: ImageTaskID(url: visible ? request?.url : nil, purpose: purpose)) {
+                image = nil
+                guard visible, let request else { return }
+                let loaded = try? await ImageLoader.shared.load(request, for: purpose)
+                if !Task.isCancelled { image = loaded }
+            }
+            .onDisappear { image = nil }
+    }
+}
+
+extension View {
+    func avatarImage(_ image: Binding<UIImage?>, size: CGFloat, request: URLRequest?) -> some View {
+        modifier(AvatarImage(image: image, size: size, request: request))
     }
 }

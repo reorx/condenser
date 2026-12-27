@@ -2,57 +2,82 @@ import SwiftUI
 import CondenserKit
 
 /// 收藏 tab：GET /api/records 快照列表（条目为自包含 envelope——TG 带 channel、
-/// HN 带 story 快照，X / RSS 直接存 payload），星标 = 取消收藏（乐观移除 + 失败回滚），
+/// HN 带 story 快照，X / RSS 直接存 payload），星标按最新值双向切换，
 /// 点开对应详情 sheet。
 struct SavedScreen: View {
     @Environment(ReaderSession.self) private var reader
     @State private var selectedItem: TimelineItem?
     @State private var safariItem: SafariItem?
-    @State private var viewerItem: ImageViewerItem?
+    @State private var media: MediaPresentation?
+    @State private var origin: ListFocus?
+    @FocusState private var keyboardFocus: String?
+    @AccessibilityFocusState private var readingFocus: String?
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 if reader.records.isLoading && reader.records.items.isEmpty {
                     ProgressView().padding(.top, 120)
-                } else if reader.records.items.isEmpty {
+                } else if reader.records.items.isEmpty && reader.records.error == nil {
                     emptyState
                 }
                 ForEach(reader.records.items) { item in
                     VStack(spacing: 0) {
                         card(item)
+                            .contentShape(Rectangle())
                             .onTapGesture { selectedItem = item }
+                            .focusable(Platform.isMac)
+                            .focused($keyboardFocus, equals: item.key)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityFocused($readingFocus, equals: item.key)
+                            .accessibilityAction(named: "打开详情") { selectedItem = item }
                             .detailSelectionHighlight(selectedItem?.key == item.key)
                         Divider().padding(.leading, 16)
                     }
-                }
-                if let error = reader.records.error {
-                    Text(error)
-                        .readingFont(.caption)
-                        .foregroundStyle(.red)
-                        .padding(.vertical, 12)
                 }
             }
             .readingColumn()
         }
         .readingFontScale()
         .autoHideBars()
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if reader.records.canRetryWrite {
+                writeRetry
+            } else if reader.records.error != nil {
+                ReadingRetry("更新失败，点此重试") { await reader.records.refresh() }
+            }
+        }
+        .onChange(of: selectedItem?.key) { _, key in
+            if let key {
+                origin = ListFocus(key: key, keys: reader.records.items.map(\.key))
+            } else {
+                let target = origin?.target(in: reader.records.items.map(\.key))
+                keyboardFocus = target
+                readingFocus = target
+                origin = nil
+            }
+        }
         .refreshable { await reader.records.refresh() }
         .readerNavigationTitle("收藏")
         .macSidebarToggleToolbar()
         .navigationBarTitleDisplayMode(.inline)
         .externalLinks(safari: $safariItem)
         .detailPresentation(item: $selectedItem) { item in
-            detailSheet(item)
+            detailSheet(reader.records.currentVersion(of: item))
+                .safeAreaInset(edge: .top) { writeRetry }
         }
         .sheet(item: $safariItem) { item in
             SafariView(url: item.url)
                 .ignoresSafeArea()
         }
-        .fullScreenCover(item: $viewerItem) { item in
-            ImageViewerScreen(item: item)
-        }
+        .mediaEntries(item: $media, safari: $safariItem)
         .task { await reader.records.refresh() }
+    }
+
+    @ViewBuilder private var writeRetry: some View {
+        if reader.records.canRetryWrite {
+            ReadingRetry("保存失败，点此重试") { await reader.records.retryWrite() }
+        }
     }
 
     /// 按 source 分发卡片（未读点在收藏列表无意义，一律隐藏）
@@ -62,19 +87,17 @@ struct SavedScreen: View {
             MessageCard(
                 item: item, message: message,
                 showsUnread: false,
-                onToggleSaved: { unsave(item) },
-                onOpenPhoto: { openViewer(for: message, at: $0) })
+                onToggleSaved: { toggleSaved(item) })
         } else if let story = item.hn {
-            HnCard(item: item, story: story, showsUnread: false, onToggleSaved: { unsave(item) })
+            HnCard(item: item, story: story, showsUnread: false, onToggleSaved: { toggleSaved(item) })
         } else if let tweet = item.x {
             XCard(
                 item: item, tweet: tweet, showsUnread: false,
-                onToggleSaved: { unsave(item) },
+                onToggleSaved: { toggleSaved(item) },
                 onFeedback: { setFeedback(item, $0) },
-                onReason: { setReason(item, $0) },
-                onOpenPhoto: { openViewer(for: tweet, at: $0) })
+                onReason: { setReason(item, $0) })
         } else if let entry = item.rss {
-            RssCard(item: item, entry: entry, showsUnread: false, onToggleSaved: { unsave(item) })
+            RssCard(item: item, entry: entry, showsUnread: false, onToggleSaved: { toggleSaved(item) })
         }
     }
 
@@ -83,32 +106,18 @@ struct SavedScreen: View {
         if let message = item.telegram {
             MessageDetailSheet(
                 item: item, message: message,
-                onToggleSaved: { unsave(item) })
+                onToggleSaved: { toggleSaved(item) })
         } else if let story = item.hn {
-            HnDetailSheet(item: item, story: story, onToggleSaved: { unsave(item) })
+            HnDetailSheet(item: item, story: story, onToggleSaved: { toggleSaved(item) })
         } else if let tweet = item.x {
             XDetailSheet(
                 item: item, tweet: tweet,
-                onToggleSaved: { unsave(item) },
+                onToggleSaved: { toggleSaved(item) },
                 onFeedback: { setFeedback(item, $0) },
                 onReason: { setReason(item, $0) })
         } else if let entry = item.rss {
-            RssDetailSheet(item: item, entry: entry, onToggleSaved: { unsave(item) })
+            RssDetailSheet(item: item, entry: entry, onToggleSaved: { toggleSaved(item) })
         }
-    }
-
-    private func openViewer(for message: DisplayMessage, at index: Int) {
-        let photos = message.mediaItems.filter { $0.mediaType == "photo" && $0.hasMedia }
-        guard !photos.isEmpty else { return }
-        viewerItem = ImageViewerItem(
-            channelID: message.channelID, photos: photos,
-            startIndex: min(index, photos.count - 1))
-    }
-
-    private func openViewer(for tweet: XTweet, at index: Int) {
-        guard let start = tweet.photoIndex(forDisplayed: index) else { return }
-        viewerItem = ImageViewerItem(
-            urls: tweet.photos.compactMap(\.thumbnailURL), startIndex: start)
     }
 
     private var emptyState: some View {
@@ -123,8 +132,8 @@ struct SavedScreen: View {
         .padding(.top, 120)
     }
 
-    private func unsave(_ item: TimelineItem) {
-        Task { await reader.records.unsave(item) }
+    private func toggleSaved(_ item: TimelineItem) {
+        Task { await reader.records.toggleSaved(item) }
     }
 
     private func setFeedback(_ item: TimelineItem, _ verdict: ItemFeedback) {

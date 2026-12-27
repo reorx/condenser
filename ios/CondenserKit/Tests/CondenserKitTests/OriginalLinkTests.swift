@@ -4,6 +4,14 @@ import Testing
 
 @Suite("复制条目原始链接")
 struct OriginalLinkTests {
+    @Test("Telegram 收藏快照能独立打开，用户名为空白时仍使用快照")
+    func savedTelegram() throws {
+        let items = try fixture("records", as: [TimelineItem].self)
+        let item = try #require(items.first { $0.telegram != nil })
+        #expect(item.originalURL(telegramUsername: " ")?.absoluteString == "https://t.me/limisay/17737")
+        #expect(item.originalURL(telegramUsername: "latest")?.absoluteString == "https://t.me/latest/17737")
+    }
+
     private func fixture<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
         let url = try #require(Bundle.module.url(forResource: "Fixtures/\(name)", withExtension: "json"))
         return try JSONDecoder.condenserAPI.decode(type, from: Data(contentsOf: url))

@@ -24,3 +24,48 @@ public func hnPlainText(fromHTML html: String) -> String {
     // 看见的，抽屉里一直是这样）
     return decodeEntities(text).trimmingCharacters(in: .whitespacesAndNewlines)
 }
+
+public extension HnStory {
+    var displayTitle: String { title.map(hnPreviewText) ?? "(untitled)" }
+
+    /// 详情取一次，同时传给选字视图与定位模型。
+    var hnBodyText: String? {
+        guard let text else { return nil }
+        let body = hnPlainText(fromHTML: text)
+        return body.isEmpty ? nil : body
+    }
+}
+
+public extension LinkPreview {
+    var hnTitle: String? { title.map(hnPreviewText) }
+    var hnDescription: String? { description.map(hnPreviewText) }
+    var hnSiteName: String? { siteName.map(hnPreviewText) }
+}
+
+// 预览缓存是文本，不能剥标签。只读原串的匹配，即使数字实体生成 & 也不会二次解码。
+private let previewEntity = try? NSRegularExpression(pattern: #"&(?:#[xX][0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);"#)
+private let previewNames = Dictionary(uniqueKeysWithValues: namedEntities)
+
+private func hnPreviewText(_ input: String) -> String {
+    guard input.contains("&"), let previewEntity else { return input }
+    var out = ""
+    var cursor = input.startIndex
+    for match in previewEntity.matches(in: input, range: NSRange(input.startIndex..., in: input)) {
+        guard let range = Range(match.range, in: input) else { continue }
+        let token = String(input[range])
+        guard let value = previewNames[token] ?? numericPreviewEntity(token) else { continue }
+        out += input[cursor..<range.lowerBound]
+        out += value
+        cursor = range.upperBound
+    }
+    out += input[cursor...]
+    return out
+}
+
+private func numericPreviewEntity(_ token: String) -> String? {
+    guard token.hasPrefix("&#") else { return nil }
+    let hex = token.hasPrefix("&#x") || token.hasPrefix("&#X")
+    guard let code = UInt32(token.dropFirst(hex ? 3 : 2).dropLast(), radix: hex ? 16 : 10),
+          let scalar = Unicode.Scalar(code) else { return nil }
+    return String(scalar)
+}

@@ -5,8 +5,8 @@ extension FontScale {
     /// AppStorage 持久化 key（设置页写、阅读界面读）
     static let storageKey = "condenser.fontScale"
 
-    /// iPhone：档位 → 固定 DynamicTypeSize，整套字体由系统表等比缩放（正常 = 系统默认 .large）。
-    /// 注意这会覆盖系统动态字号，只应用在消息阅读界面，不动全局 UI。
+    /// iPhone：档位 → 默认 DynamicTypeSize，整套字体由系统表等比缩放（正常 = 系统默认 .large）。
+    /// 系统辅助字号优先，避免在阅读区被滑块覆盖。
     var dynamicTypeSize: DynamicTypeSize {
         switch self {
         case .small: .small
@@ -49,8 +49,14 @@ private struct ReadingFontModifier: ViewModifier {
     let weight: Font.Weight?
     @Environment(\.readingFontScale) private var scale
 
+    @ScaledMetric(relativeTo: .title2) private var articleSize = ReadingTextStyle.articleTitle.basePointSize
+
     func body(content: Content) -> some View {
-        content.font(readingFont(style, weight: weight, scale: scale))
+        if style == .articleTitle && !Platform.isMac {
+            content.font(.system(size: articleSize, weight: weight ?? .regular))
+        } else {
+            content.font(readingFont(style, weight: weight, scale: scale))
+        }
     }
 }
 
@@ -69,10 +75,11 @@ extension ReadingTextStyle {
     var textStyle: Font.TextStyle {
         switch self {
         case .largeTitle: .largeTitle
-        case .title2: .title2
+        case .title2, .articleTitle: .title2
         case .title3: .title3
         case .headline: .headline
         case .body: .body
+        case .feedBody: .callout
         case .subheadline: .subheadline
         case .footnote: .footnote
         case .caption: .caption
@@ -93,7 +100,9 @@ extension View {
         if Platform.isMac {
             environment(\.readingFontScale, scale)
         } else {
-            dynamicTypeSize(scale.dynamicTypeSize)
+            transformEnvironment(\.dynamicTypeSize) { size in
+                if !size.isAccessibilitySize { size = scale.dynamicTypeSize }
+            }
         }
     }
 

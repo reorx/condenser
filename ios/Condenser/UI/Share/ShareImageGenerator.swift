@@ -3,7 +3,7 @@ import UIKit
 import CondenserKit
 
 enum ShareImageError: LocalizedError {
-    /// 一张图装不下（见 `maxPixelHeight`）。说「太长」而不是「失败」：
+    /// 一张图装不下（见 `ShareCard.renderScale`）。说「太长」而不是「失败」：
     /// 这是内容的属性，重试多少次都一样
     case tooTall(CGFloat)
     /// 带上量到的高度：没有它，「渲染失败」在一张长图上等于什么都没说
@@ -33,24 +33,17 @@ enum ShareImageError: LocalizedError {
 enum ShareImageGenerator {
     /// 单张图的预载上限
     static let imageTimeout: Duration = .seconds(5)
-    /// 位图高度的硬上限，2^13。**这是平台限制，不是设计选择**：同一张卡片
-    /// 2026-08-23 在模拟器上逐级实测——800×6526px 内容正常、1200×9789px 出来是
-    /// **一张全黑图**（`uiImage` 照样返回一个 UIImage，`pngData()` 返回 nil，
-    /// JPEG 则给出一张黑的），中间没有任何报错。真机的纹理上限可能到 16384，
-    /// 但按能验证到的数取值。
-    static let maxPixelHeight: CGFloat = 8192
-    /// 清晰度下限：再往下 400pt 宽的卡片连 1x 都不到，收图的人放大也读不了字
-    static let minScale: CGFloat = 1
-    /// 保险丝：一张图装不下（约十屏）就报错，而不是渲一张读不了的图出来
-    static var maxHeight: CGFloat { maxPixelHeight / minScale }
     /// PNG 的适用范围。文字边缘干净是 PNG 的价值，但它对照片几乎不压缩：
     /// 一篇图多的长文 PNG 能到十几 MB，而 JPEG q0.9 是它的十分之一。
     /// 常见的卡片（TG / X / HN / 短文）都在这个高度内，走 PNG。
     static let pngPixelLimit = 4096
 
-    /// 生成分享图并写进临时目录，返回文件 URL（分享结束后由调用方删除）
-    static func makeFile(card: ShareCard, api: APIClient) async throws -> URL {
+    /// 生成分享图并写进临时目录，文件由分享面板持有到结束
+    static func makeFile(card: ShareCard, api: APIClient) async throws -> ShareFile {
+        try Task.checkCancellation()
         let images = await prefetch(card.imageRefs, api: api)
+        try Task.checkCancellation()
+        guard api.isActive else { throw CancellationError() }
         let renderer = ImageRenderer(content: ShareCardView(card: card, images: images))
         renderer.proposedSize = ProposedViewSize(width: ShareStyle.width, height: nil)
         renderer.isOpaque = true
@@ -59,19 +52,15 @@ enum ShareImageGenerator {
         // 量在设 scale 之前，量到的高度反过来决定 scale
         var measured = CGSize.zero
         renderer.render { size, _ in measured = size }
-        guard measured.height <= maxHeight else { throw ShareImageError.tooTall(measured.height) }
-        // 长文降清晰度而不是拒绝出图：忠实渲染全文是这个功能的要点，
-        // 而「一篇长文分享不出去」比「这篇长文的字小一点」糟得多
-        renderer.scale = min(ShareStyle.scale, maxPixelHeight / max(measured.height, 1))
+        guard let scale = ShareCard.renderScale(height: measured.height, preferred: ShareStyle.scale)
+        else { throw ShareImageError.tooTall(measured.height) }
+        renderer.scale = scale
 
         guard let image = renderer.uiImage, let encoded = encode(image) else {
             throw ShareImageError.renderFailed(measured.height)
         }
-        let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent(card.fileBaseName)
-            .appendingPathExtension(encoded.ext)
-        try encoded.data.write(to: url, options: .atomic)
-        return url
+        try Task.checkCancellation()
+        return try ShareFile(data: encoded.data, name: "\(card.fileBaseName).\(encoded.ext)")
     }
 
     /// 优先 PNG（文字边缘干净），长图退 JPEG。`UIImage.pngData()` 在图变高之后
@@ -82,12 +71,6 @@ enum ShareImageGenerator {
         let jpeg = { image.jpegData(compressionQuality: 0.9).map { ($0, "jpg") } }
         let tall = (image.cgImage?.height ?? 0) > pngPixelLimit
         return tall ? (jpeg() ?? png()) : (png() ?? jpeg())
-    }
-
-    /// 分享面板关掉后删掉临时文件。删不掉也无所谓（系统会清临时目录），
-    /// 所以这里不报错——它不是读者需要知道的事。
-    static func discard(_ url: URL) {
-        try? FileManager.default.removeItem(at: url)
     }
 
     /// 并发预载，逐张限时。返回的字典就是渲染时的查表依据：缺席 = 画占位块。
@@ -112,7 +95,8 @@ enum ShareImageGenerator {
     /// 一张图的加载与它的超时赛跑；谁先到用谁的结果
     private static func load(_ request: URLRequest) async -> UIImage? {
         await withTaskGroup(of: UIImage?.self) { group in
-            group.addTask { try? await ImageLoader.shared.load(request) }
+            let width = Int(ShareStyle.width * ShareStyle.scale)
+            group.addTask { try? await ImageLoader.shared.load(request, for: .share(width)) }
             group.addTask {
                 try? await Task.sleep(for: imageTimeout)
                 return nil

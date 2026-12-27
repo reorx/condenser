@@ -22,10 +22,15 @@ public enum AuthFlow {
         guard var comps = URLComponents(string: text),
               let scheme = comps.scheme?.lowercased(),
               scheme == "http" || scheme == "https",
-              let host = comps.host, !host.isEmpty
+              let host = comps.host, !host.isEmpty,
+              comps.user == nil, comps.password == nil, comps.query == nil, comps.fragment == nil,
+              (1...65535).contains(comps.port ?? 1)
         else { return nil }
-        while comps.path.hasSuffix("/") {
-            comps.path.removeLast()
+        comps.scheme = scheme
+        comps.host = host.lowercased()
+        if comps.port == (scheme == "https" ? 443 : 80) { comps.port = nil }
+        while comps.percentEncodedPath.hasSuffix("/") {
+            comps.percentEncodedPath.removeLast()
         }
         return comps.url
     }
@@ -33,7 +38,7 @@ public enum AuthFlow {
     /// `<server>/authorize?device_name=<name>`（spec: device-token 授权流程 §2）
     public static func authorizeURL(server: URL, deviceName: String) -> URL {
         var comps = URLComponents(url: server, resolvingAgainstBaseURL: false)!
-        comps.path += "/authorize"
+        comps.percentEncodedPath += "/authorize"
         comps.queryItems = [URLQueryItem(name: "device_name", value: deviceName)]
         return comps.url!
     }
@@ -53,4 +58,30 @@ public enum AuthFlow {
         guard let token = value("token"), !token.isEmpty else { return nil }
         return .authorized(token: token, name: value("name"))
     }
+}
+
+public struct LoginDraft {
+    public var server: String { didSet { serverError = nil } }
+    public var device: String { didSet { deviceError = nil } }
+    public private(set) var serverError: String?
+    public private(set) var deviceError: String?
+    public private(set) var authorizing = false
+
+    public init(server: String, device: String) {
+        self.server = server
+        self.device = device
+    }
+
+    public mutating func begin() -> (server: URL, name: String)? {
+        guard !authorizing else { return nil }
+        let url = AuthFlow.normalizeServerAddress(server)
+        let name = device.trimmingCharacters(in: .whitespacesAndNewlines)
+        serverError = url == nil ? "请输入有效的服务器地址，例如 https://reader.example" : nil
+        deviceError = name.isEmpty ? "请输入设备名" : nil
+        guard let url, !name.isEmpty else { return nil }
+        authorizing = true
+        return (url, name)
+    }
+
+    public mutating func cancel() { authorizing = false }
 }

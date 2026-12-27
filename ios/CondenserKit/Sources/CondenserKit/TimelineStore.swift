@@ -6,7 +6,7 @@ import Observation
 /// 错误在此层收敛：401 走 onUnauthorized，其余进 error 文案且保留已有内容。
 @MainActor
 @Observable
-public final class TimelineStore {
+public final class TimelineStore: RecordConsumer {
     public private(set) var items: [TimelineItem] = []
     public private(set) var isLoading = false
     public private(set) var isLoadingMore = false
@@ -15,7 +15,7 @@ public final class TimelineStore {
     public private(set) var isFetchingOlder = false
     /// 上次 fetch-older 返回 0：Telegram 上也没有更早的消息了
     public private(set) var olderExhausted = false
-    /// 首页最新单元锚点，供 /timeline/new 轮询
+    /// 首页最新单元锚点，供 /timeline/new/count 单次计数
     public private(set) var headCursor: String?
     public var error: String?
 
@@ -28,7 +28,9 @@ public final class TimelineStore {
     public let source: String?
     /// 多 feed 信源（X）里的单个 feed；For You 只能从这条路进（不进聚合流）
     public let feed: String?
-    private let api: CondenserAPI
+    let api: CondenserAPI
+    let recordSync: RecordSync
+    var retry: RecordRetry?
     private let pageSize: Int
     private let cache: SnapshotCache?
     private let cacheKey: String?
@@ -36,15 +38,34 @@ public final class TimelineStore {
     private var nextCursor: String?
     /// 已加载内容最后一个单元的锚点：本地到底后仍存在，fetch-older 之后用它续接
     private var endCursor: String?
+    private let generation: UInt64?
+    private var invalidated = false
+    private var revision = 0
     private var loadedOnce = false
-    /// 每页结束时的 (已加载条数, 下一页游标)：persistSnapshot 截断到某一页的边界时，
-    /// 要拿得到那一页的 next_cursor，否则快照接着翻页会跳过一段
+    @ObservationIgnored private var keys: Set<String> = []
+    @ObservationIgnored private var tail: Set<String> = []
+    public private(set) var updateFailed = false
+    public private(set) var pageFailed = false
+    public private(set) var olderFailed = false
+
+    /// 截断快照时保留整页及其游标，避免恢复后跳过未缓存的半页。
     private var pageEnds: [(count: Int, cursor: String?)] = []
+
+    private var current: Bool {
+        guard !invalidated, !Task.isCancelled else { return false }
+        guard let cache, let cacheKey, let generation else { return true }
+        return cache.isCurrent(key: cacheKey, generation: generation)
+    }
+
+    public func invalidate() {
+        invalidated = true
+    }
 
     public init(
         api: CondenserAPI, channelID: Int? = nil, unreadOnly: Bool = false,
         source: String? = nil, feed: String? = nil, pageSize: Int = 30,
-        cache: SnapshotCache? = nil, cacheKey: String? = nil, snapshotItemCap: Int = 300
+        cache: SnapshotCache? = nil, cacheKey: String? = nil, snapshotItemCap: Int = 300,
+        recordSync: RecordSync? = nil
     ) {
         self.api = api
         self.channelID = channelID
@@ -52,9 +73,12 @@ public final class TimelineStore {
         self.source = source
         self.feed = feed
         self.pageSize = pageSize
+        self.generation = cacheKey.flatMap { cache?.beginGeneration(key: $0) }
         self.cache = cache
         self.cacheKey = cacheKey
         self.snapshotItemCap = snapshotItemCap
+        self.recordSync = recordSync ?? RecordSync()
+        self.recordSync.attach(self)
     }
 
     /// 这个列表的身份，`ReadingState.lists` 按它落滚动锚点与打开的抽屉：
@@ -75,16 +99,18 @@ public final class TimelineStore {
     /// 返回是否停在了快照上。
     @discardableResult
     public func loadInitial(preferSnapshot: Bool = false) async -> Bool {
-        guard !loadedOnce, !isLoading else { return false }
+        guard current, !loadedOnce, !isLoading else { return false }
+        isLoading = true
+        defer { isLoading = false }
         if items.isEmpty, let cache, let cacheKey,
-           let snapshot = cache.load(TimelinePage.self, key: cacheKey) {
-            apply(page: snapshot)
+           let snapshot = await cache.loadAsync(TimelinePage.self, key: cacheKey, generation: generation), current {
+            apply(page: snapshot, since: -1)
             if preferSnapshot, !snapshot.items.isEmpty {
                 loadedOnce = true
                 return true
             }
         }
-        await loadFirstPage()
+        if current { await loadFirstPage(onCommit: {}) }
         return false
     }
 
@@ -93,46 +119,64 @@ public final class TimelineStore {
     /// 超过 `snapshotItemCap` 时截到最后一个装得下的**页边界**，next_cursor 用那一页的，
     /// 恢复后继续翻页不会漏掉一段。
     public func persistSnapshot() {
-        guard let cache, let cacheKey, loadedOnce, !items.isEmpty else { return }
+        guard !invalidated, let cache, let cacheKey, loadedOnce else { return }
         var kept = items.count
         var next = nextCursor
         if items.count > snapshotItemCap,
-           let boundary = pageEnds.last(where: { $0.count <= snapshotItemCap }) {
+           let boundary = pageEnds.last(where: { $0.count <= snapshotItemCap }) ?? pageEnds.first {
             kept = boundary.count
             next = boundary.cursor
         }
         let page = TimelinePage(
-            items: Array(items.prefix(kept)), nextCursor: next, endCursor: next ?? endCursor,
+            items: items.prefix(kept).map(recordSync.confirmed), nextCursor: next, endCursor: next ?? endCursor,
             headCursor: headCursor)
-        cache.save(page, key: cacheKey)
+        cache.enqueueSave(page, key: cacheKey, generation: generation)
     }
 
     /// 重载第一页并替换内容、重置分页（下拉刷新 / 新消息胶囊点击）
-    public func refresh() async {
-        guard !isLoading else { return }
-        await loadFirstPage()
+    public func refresh(reporter: ReadReporter? = nil, onCommit: @MainActor () -> Void = {}) async {
+        guard current, !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        await reporter?.flushNow()
+        guard current else { return }
+        await loadFirstPage(onCommit: onCommit)
     }
 
-    private func loadFirstPage() async {
-        isLoading = true
-        error = nil
+    private func loadFirstPage(onCommit: @MainActor () -> Void) async {
         do {
-            let page = try await api.timeline(
-                cursor: nil, limit: pageSize, channelID: channelID, date: nil,
-                unreadOnly: unreadOnly, source: source, feed: feed)
-            apply(page: page)
+            let start = recordSync.revision
+            let page = try await request(cursor: nil)
+            guard current else { return }
+            // 此处起到替换结束不再挂起，失败不改变位置、计数或现有分页。
+            revision += 1
+            isLoadingMore = false
+            isFetchingOlder = false
+            updateFailed = false
+            pageFailed = false
+            olderFailed = false
+            if retry == nil { error = nil }
+            onCommit()
+            apply(page: page, since: start)
             loadedOnce = true
-            if let cache, let cacheKey {
-                cache.save(page, key: cacheKey)
-            }
+            persistSnapshot()
         } catch {
+            guard current else { return }
+            updateFailed = true
             handle(error)
         }
-        isLoading = false
     }
 
-    private func apply(page: TimelinePage) {
-        items = page.items
+    private func request(cursor: String?) async throws -> TimelinePage {
+        try await api.timeline(
+            cursor: cursor, limit: pageSize, channelID: channelID, date: nil,
+            unreadOnly: unreadOnly, source: source, feed: feed)
+    }
+
+    private func apply(page: TimelinePage, since start: Int) {
+        keys.removeAll(keepingCapacity: true)
+        items = page.items.filter { keys.insert($0.key).inserted }.map { recordSync.merge($0, since: start) }
+        tail = Set(items.suffix(5).map(\.key))
         nextCursor = page.nextCursor
         endCursor = page.endCursor
         headCursor = page.headCursor
@@ -141,121 +185,95 @@ public final class TimelineStore {
         pageEnds = [(items.count, page.nextCursor)]
     }
 
-    public func loadMore() async {
-        guard hasMore, !isLoadingMore, !isLoading, let cursor = nextCursor else { return }
-        isLoadingMore = true
-        do {
-            let page = try await api.timeline(
-                cursor: cursor, limit: pageSize, channelID: channelID, date: nil,
-                unreadOnly: unreadOnly, source: source, feed: feed)
-            append(page: page)
-            // 快照跟着长：恢复现场时滚动锚点可能在第 5 页
-            persistSnapshot()
-        } catch {
-            handle(error)
-        }
-        isLoadingMore = false
+    public func shouldLoadMore(at key: String) -> Bool {
+        current && hasMore && !isLoading && !isLoadingMore && !pageFailed && tail.contains(key)
     }
 
-    private func append(page: TimelinePage) {
-        let seen = Set(items.map(\.key))
-        items.append(contentsOf: page.items.filter { !seen.contains($0.key) })
-        nextCursor = page.nextCursor
-        hasMore = page.nextCursor != nil
+    public func loadMore() async {
+        guard current, hasMore, !isLoadingMore, !isLoading, let cursor = nextCursor else { return }
+        let version = revision
+        isLoadingMore = true
+        defer { if version == revision { isLoadingMore = false } }
+        do {
+            let start = recordSync.revision
+            let page = try await request(cursor: cursor)
+            guard current, version == revision else { return }
+            pageFailed = false
+            if retry == nil, !updateFailed { error = nil }
+            append(page: page, since: start)
+            persistSnapshot()
+        } catch {
+            guard current, version == revision else { return }
+            pageFailed = true
+            handle(error)
+        }
+    }
+
+    private func append(page: TimelinePage, since start: Int) {
+        let incoming = page.items.filter { keys.insert($0.key).inserted }
+        let merged = incoming.map { recordSync.merge($0, since: start) }
+        items.append(contentsOf: merged)
+        tail = Set(items.suffix(5).map(\.key))
+        nextCursor = page.nextCursor == nextCursor ? nil : page.nextCursor
+        hasMore = nextCursor != nil
         if let cursor = page.endCursor {
             endCursor = cursor
         }
-        pageEnds.append((items.count, page.nextCursor))
+        pageEnds.append((items.count, nextCursor))
     }
 
     /// 本地历史走完后（hasMore=false），触发后端从 Telegram 拉更早消息，
     /// 再用 end_cursor 把新入库的历史接到列表尾部。仅频道视图有意义。
     public func fetchOlderFromServer(count: Int = 200) async {
-        guard let channelID, !hasMore, !olderExhausted,
+        guard current, let channelID, !hasMore, !olderExhausted,
               !isFetchingOlder, !isLoading, !isLoadingMore else { return }
+        let version = revision
         isFetchingOlder = true
-        error = nil
+        defer { if version == revision { isFetchingOlder = false } }
+        olderFailed = false
+        if retry == nil { error = nil }
         do {
             let fetched = try await api.fetchOlder(channelID: channelID, count: count)
+            guard current, version == revision else { return }
             if fetched == 0 {
                 olderExhausted = true
+            } else if let endCursor {
+                // 回填已成功，之后只重试这个游标，不能再次触发 Telegram 回填。
+                nextCursor = endCursor
+                hasMore = true
+                await loadMore()
             } else {
-                let page = try await api.timeline(
-                    cursor: endCursor, limit: pageSize, channelID: channelID, date: nil,
-                    unreadOnly: unreadOnly, source: source, feed: feed)
-                if endCursor == nil {
-                    // 此前列表为空（无锚点）：当作第一页整页替换
-                    apply(page: page)
-                } else {
-                    append(page: page)
-                }
+                await refresh()
             }
         } catch {
-            handle(error)
-        }
-        isFetchingOlder = false
-    }
-
-    /// 收藏乐观切换；失败回滚（错误文案交给调用方 toast）
-    public func toggleSaved(_ item: TimelineItem) async {
-        guard let index = items.firstIndex(where: { $0.key == item.key }) else { return }
-        let wasSaved = items[index].isSaved
-        items[index].isSaved = !wasSaved
-        do {
-            if wasSaved {
-                try await api.deleteRecord(key: item.key)
-            } else {
-                try await api.saveRecord(key: item.key)
-            }
-        } catch {
-            if let rollback = items.firstIndex(where: { $0.key == item.key }) {
-                items[rollback].isSaved = wasSaved
-            }
+            guard current, version == revision else { return }
+            olderFailed = true
             handle(error)
         }
     }
 
-    /// up/down 打标：乐观置位 + 失败回滚。点已选中的那一侧即撤销。
-    /// 只记录标签——不隐藏、不标已读、不改排序（判定是服务端 ingest 时的事）。
-    /// 拇指本身不带理由，所以这一下会清掉旧理由：换一侧是改正，过期的成因不该留下。
-    public func setFeedback(_ item: TimelineItem, _ tapped: ItemFeedback) async {
-        let next = ItemFeedback.next(current: item.feedback, tapped: tapped)
-        await write(item, verdict: next, reason: nil)
-    }
+    public func currentVersion(of item: TimelineItem) -> TimelineItem { latest(item) }
+    public func toggleSaved(_ item: TimelineItem) async { await toggle(item) }
+    public func setFeedback(_ item: TimelineItem, _ tapped: ItemFeedback) async { await feedback(item, tapped) }
+    public func setReason(_ item: TimelineItem, _ value: ItemFeedbackReason) async { await reason(item, value) }
+    public var canRetryWrite: Bool { availableRetry != nil }
+    public func retryWrite() async { await resubmit() }
 
-    /// 选理由 chip：verdict 保持 down（这不是第二次点拇指，不能撤销），
-    /// 连同理由把整条标签重发一次。
-    public func setReason(_ item: TimelineItem, _ reason: ItemFeedbackReason) async {
-        await write(item, verdict: item.feedback ?? .down, reason: reason)
-    }
-
-    private func write(_ item: TimelineItem, verdict: ItemFeedback?, reason: ItemFeedbackReason?) async {
-        guard let index = items.firstIndex(where: { $0.key == item.key }) else { return }
-        let previous = (items[index].feedback, items[index].feedbackReason)
-        items[index].feedback = verdict
-        items[index].feedbackReason = verdict == nil ? nil : reason
-        do {
-            if let verdict {
-                try await api.setFeedback(key: item.key, verdict: verdict, reason: reason)
-            } else {
-                try await api.clearFeedback(key: item.key)
-            }
-        } catch {
-            if let rollback = items.firstIndex(where: { $0.key == item.key }) {
-                (items[rollback].feedback, items[rollback].feedbackReason) = previous
-            }
-            handle(error)
-        }
+    func receive(_ item: TimelineItem, pending: Bool) {
+        guard !invalidated, keys.contains(item.key),
+              let index = items.firstIndex(where: { $0.key == item.key }) else { return }
+        let fields = RecordFields(item)
+        if fields != RecordFields(items[index]) { items[index] = fields.applying(to: items[index]) }
     }
 
     /// 本地已读标记（ReadReporter 乐观置位用，不发请求）
     public func markLocallyRead(_ keys: Set<String>) {
-        for index in items.indices where keys.contains(items[index].key) {
+        for index in items.indices where !items[index].isRead && keys.contains(items[index].key) {
             items[index].isRead = true
         }
     }
 
-    private func handle(_ error: Error) {
+    func handle(_ error: Error) {
         if case APIError.unauthorized = error {
             onUnauthorized?()
             return

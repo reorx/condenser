@@ -2,60 +2,76 @@ import Foundation
 import Observation
 import CondenserKit
 
-/// 全局认证会话：持有 server + token，登录/登出/401 时驱动根视图切换。
-/// spec: kb/plans/2026-07-16-ios-reader-app.md（首启与认证）
+/// 每次登录只有一棵 ReaderSession。窗口共享，不让旧窗口或迟到的 401 注销新会话。
 @MainActor
 @Observable
 final class AuthSession {
     private let store: TokenStore
+    private var debug = false
 
     private(set) var serverURL: URL?
     private(set) var token: String?
-    /// 授权时填写的设备名（设置页展示用）
     private(set) var deviceName: String?
-    /// 登录页展示的一次性提示（如会话失效），进入登录流程时清除
+    private(set) var reader: ReaderSession?
     var notice: String?
 
-    var isAuthenticated: Bool { serverURL != nil && token != nil }
+    var isAuthenticated: Bool { reader != nil }
 
     init(store: TokenStore = TokenStore()) {
         self.store = store
-        serverURL = store.serverURL
-        token = store.token
-        deviceName = store.deviceName
         #if DEBUG
-        // 开发直连：simctl launch 传 SIMCTL_CHILD_CONDENSER_DEBUG_SERVER/TOKEN，
-        // 仅内存态、不落 Keychain，跳过交互式授权以便模拟器验证
+        // 模拟器样本绝不读写真实登录、设备名及其缓存。
         let env = ProcessInfo.processInfo.environment
-        if let debugServer = env["CONDENSER_DEBUG_SERVER"].flatMap(URL.init(string:)),
-           let debugToken = env["CONDENSER_DEBUG_TOKEN"] {
-            serverURL = debugServer
-            token = debugToken
+        if env["CONDENSER_DEBUG_LOGIN"] == "1" || env["CONDENSER_DEBUG_TOKEN"] != nil {
+            debug = true
+            serverURL = env["CONDENSER_DEBUG_SERVER"].flatMap(AuthFlow.normalizeServerAddress)
+            if env["CONDENSER_DEBUG_LOGIN"] != "1", let serverURL,
+               let value = env["CONDENSER_DEBUG_TOKEN"], !value.isEmpty {
+                start(server: serverURL, token: value, scope: SessionScope(server: serverURL, debug: true))
+            }
+            return
         }
-        // 只切换内存态，检查登出后的登录 UI 时保留真实 Keychain 凭据。
-        if env["CONDENSER_DEBUG_LOGIN"] == "1" { token = nil }
         #endif
+        serverURL = store.serverURL.flatMap { AuthFlow.normalizeServerAddress($0.absoluteString) }
+        deviceName = store.deviceName
+        if let serverURL, let value = store.token, let scope = store.sessionScope {
+            start(server: serverURL, token: value, scope: scope)
+        }
     }
 
     func completeLogin(server: URL, token: String, deviceName: String) {
-        store.serverURL = server
-        store.token = token
-        store.deviceName = deviceName
-        serverURL = server
-        self.token = token
+        guard reader == nil else { return }
+        if !debug {
+            store.clearToken()
+            store.serverURL = server
+            store.deviceName = deviceName
+            store.token = token
+        }
+        self.serverURL = server
         self.deviceName = deviceName
+        let scope = debug ? nil : store.sessionScope
+        start(server: server, token: token, scope: scope ?? SessionScope(server: server, debug: debug))
+    }
+
+    private func start(server: URL, token: String, scope: SessionScope) {
         notice = nil
+        self.token = token
+        reader = ReaderSession(server: server, token: token, scope: scope) { [weak self] in
+            guard let self, self.reader?.scope == scope else { return }
+            self.handleUnauthorized()
+        }
     }
 
-    /// 登出：清 Keychain token，保留服务器地址便于重新登录（服务端吊销走 web 设置页）
     func signOut() {
-        store.clearToken()
+        guard let reader else { return }
+        self.reader = nil
         token = nil
-        Purifier.shared.reset()
+        reader.invalidate()
+        if !debug { store.clearToken() }
     }
 
-    /// 任意 API 请求 401 时调用：清 token 回登录页并提示（phase 3 由 APIClient 接线）
     func handleUnauthorized() {
+        guard isAuthenticated else { return }
         signOut()
         notice = "会话已失效，请重新登录"
     }

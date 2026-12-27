@@ -20,12 +20,27 @@ public final class ReadReporter {
     private let api: CondenserAPI
     private let debounce: Duration
     private var pending: Set<String> = []
-    private var flushTask: Task<Void, Never>?
+    typealias Schedule = @MainActor (Duration, @escaping @MainActor () async -> Void) -> @MainActor () -> Void
+    private let schedule: Schedule
+    private var cancelFlush: (@MainActor () -> Void)?
     private var isFlushing = false
+    @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    public init(api: CondenserAPI, debounce: Duration = .seconds(2)) {
+    public convenience init(api: CondenserAPI, debounce: Duration = .seconds(2)) {
+        self.init(api: api, debounce: debounce) { delay, fire in
+            let task = Task {
+                try await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+                await fire()
+            }
+            return { task.cancel() }
+        }
+    }
+
+    init(api: CondenserAPI, debounce: Duration, schedule: @escaping Schedule) {
         self.api = api
         self.debounce = debounce
+        self.schedule = schedule
     }
 
     public func enqueue(_ key: String) {
@@ -38,22 +53,25 @@ public final class ReadReporter {
 
     /// 立即发送（进后台 / 视图消失时调用）
     public func flushNow() async {
-        flushTask?.cancel()
-        flushTask = nil
+        cancelFlush?()
+        cancelFlush = nil
         await flush()
     }
 
     private func scheduleFlush(after delay: Duration) {
-        flushTask?.cancel()
-        flushTask = Task {
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
+        cancelFlush?()
+        cancelFlush = schedule(delay) { [self] in
+            cancelFlush = nil
             await flush()
         }
     }
 
     private func flush() async {
-        guard !isFlushing, !pending.isEmpty else { return }
+        // 刷新和 debounce 可能同时到达。等待在途批次，再检查期间新入队的 key。
+        while isFlushing {
+            await withCheckedContinuation { waiting.append($0) }
+        }
+        guard !pending.isEmpty else { return }
         isFlushing = true
         let batch = pending
         pending = []
@@ -71,5 +89,8 @@ public final class ReadReporter {
             scheduleFlush(after: debounce * 5)
         }
         isFlushing = false
+        let callers = waiting
+        waiting.removeAll()
+        for caller in callers { caller.resume() }
     }
 }

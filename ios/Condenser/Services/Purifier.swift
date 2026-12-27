@@ -18,11 +18,12 @@ final class Purifier {
     private var api: APIClient?
     private var baseURL: URL?
     private var tickets = PurifierTickets()
-    private var refreshing = false
+    private var refreshing: Task<Void, Never>?
 
     var isEnabled: Bool { UserDefaults.standard.bool(forKey: Self.storageKey) }
 
     func configure(api: APIClient, baseURL: URL) {
+        reset()
         self.api = api
         self.baseURL = baseURL
         tickets.clear()
@@ -31,6 +32,8 @@ final class Purifier {
 
     /// 登出：票据与服务器一起作废；开关留着（是设备偏好，不是会话状态）
     func reset() {
+        refreshing?.cancel()
+        refreshing = nil
         api = nil
         baseURL = nil
         tickets.clear()
@@ -46,11 +49,12 @@ final class Purifier {
 
     /// 开关开着且票快过期/没票时后台换一张；并发调用只跑一次
     func prefetchIfNeeded() {
-        guard isEnabled, let api, tickets.shouldRefresh(), !refreshing else { return }
-        refreshing = true
-        Task {
-            defer { refreshing = false }
-            guard let fresh = try? await api.purifierTicket() else { return }
+        guard isEnabled, let api, tickets.shouldRefresh(), refreshing == nil else { return }
+        refreshing = Task {
+            let result = try? await api.purifierTicket()
+            guard !Task.isCancelled, self.api === api else { return }
+            refreshing = nil
+            guard let fresh = result else { return }
             tickets.store(ticket: fresh.ticket, ttl: TimeInterval(fresh.ttl))
         }
     }

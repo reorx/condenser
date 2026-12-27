@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 import Observation
 import CondenserKit
 
@@ -14,8 +14,9 @@ import CondenserKit
 @Observable
 final class ReaderSession {
     let api: APIClient
+    let scope: SessionScope
     /// 上次读到哪：tab / 信源 / 未读开关 / 推入的 feed / 各列表的滚动锚点与抽屉
-    let readingState = ReadingStateStore()
+    let readingState: ReadingStateStore
     private(set) var timeline: TimelineStore
     private(set) var records: RecordsStore
     private(set) var readReporter: ReadReporter
@@ -26,7 +27,11 @@ final class ReaderSession {
     /// nil = 全部信源；"telegram" / "hn" = 单信源视图
     private(set) var selectedSource: String?
 
-    private let snapshots = SnapshotCache()
+    private let recordSync = RecordSync()
+    private(set) var preferSnapshot = true
+    private let snapshots: SnapshotCache
+    private var sourceTask: Task<Void, Never>?
+    private var restoredSources = false
     private let onUnauthorized: @MainActor () -> Void
 
     #if DEBUG
@@ -36,10 +41,16 @@ final class ReaderSession {
     var debugDetailRequest: TimelineItem?
     #endif
 
-    init(server: URL, token: String, onUnauthorized: @escaping @MainActor () -> Void) {
-        let api = APIClient(baseURL: server, token: token)
+    init(server: URL, token: String, scope: SessionScope? = nil,
+         onUnauthorized callback: @escaping @MainActor () -> Void) {
+        let scope = scope ?? SessionScope(server: server)
+        self.scope = scope
+        snapshots = SnapshotCache(scope: scope)
+        readingState = ReadingStateStore(scope: scope)
+        let api = APIClient(baseURL: server, token: token, onUnauthorized: callback)
         self.api = api
-        self.onUnauthorized = onUnauthorized
+        onUnauthorized = { [weak api] in api?.reportUnauthorized() }
+        ImageLoader.shared.configure(api: api, scope: scope)
         let restored = readingState.state
         unreadOnly = restored.unreadOnly
         selectedSource = restored.source
@@ -47,14 +58,21 @@ final class ReaderSession {
         Purifier.shared.configure(api: api, baseURL: server)
         timeline = TimelineStore(
             api: api, unreadOnly: restored.unreadOnly, source: restored.source, cache: snapshots,
-            cacheKey: Self.timelineKey(source: restored.source, unreadOnly: restored.unreadOnly))
-        records = RecordsStore(api: api)
+            cacheKey: Self.timelineKey(source: restored.source, unreadOnly: restored.unreadOnly),
+            recordSync: recordSync)
+        records = RecordsStore(api: api, recordSync: recordSync)
         readReporter = ReadReporter(api: api)
         timeline.onUnauthorized = onUnauthorized
         records.onUnauthorized = onUnauthorized
         readReporter.onUnauthorized = onUnauthorized
-        sources = snapshots.load([SourceGroup].self, key: "sources") ?? []
         newContentChecker = makeChecker()
+        recordSync.onCommit = { [weak api] message in
+            guard api?.isActive == true else { return }
+            #if !targetEnvironment(macCatalyst)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            #endif
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
     }
 
     func setUnreadOnly(_ value: Bool) {
@@ -73,9 +91,14 @@ final class ReaderSession {
     }
 
     private func rebuildTimeline() {
+        timeline.markLocallyRead(readReporter.readKeys)
+        timeline.persistSnapshot()
+        timeline.invalidate()
+        newContentChecker.reset()
+        preferSnapshot = false
         timeline = TimelineStore(
             api: api, unreadOnly: unreadOnly, source: selectedSource, cache: snapshots,
-            cacheKey: Self.timelineKey(source: selectedSource, unreadOnly: unreadOnly))
+            cacheKey: Self.timelineKey(source: selectedSource, unreadOnly: unreadOnly), recordSync: recordSync)
         timeline.onUnauthorized = onUnauthorized
         newContentChecker = makeChecker()
     }
@@ -102,14 +125,14 @@ final class ReaderSession {
 
     /// 订阅 tab push 进来的单频道 timeline（无快照、无轮询）
     func makeChannelStore(channelID: Int) -> TimelineStore {
-        let store = TimelineStore(api: api, channelID: channelID)
+        let store = TimelineStore(api: api, channelID: channelID, recordSync: recordSync)
         store.onUnauthorized = onUnauthorized
         return store
     }
 
     /// 订阅 tab push 进来的 HN feed timeline（v1 单 feed = source 全量视图）
     func makeHnStore() -> TimelineStore {
-        let store = TimelineStore(api: api, source: SourceID.hn)
+        let store = TimelineStore(api: api, source: SourceID.hn, recordSync: recordSync)
         store.onUnauthorized = onUnauthorized
         return store
     }
@@ -117,28 +140,46 @@ final class ReaderSession {
     /// 订阅 tab push 进来的单个 X feed（For You 或某个关注人）；
     /// For You 只能从这里进——它不在聚合流里
     func makeXStore(feed: String) -> TimelineStore {
-        let store = TimelineStore(api: api, source: SourceID.x, feed: feed)
+        let store = TimelineStore(api: api, source: SourceID.x, feed: feed, recordSync: recordSync)
         store.onUnauthorized = onUnauthorized
         return store
     }
 
     /// 订阅 tab push 进来的单个 RSS feed；feed key 就是 feed URL
     func makeRssStore(feed: String) -> TimelineStore {
-        let store = TimelineStore(api: api, source: SourceID.rss, feed: feed)
+        let store = TimelineStore(api: api, source: SourceID.rss, feed: feed, recordSync: recordSync)
         store.onUnauthorized = onUnauthorized
         return store
     }
 
     /// 信源/订阅数据源；成功后落快照，冷启动先用快照渲染
     func loadSources() async {
-        do {
-            sources = try await api.sources()
-            snapshots.save(sources, key: "sources")
-        } catch APIError.unauthorized {
-            onUnauthorized()
-        } catch {
-            // 标签降级为频道 id 展示，不阻塞阅读
+        if let sourceTask { await sourceTask.value; return }
+        guard api.isActive else { return }
+        let task = Task {
+            if !restoredSources {
+                let cached = await snapshots.loadAsync([SourceGroup].self, key: "sources")
+                guard !Task.isCancelled, api.isActive else { return }
+                restoredSources = true
+                if let cached { sources = cached }
+            }
+            guard let fresh = try? await api.sources(), !Task.isCancelled, api.isActive else { return }
+            sources = fresh
+            snapshots.enqueueSave(fresh, key: "sources")
         }
+        sourceTask = task
+        await task.value
+        sourceTask = nil
+    }
+
+    func invalidate() {
+        timeline.invalidate()
+        sourceTask?.cancel()
+        api.invalidate()
+        readingState.invalidate()
+        snapshots.invalidate()
+        ImageLoader.shared.reset()
+        Purifier.shared.reset()
     }
 
     var telegramSubs: [SourceSub] {

@@ -11,10 +11,10 @@ struct MessageStatsRow: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
                 if let views = stats.views {
-                    statItem(icon: "eye", count: views)
+                    statItem(icon: "eye", label: "浏览", count: views)
                 }
                 if let forwards = stats.forwards {
-                    statItem(icon: "arrow.2.squarepath", count: forwards)
+                    statItem(icon: "arrow.2.squarepath", label: "转发", count: forwards)
                 }
                 ForEach(Array(stats.reactions.enumerated()), id: \.offset) { _, reaction in
                     ReactionChipView(reaction: reaction)
@@ -23,13 +23,15 @@ struct MessageStatsRow: View {
         }
     }
 
-    private func statItem(icon: String, count: Int) -> some View {
+    private func statItem(icon: String, label: String, count: Int) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
             Text(count, format: .number.notation(.compactName))
         }
         .readingFont(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Color.feedMetadata)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label) \(count) 次")
     }
 }
 
@@ -47,15 +49,17 @@ private struct ReactionChipView: View {
             Text(reaction.count, format: .number.notation(.compactName))
         }
         .readingFont(.footnote)
-        .foregroundStyle(reaction.chosen ? Color.accentColor : .secondary)
+        .foregroundStyle(reaction.chosen ? Color.feedAction : Color.feedMetadata)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
         .background(
             Capsule().fill(reaction.chosen ? Color.accentColor.opacity(0.12) : Color(.systemGray6)))
         .overlay {
             if reaction.chosen {
-                Capsule().strokeBorder(Color.accentColor.opacity(0.4))
+                Capsule().strokeBorder(Color.feedAction)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(reaction.emoji ?? "表情") \(reaction.count) 次\(reaction.chosen ? "，已选" : "")")
     }
 }

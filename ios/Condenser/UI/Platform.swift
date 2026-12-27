@@ -80,6 +80,7 @@ extension View {
 struct DetailPresentation<Item: Identifiable, Detail: View>: ViewModifier {
     @Binding var item: Item?
     @ViewBuilder let detail: (Item) -> Detail
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var containerWidth: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -95,7 +96,7 @@ struct DetailPresentation<Item: Identifiable, Detail: View>: ViewModifier {
                         .environment(\.detailColumnDismiss, DetailColumnDismiss { self.item = nil })
                         .frame(width: columnWidth)
                         .background(Color(.systemBackground))
-                        .transition(.move(edge: .trailing))
+                        .transition(reduceMotion ? .identity : .move(edge: .trailing))
                 }
             }
             // ⚠️ 宽度要量**父容器给的**尺寸，所以先 `.frame(maxWidth: .infinity)` 再测：
@@ -105,7 +106,7 @@ struct DetailPresentation<Item: Identifiable, Detail: View>: ViewModifier {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
             .clipped()
-            .animation(.easeInOut(duration: 0.2), value: item == nil)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.24), value: item == nil)
         } else {
             content.sheet(item: $item, content: detail)
         }
@@ -148,59 +149,29 @@ extension View {
     }
 }
 
-/// 详情视图自身的呈现修饰。iPhone：半屏/全屏两档 + grabber + 左边缘右滑关闭。Mac 分两种情况：
-/// 在右侧栏里（`detailColumnDismiss` 非 nil）——顶部一行关闭钮，关闭走环境里的动作；
-/// 仍以 sheet 出现时（DEBUG 路由直接弹的详情）——Catalyst 的默认 sheet 是一块约 460pt
-/// 见方的固定框，读一篇长文像从门缝里看，改成 `.page` 尺寸 + 右上角关闭钮。
-/// 两种 Mac 形态的关闭钮都接 Esc（`.cancelAction`）。
-struct DetailSheetPresentation: ViewModifier {
-    @Environment(\.dismiss) private var dismiss
+/// 保留系统交互转场和用户拖到的档位。子层或选区存在时暂停父级手势。
+private struct DetailSheetPresentation: ViewModifier {
+    let blocked: Bool
     @Environment(\.detailColumnDismiss) private var columnDismiss
+    @State private var detent: PresentationDetent = .large
 
     func body(content: Content) -> some View {
-        if let columnDismiss {
-            // 关闭钮单独占一行而不是叠在内容上：栏只有 360-520pt 宽，叠上去会压住
-            // 头部那行频道名 / 作者名
-            VStack(spacing: 0) {
-                HStack {
-                    Spacer()
-                    closeButton { columnDismiss() }
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 8)
-                content
-            }
+        if columnDismiss != nil {
+            content
         } else if Platform.isMac {
-            content
-                .presentationSizing(.page)
-                .overlay(alignment: .topTrailing) {
-                    closeButton { dismiss() }
-                        .padding(12)
-                }
+            content.presentationSizing(.page)
         } else {
-            // 左边缘右滑关闭挂在这里而不是各个抽屉自己身上：四个源的抽屉都经过这个修饰，
-            // 漏挂一个就是一个单手关不掉的抽屉。Mac 的两种形态没有触摸手势，不需要
             content
-                .edgeSwipeToDismiss()
-                .presentationDetents([.medium, .large])
+                .modifier(EdgeSwipeDismiss(blocked: blocked))
+                .interactiveDismissDisabled(blocked)
+                .presentationDetents([.medium, .large], selection: $detent)
                 .presentationDragIndicator(.visible)
         }
-    }
-
-    private func closeButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "xmark.circle.fill")
-                .font(.title2)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
-        }
-        .buttonStyle(.plain)
-        .keyboardShortcut(.cancelAction)
     }
 }
 
 extension View {
-    func detailSheetPresentation() -> some View {
-        modifier(DetailSheetPresentation())
+    func detailSheetPresentation(blocked: Bool) -> some View {
+        modifier(DetailSheetPresentation(blocked: blocked))
     }
 }

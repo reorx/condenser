@@ -12,9 +12,16 @@ import Foundation
 ///    句子在源码里换行，照搬就会在句子中间硬折。唯一例外是 `<pre>`：那里的换行与缩进
 ///    是内容本身，所以整块先被摘出去，等其余部分处理完再放回来。
 public func rssPlainText(fromHTML html: String) -> String {
-    var text = drop(tags: ["script", "style"], in: html)
-    let lifted = liftPreBlocks(text)
-    text = lifted.text
+    rssBodyText(rssBodyHTML(html))
+}
+
+func rssBodyHTML(_ html: String) -> String {
+    drop(tags: ["script", "style"], in: html)
+}
+
+func rssBodyText(_ html: String) -> String {
+    let lifted = liftPreBlocks(html)
+    var text = lifted.text
     // HTML 里连续空白（含换行）渲染成一个空格；断行只由标签决定
     text = text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
     text = text.replacingOccurrences(
@@ -95,14 +102,7 @@ private func restorePreBlocks(_ text: String, from blocks: [String]) -> String {
 /// internal：ArticleBlocks 解码 `<img src>` 属性值时复用（属性也是实体编码的）。
 func decodeEntities(_ input: String) -> String {
     var text = decodeNumericEntities(input)
-    let named = [
-        ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&apos;", "'"),
-        ("&nbsp;", " "), ("&hellip;", "…"), ("&mdash;", "—"), ("&ndash;", "–"),
-        ("&lsquo;", "‘"), ("&rsquo;", "’"), ("&ldquo;", "“"), ("&rdquo;", "”"),
-        ("&middot;", "·"), ("&bull;", "•"), ("&laquo;", "«"), ("&raquo;", "»"),
-        ("&amp;", "&"),
-    ]
-    for (entity, char) in named {
+    for (entity, char) in namedEntities {
         text = text.replacingOccurrences(of: entity, with: char)
     }
     return text
@@ -139,3 +139,12 @@ private func collapse(_ text: String) -> String {
     }
     return out.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
 }
+
+/// 预览和正文共享词表。历史正文仍按原顺序解码，避免改变已有锚点。
+let namedEntities = [
+    ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&apos;", "'"),
+    ("&nbsp;", " "), ("&hellip;", "…"), ("&mdash;", "—"), ("&ndash;", "–"),
+    ("&lsquo;", "‘"), ("&rsquo;", "’"), ("&ldquo;", "“"), ("&rdquo;", "”"),
+    ("&middot;", "·"), ("&bull;", "•"), ("&laquo;", "«"), ("&raquo;", "»"),
+    ("&amp;", "&"),
+]

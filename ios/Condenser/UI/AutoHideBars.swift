@@ -7,6 +7,8 @@ import CondenserKit
 /// 反过来产生虚假滚动位移，直接按位移切换会自激振荡把主线程钉死（2026-07-18 卡死 bug），
 /// 模型用「仅用户滚动时判定 + 切换后冷却窗口」双重防护。
 struct AutoHideBars: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var onBarsChange: () -> Void
     @State private var model = BarsVisibilityModel()
 
     func body(content: Content) -> some View {
@@ -22,8 +24,7 @@ struct AutoHideBars: ViewModifier {
     private func hiding(_ content: Content) -> some View {
         content
             .onScrollPhaseChange { _, newPhase in
-                let scrolling = newPhase == .tracking
-                    || newPhase == .interacting
+                let scrolling = newPhase == .interacting
                     || newPhase == .decelerating
                 if model.isUserScrolling != scrolling {
                     model.isUserScrolling = scrolling
@@ -34,7 +35,8 @@ struct AutoHideBars: ViewModifier {
             } action: { oldOffset, newOffset in
                 var next = model
                 guard next.handleScroll(from: oldOffset, to: newOffset, now: .now) else { return }
-                withAnimation(.easeInOut(duration: 0.2)) { model = next }
+                onBarsChange()
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { model = next }
             }
             .toolbarVisibility(model.barsHidden ? .hidden : .visible, for: .navigationBar)
             .toolbarVisibility(model.barsHidden ? .hidden : .visible, for: .tabBar)
@@ -42,7 +44,7 @@ struct AutoHideBars: ViewModifier {
 }
 
 extension View {
-    func autoHideBars() -> some View {
-        modifier(AutoHideBars())
+    func autoHideBars(onBarsChange: @escaping () -> Void = {}) -> some View {
+        modifier(AutoHideBars(onBarsChange: onBarsChange))
     }
 }

@@ -83,13 +83,13 @@ struct BarsVisibilityModelTests {
         #expect(!model.barsHidden)
     }
 
-    @Test("程序滚动回顶（非用户滚动）也恢复 bars")
-    func showsAtTopOnProgrammaticScroll() {
+    @Test("程序回顶不改变隐藏的 bars")
+    func ignoresProgrammaticTop() {
         var model = scrollingModel()
         _ = model.handleScroll(from: 100, to: 120, now: t0)
         model.isUserScrolling = false
         let changed = model.handleScroll(from: 300, to: -10, now: t0.advanced(by: .seconds(1)))
-        #expect(changed)
-        #expect(!model.barsHidden)
+        #expect(!changed)
+        #expect(model.barsHidden)
     }
 }

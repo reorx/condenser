@@ -325,7 +325,20 @@ public struct XMediaItem: Codable, Equatable, Sendable {
     public var isVideo: Bool { videoUrl != nil || type == "video" || type == "animated_gif" }
 
     /// 列表缩略图：优先 previewUrl（:small 变体），回落原图
-    public var thumbnailURL: String? { previewUrl ?? url }
+    public var thumbnailURL: String? { imageURL(previewUrl) ?? imageURL(url) }
+
+    /// 图集优先原图。未知类型有封面也不能当作照片。
+    var photoURL: String? {
+        guard type == "photo", !isVideo else { return nil }
+        return imageURL(url) ?? imageURL(previewUrl)
+    }
+
+    private func imageURL(_ raw: String?) -> String? {
+        guard let raw, let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+              url.host?.isEmpty == false else { return nil }
+        return raw
+    }
 
     public var aspectRatio: Double? {
         guard let width, let height, width > 0, height > 0 else { return nil }
@@ -640,22 +653,22 @@ public struct XTweet: Codable, Equatable, Sendable {
         return body
     }
 
-    /// 卡片上真正画出来的媒体（有缩略图的那些）
+    /// 旧图集与分享卡只取有缩略图的项。交互入口用 TimelineItem.mediaTargets，保留无海报视频。
     public var displayedMedia: [XMediaItem] {
         (media ?? []).filter { $0.thumbnailURL != nil }
     }
 
-    /// 可进全屏查看器的图片（视频只留缩略图，v1 不做内嵌播放）
+    /// 可进全屏查看器的图片
     public var photos: [XMediaItem] {
-        displayedMedia.filter { !$0.isVideo }
+        (media ?? []).filter { $0.photoURL != nil }
     }
 
     /// 卡片上第 index 张（含视频）对应查看器里的第几张；nil = 点的是视频，不开查看器。
     /// 两套下标必须由一个地方对齐——视频排在图片前面时，直接拿 index 会错位。
     public func photoIndex(forDisplayed index: Int) -> Int? {
         let shown = displayedMedia
-        guard index >= 0, index < shown.count, !shown[index].isVideo else { return nil }
-        return shown[..<index].filter { !$0.isVideo }.count
+        guard shown.indices.contains(index), shown[index].photoURL != nil else { return nil }
+        return shown[..<index].filter { $0.photoURL != nil }.count
     }
 }
 
@@ -1096,7 +1109,7 @@ public struct MessageStats: Codable, Equatable, Sendable {
     public var isEmpty: Bool { views == nil && forwards == nil && reactions.isEmpty }
 }
 
-/// POST /api/messages/{cid}/{mid}/forward —— mode 指示走了哪条路径：
+/// POST /api/forward —— mode 指示走了哪条路径：
 /// quote = 评论 + t.me 链接的新消息，forward = 原生转发
 public struct ForwardResult: Codable, Equatable, Sendable {
     public enum Mode: String, Codable, Sendable {
@@ -1106,6 +1119,8 @@ public struct ForwardResult: Codable, Equatable, Sendable {
     public let mode: Mode
     /// 目标频道里新落地消息的 t.me 链接
     public let link: String
+    /// false 表示已发送但记录未保存，不能重发。旧服务端缺省为 nil。
+    public let recorded: Bool?
 }
 
 /// GET /api/purifier/ticket —— 阅读代理的短时票据（5 分钟、绑定本设备、只认 Bearer；plan 2026-09-07 §2）。

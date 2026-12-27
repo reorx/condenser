@@ -11,7 +11,7 @@ public enum EdgeSwipe {
     public static let dismissDistance: Double = 60
 
     /// 松手时的位移算不算一次关闭：明确向右、且横向压过纵向——竖着滚到边缘不该关抽屉
-    public static func shouldDismiss(dx: Double, dy: Double) -> Bool {
-        dx > dismissDistance && dx > abs(dy)
+    public static func shouldDismiss(startX: Double = 0, dx: Double, dy: Double, blocked: Bool = false) -> Bool {
+        !blocked && startX <= bandWidth && dx > dismissDistance && dx > abs(dy)
     }
 }

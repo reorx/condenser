@@ -1,158 +1,45 @@
 import SwiftUI
 import CondenserKit
 
-/// 详情 bottom sheet（Telegram 条目）：全文（链接可点 → SFSafariViewController）、
-/// 原图、转发来源、本地时区时间、收藏、在 Telegram 打开。
 struct MessageDetailSheet: View {
     let item: TimelineItem
     let message: DisplayMessage
     var onToggleSaved: () -> Void
 
     @Environment(ReaderSession.self) private var reader
-    @State private var safariItem: SafariItem?
-    @State private var viewerItem: ImageViewerItem?
-    @State private var copied = false
     @State private var stats: MessageStats?
     @State private var annotations = ItemAnnotationsModel()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                header
-                if let stats, !stats.isEmpty {
-                    MessageStatsRow(stats: stats)
-                }
-                if message.isForwarded, message.forwardSource == nil {
-                    forwardBox
-                }
-                if let text = message.text, !text.isEmpty {
-                    AnnotatedTextView(text: text, model: annotations)
-                }
-                images
-                if let webpage = message.webpage {
-                    // 点击卡片打开链接：WebPagePreviewCard 自带 openURL 点击，走下方环境接管
-                    WebPagePreviewCard(message: message, webpage: webpage)
-                }
-                AnnotationFooterView(model: annotations)
-                Divider()
-                actions
-            }
-            .padding(16)
-        }
-        .readingFontScale()
-        .task {
-            // 标注锚在消息正文原样文本上（TG 正文没有派生管线）
-            let text = message.text
-            annotations.configure(
-                item: item, api: reader.api,
-                blocks: (text?.isEmpty == false) ? [text!] : nil)
-            // 实时 stats 拉不到（掉线/限流/消息已删）就不显示，不打断阅读
-            stats = try? await reader.api.messageStats(
-                channelID: message.channelID, messageID: message.id)
-        }
-        .detailSheetPresentation()
-        .externalLinks(safari: $safariItem)
-        .sheet(item: $safariItem) { item in
-            SafariView(url: item.url)
-                .ignoresSafeArea()
-        }
-        .fullScreenCover(item: $viewerItem) { item in
-            ImageViewerScreen(item: item)
-        }
-    }
-
-    /// 与列表卡片一致：转发消息以来源为主体，小字标 Forwarded by 订阅频道
-    private var header: some View {
         let source = message.forwardSource
-        let dateText = message.date.formatted(date: .abbreviated, time: .shortened)
-        return HStack(spacing: 10) {
-            ChannelAvatarView(
-                channelID: source.map(\.peerID) ?? message.channelID,
-                title: source?.name ?? reader.channelTitle(for: message), size: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(source?.name ?? reader.channelTitle(for: message))
-                    .readingFont(.headline)
-                    .lineLimit(1)
-                Text(source != nil
-                    ? "Forwarded by \(reader.channelTitle(for: message)) · \(dateText)"
-                    : dateText)
-                    .readingFont(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-            Spacer()
-        }
-    }
-
-    /// 隐藏来源的转发（无名字可展示）才走这行降级标记
-    private var forwardBox: some View {
-        Label("转发", systemImage: "arrowshape.turn.up.right")
-            .readingFont(.footnote)
-            .foregroundStyle(.secondary)
-    }
-
-    @ViewBuilder
-    private var images: some View {
-        let photos = message.mediaItems.filter { $0.mediaType == "photo" && $0.hasMedia }
-        ForEach(Array(photos.enumerated()), id: \.element.messageID) { index, item in
-            AuthedAsyncImage(
-                request: reader.api.authedRequest(
-                    reader.api.mediaURL(channelID: message.channelID, messageID: item.messageID)),
-                contentMode: .fit)
-                .aspectRatio(aspectRatio(item), contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .onTapGesture {
-                    viewerItem = ImageViewerItem(
-                        channelID: message.channelID, photos: photos, startIndex: index)
-                }
-        }
-        let others = message.mediaItems.filter { $0.hasMedia && $0.mediaType != "photo" && $0.mediaType != "webpage" }
-        ForEach(others, id: \.messageID) { item in
-            Label(item.mediaType ?? "附件", systemImage: "doc.fill")
-                .readingFont(.footnote)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var actions: some View {
-        ItemActionBar(
-            item: item,
-            shareCard: ShareCard.build(item: item, channelTitle: reader.channelTitle(for: message)),
-            onToggleSaved: onToggleSaved
-        ) {
-            if let username = reader.channelUsername(for: message),
-               let url = URL(string: "https://t.me/\(username)/\(message.id)") {
-                Link(destination: url) {
-                    Label("在 Telegram 打开", systemImage: "paperplane")
-                        .actionTextLabel()
-                }
-                .buttonStyle(.bordered)
+        let channel = reader.channelTitle(for: message)
+        let title = source?.name ?? channel
+        let date = message.date.formatted(date: .abbreviated, time: .shortened)
+        ReadingDetail(item: item, title: title,
+                      subtitle: source == nil ? date : "\(channel) 转发 · \(date)",
+                      annotations: annotations, onToggleSaved: onToggleSaved, text: { message.text }) {
+            ChannelAvatarView(channelID: source?.peerID ?? message.channelID, title: title, size: 40)
+        } story: {
+            if message.isForwarded, source == nil {
+                Label("转发消息", systemImage: "arrowshape.turn.up.right")
+                    .readingFont(.footnote)
+                    .foregroundStyle(Color.feedMetadata)
             }
             if let text = message.text, !text.isEmpty {
-                Button {
-                    UIPasteboard.general.string = text
-                    copied = true
-                    Task {
-                        try? await Task.sleep(for: .seconds(1.5))
-                        copied = false
-                    }
-                } label: {
-                    Label(copied ? "已复制" : "复制全文",
-                          systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .actionTextLabel()
-                }
-                .buttonStyle(.bordered)
-                .tint(copied ? .green : nil)
-                .sensoryFeedback(.success, trigger: copied) { _, new in new }
+                AnnotatedTextView(text: text, model: annotations)
+            }
+            MessageMediaView(item: item, message: message, fullSize: true)
+            if let webpage = message.webpage {
+                WebPagePreviewCard(message: message, webpage: webpage)
+            }
+            if let stats, !stats.isEmpty {
+                MessageStatsRow(stats: stats)
             }
         }
-    }
-
-    private func aspectRatio(_ item: MediaItem) -> CGFloat {
-        if let w = item.width, let h = item.height, h > 0 {
-            CGFloat(w) / CGFloat(h)
-        } else {
-            4 / 3
+        .task {
+            // 互动数放在末尾，迟到时不挤动已在阅读的正文。
+            guard stats == nil else { return }
+            stats = try? await reader.api.messageStats(channelID: message.channelID, messageID: message.id)
         }
     }
 }

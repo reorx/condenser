@@ -1,6 +1,6 @@
 ---
 created: 2026-08-21
-updated: 2026-11-15
+updated: 2026-12-27
 tags:
   - ios
   - swiftui
@@ -9,22 +9,40 @@ tags:
 
 # iOS app (`ios/`, monorepo)
 
-## 详情底部动作区（2026-11-04）
+## 从列表到详情（2026-12-27）
 
-四个信源的详情共用 `ItemActionBar`，按钮保留灰底 bordered 样式，分两行等分可用宽度，
-无需横向滚动。上行是带文字的信源专有动作：X 的「在 X 上打开 / 作者主页」、HN 的
-「打开原文 / HN 评论」、Telegram 的「在 Telegram 打开 / 复制全文」、RSS 的「打开原文」。
-这些动作随信源变化，文字帮助识别；X 的打开入口排在最前。HN self-post 只有「HN 评论」，
-占满上行；RSS 没有文章链接时省去整个上行及行间距。
+[阅读体验方案](../plans/2026-12-27-ios-experience/index.md) · [走查入口](ios-walkthrough.md)。下文按日期保留功能来历，旧版行为以本节为准。
 
-下行依次为收藏、评论、转发、复制链接、分享图片。通用动作易于辨认，统一只显示图标，
-保留 Label 文字供 VoiceOver 读出，并提供 Mac 悬停提示。没有可用链接时仍省去复制链接按钮。
-已收藏显示橙色实心星，有评论显示靛蓝实心气泡，复制成功短暂显示绿色对勾并提供触感反馈。
-两行标签均走 `readingFont`，跟随 Mac 阅读字号设置。
+- iPhone 底部和 Mac 侧栏共用时间线、订阅、收藏、设置。订阅可按名称或账号搜索，取消时恢复原位置。RSS 状态单独按需读取，只展示归纳后的错误和下次尝试时间。设置预览与卡片共用四档字号。清空转发目标需确认，影响所有设备。退出登录只影响本机。
+- 四来源卡片共用作者栏、时间、星标和文字样式。X 原站统计和读者反馈分开，只有新踩才追问理由。点正文进详情，链接、引用正文、媒体和操作按钮各自响应。
+- 四种详情共用 `ReadingDetail`。iPhone 默认大抽屉，可下拉到半屏、点关闭或从左缘右滑退出。选字或子层打开时阻止边缘退出。Mac 在列表右侧展开，窄窗覆盖列表。
+- `ItemActionBar` 在正文外用 `safeAreaInset` 固定，`DetailActions` 决定顺序。来源动作后是收藏、我的笔记、复制链接和更多。没有链接就省去复制。更多包含转发到频道、分享图片，长文和 RSS 要等正文可用才允许分享。
 
-上行按钮固定为半行宽，`actionTextLabel()` 用 `ViewThatFits` 退让：放不下时先去掉图标、
-字号不变，纯文字也放不下才把字缩到 0.8。iPhone 最大档「大」下的「在 Telegram 打开」
-就走去图标这一档（iPhone 17 与 375pt 的 SE 都是），「正常」「略大」两档和 Mac 上都保留图标。
+| 来源 | 首位 | 更多里的来源操作 |
+|---|---|---|
+| X 短帖和长文 | 仅 X 图标，读屏与悬停为「在 X 打开」，直达原帖 | 有账号时显示作者主页 |
+| Telegram | 公开频道打开 Telegram，私有频道仅保留可复制的消息地址 | 有正文时可复制全文 |
+| HN | 外链打开原文，自文打开 HN 评论 | 外链另有 HN 评论 |
+| RSS | 有文章链接才显示打开原文 | 无 |
+
+### 阅读现场和记录
+
+`ReaderSession` 让各列表共享同一份 `RecordSync`，写入按条目排队，详情按 key 读取最新状态。空星可重新收藏。取消收藏后仍有笔记或高亮就保留该行，三者都没有时移除，打开的详情保留到退出。失败回滚，收藏刷新同步远端删除。
+
+新内容检查只取计数。点胶囊或手动刷新先提交已读，拿到新页才替换、回顶和清计数。失败保留原列表、位置和计数，可重试。分页和 Telegram 回填各有重试入口。锚点在内存更新，合并写入，离开时补写。主时间线快照按页边界保留至多 300 条，串行后台读写并丢弃过期版本。单源仍只在首页找锚点，找不到时提示已显示最新内容。
+
+`SessionScope` 按规范服务器地址和本机登录 UUID 隔离阅读位置、快照和图片。升级不认领旧共享缓存，首次可能重新加载。退出或本站 401 使当前会话失效，取消在途请求并清理对应缓存，保留地址和字号。重新登录使用新 UUID，不依赖系统即时擦除图片磁盘缓存。
+
+### 点图与播放
+
+时间线、订阅、收藏和详情用 `MediaTarget` 定位附件。引用图与主帖图独立，照片按图集索引翻页，放大后优先平移，复原才允许下拉退出。文章配图也能打开大图。图片按会话、URL 和用途合并请求，最后一个消费者离开时取消。后台按目标像素解码，解码缓存预算 32 MiB，内存警告时清理。全屏与分享各取所需尺寸。X 缺预览图仍回退原图片代理，缩略解码不保证节省下载流量。
+
+视频只在点按后通过本站鉴权请求。先 HEAD 确认类型和长度，GET 携单段 Range（上限 2 MiB），成功返回 206，无效范围返回 416。服务端最多同时处理四个分段请求。客户端不给服务端传任意媒体 URL。
+
+- `/api/playback/x/{tweet_id}/{main|quote}/{index}` 用主帖 ID、归属和原数组序号定位，校验 `expected_tweet_id` 和 `expected_media_id`，避免换片或引用错位。
+- `/api/playback/telegram/{channel_id}/{message_id}` 用相册子消息 ID，核对归档或收藏快照及远端附件。沿用 telememo 0.2.0 的客户端分段读取，普通文件不当作视频。
+- 播放交给系统控件，退到后台暂停，关闭释放播放器并取消读取。本站 401 回登录，片源失效或旧服务不支持时可手动返回原帖，不自动跳出。X 和 Telegram 分别验收，只有原帖入口的来源仍未完成内播。
+- 保留原有媒体、图片和时间线契约。先让兼容后端提供新接口，再交付客户端。受控分段和模拟器走查的边界见[已知问题](../known-issues.md)。
 
 ## 复制原始链接（2026-10-11）
 
@@ -33,7 +51,7 @@ Telegram 复制当前条目的 `https://t.me/<username>/<message-id>`；没有�
 `https://t.me/c/<channel-id>/<message-id>`，相册用当前展示单元的消息 ID。
 X 复制原始 `x.com` 推文链接，不经过 fixupx 或阅读代理改写；HN 使用原文链接
 （self-post 使用讨论页），RSS 使用文章链接。没有可用链接的条目不显示按钮。
-按钮由 `ItemActionButtons` 共用，链接规则位于 Kit `TimelineItem.originalURL`。
+按钮由 `ItemActionBar` 共用，链接规则位于 Kit `TimelineItem.originalURL`。
 
 > Written as a running log while this lived inside AGENTS.md — "see the iOS section
 > above" style references mean AGENTS.md; commands and build conventions are in
@@ -194,7 +212,7 @@ engagementFarming / author，同样有 `other` 兜底；`engagementFarming`「�
 2026-07-27 加的，只动常量不动 schema），envelope 上是与 `feedback` **平级**的
 `feedback_reason`（老版本 App 把 `feedback` 当字符串解，改成对象会整页解码失败，而 App
 是单独升的）。两条规则：`TimelineStore` / `RecordsStore` 的 `setFeedback`（拇指，不带
-理由）与 `setReason`（选 chip，verdict 保持 down）都走同一个 `write(_:verdict:reason:)`，
+理由）与 `setReason`（选理由，verdict 保持 down）都通过 `RecordSync` 写入，
 一次请求写完整条标签，所以改正会丢掉过期理由、撤销连理由一起删；理由**可跳过**，跳过
 零损失。UI 用原生 `confirmationDialog` 而不是内联 chip 行（手机上一行摆不下这些中文
 标签），只在「这一下确实标成了踩」时弹；已选理由只在 `XDetailSheet` 的「反馈」行回显，
@@ -208,7 +226,7 @@ engagementFarming / author，同样有 `other` 兜底；`engagementFarming`「�
 fixupx.com 的链接——x.com 不给 Telegram 供 embed，fixupx 给，作者/正文/图/引用推全在
 预览卡里）。当时三个 detail sheet 的**收藏星标从 header 挪到底部动作行**，和新加的
 「转发」并排——两件事都是「对这条做点什么」，摆在一起才好按；共用组件是
-`ItemActionButtons` 与 `ItemActionBar`，今天的布局见本文「详情底部动作区」。
+`ItemActionBar`，今天的布局见本文「从列表到详情」。
 `ForwardDialog` 收 `itemKey` + `isTelegram`，后者只影响留空时的文案（「原样转发」vs
 「只发标题和链接」）。旧的 `/api/messages/{cid}/{mid}/forward` 服务端保留为薄壳，所以
 升级服务端不会打断手机上还没重装的旧版本。
@@ -257,7 +275,7 @@ Safari 更糟。列表/详情用 `.externalLinks(safari:)` 接管子树链接；
   正文平均 13.9KB、最长一条 7.1MB，一页 30 条全带就是一次几 MB 的下载）。Kit 面因此是
   两个属性：`contentText` 走摘录（卡片用；旧快照里没有摘录时才回落去解析 `content`），
   全文只在详情 sheet 解析。`RssDetailSheet` 打开时 `reader.api.rssEntry(id:)` 取一次，
-  到手前先显示摘录 + 「正在加载全文…」，失败就停在摘录上——**解析结果（块序列，见
+  到手前先显示摘录，失败保留摘录并可重试。**解析结果（块序列，见
   下条）算一次存 state**，那是一整篇的正则，放在 body 里每次重渲染都会重跑（正是这次
   排查 RSS 卡顿找到的另一半）。后端计划
   `kb/plans/2026-08-23-rss-list-excerpt-detail-endpoint.md`。
@@ -291,9 +309,10 @@ RSS 源的总计划：`kb/plans/2026-08-20-rss-source-opml-llm-summary.md`。
   popover）；`ItemAnnotationsModel` + `AnnotatedTextView`（`UI/ItemAnnotations.swift`）
   四个详情 sheet 共用，孤儿高亮列在抽屉尾部（引文 + 评论 + 删除），`AnnotationBadge` 是
   卡片上的靛蓝角标——收藏列表因 v18 会列出「只标注未收藏」的行，靠它和空心星区分。
-  `ItemActionButtons` 的「评论」按钮（有 note 时 filled + 靛蓝）开 `ItemNoteSheet`：
-  重开即编辑、清空保存 = 删除；「转发」= 先 `POST /api/note` 再切到预填的
-  `ForwardDialog(initialComment:)`（`.sheet(item:)` 换 item 自带先收后弹）。
+  「我的笔记」打开 `ItemNoteSheet`。保存失败保留草稿，放弃修改、删除已有笔记需要确认。
+  「保存并转发」先保存，再在编辑流程内进入确认页，预填附言。改附言不改笔记。
+  「更多 → 转发到频道」可直接进入确认页。两条路径都显式传入 ReaderSession。
+  成功但 `recorded: false` 提示「已发送，转发记录未保存」。超时或结果不明不自动重发。
 - **三条边界**：X 的定位底本是 t.co 替换后的 `xDisplayedText`（与 `linkifiedNS` 共享替换
   规则，改一处必须连改另一处）；RSS 摘录回落态高亮入口禁用（摘录不是定位底本），标注的
   block 下标数**文本块序列**（图块不占号）；引用推卡与 AI 摘要块刻意不接标注（别人的
@@ -301,7 +320,7 @@ RSS 源的总计划：`kb/plans/2026-08-20-rss-source-opml-llm-summary.md`。
 
 ## 分享图片（2026-08-23，四个源）
 
-四个详情抽屉的 `ItemActionBar` 下行末尾提供「分享图片」图标：把这条内容渲成一张长图，交给系统
+四个详情的 `ItemActionBar` 在更多菜单提供「分享图片」，把内容渲成一张长图交给系统
 分享面板。截屏只截得到一屏，长文分享出去总是半截；而这个 app 连的是自托管实例，链接对外
 没有意义——图是唯一能把一条完整内容原样递给别人的形态。计划与 grilling 结论：
 `kb/plans/2026-08-23-ios-share-image.md`。
@@ -339,10 +358,7 @@ RSS 源的总计划：`kb/plans/2026-08-20-rss-source-opml-llm-summary.md`。
   接收端看到的不是 IMG_0001。
 - Info.plist 多了 `NSPhotoLibraryAddUsageDescription`——分享面板里的「存储图像」缺了它会
   直接崩。**下个 build 提审会看到这条新权限声明**，只写入不读取。
-- 走查入口：`SIMCTL_CHILD_CONDENSER_DEBUG_SHARE=1` 配合 `detail/...` 路由，抽屉一出现就
-  自动按那个按钮（模拟器窗口收不到合成手势）。
-  它的 `.task` 必须带 `id: card?.key`——RSS 的 card 要等全文到手才从 nil 变出来，而 task
-  闭包捕获的是**当时那个** struct 实例的 card（踩过）。
+- `ShareImagePresentation` 挂在动作栏，菜单关闭不打断生成。生成失败时按内容提供复制链接或正文，退出详情取消任务。DEBUG 走查用 `CONDENSER_DEBUG_SHARE=1`，等 `plan.canShareImage` 成立才触发。
 
 ## HN 摘要（2026-09-02，plan Phase C）
 
@@ -581,7 +597,7 @@ SFSafariViewController（Mac 上是系统浏览器）；plan `kb/plans/2026-09-0
   搜索 / 长文仍是原链接（与后端 `rewrite_url` 同一个正则形状）。`openExternalURL` 的分支顺序
   跟着改：**改写成功就不再走 X 深链**（开关的语义是「在 condenser 里读」；不这样推文在手机上
   几乎进不了代理）。代价：代理页里想去 X app 要靠「原网页」，SFSafariViewController 里通常跳不
-  进去。X 详情页的「在 X 上打开」「作者主页」两个按钮传 `purify: false`——读者正在读这条推文，
+  进去。X 详情页的 X 图标和更多里的「作者主页」传 `purify: false`——读者正在读这条推文，
   点这里要的是 app。Kit 337 例；没做模拟器走查（模拟器没有 X app，深链分支本来就走不到）。
 
 ## X 长文全文（2026-09-16）
@@ -590,24 +606,6 @@ Plan `kb/plans/2026-09-16-x-article-full-content.md` §5.2。长文推的列表�
 `article.has_content`，正文（服务端渲染好的 HTML）只在 `GET /api/x/tweets/{id}` 与收藏快照里
 （`XArticle.contentHTML`）。三处：
 
-- **`RssBlocks` → `ArticleBlocks`**（`ArticleBlock` / `ArticleImage` /
-  `articleBlocks(fromHTML:baseURL:)`）：这条管线本来就与源无关，`XDetailSheet` 里出现
-  `RssBlock` 太难读。函数与两张 sheet 的 `@State var articleBlocks` 同名，所以调用处写
-  `CondenserKit.articleBlocks(...)`。块渲染与 `ArticleImageView`（代理 + 全屏）挪进
-  `Condenser/UI/ArticleBlocksView.swift`，两张 sheet 共用。
-- **`XDetailSheet`** 照抄 `RssDetailSheet` 的三态机：快照的 `contentHTML` 优先，否则
-  `reader.api.xTweet(id:)`，解析一次存 state。与 RSS 的差别是正文可能比推文晚到（probe 内联读
-  失败后下一轮重读）：`hasContent == false` 也会问一次，但只有 `hasContent == true` 才挂「正在加载全文…」/
-  「正文加载失败」。长文模式下高亮锚在文章块上；推文自身文本（实际总为空）只做可选文本。
-  分享图用取回的块画正文，没走完取正文时按钮禁用。
-- **`XCard`** 的文章卡在 `hasContent == true` 时带一行「查看全文」提示（整卡本来就点开详情）。
-- **2026-09-17 内联抓取之后**（plan `kb/plans/2026-09-17-x-article-inline-fetch.md` §6）：probe 抓推文时
-  就读正文，`hasContent == false` 从「还在路上」变成「probe 没拿到」，所以要说出来——卡片在
-  `hasContent == false` 时挂一行 tertiary 灰字「未获取到正文」（老载荷没有这个字段，两句都不挂）；
-  `XDetailSheet` 问完仍没正文时，预览卡下方一行「未获取到 article 正文」，未承诺正文的请求失败也是
-  这一句，「正文加载失败」只留给列表承诺了正文、请求却没取回来的情况。Kit 无改动。走查截图
-  `tmp/2026-09-17-x-article-inline-fetch/ios-*`。
-
-已知：块管线沿用 `rssPlainText`，所以 `<h2>` 在 iOS 上是普通文本行（web 有小标题样式）——
-RSS 同样如此，不是这次引入的。模拟器走查截图 `tmp/2026-09-16-x-article-full-content/ios-*`
-（`detail/x/foryou/<id>` 路由在聚合流为空的库上要等满 10s 才生效，截图别早于 ~15s）。
+- `XCard` 依据 `hasContent` 给出查看全文或「暂未获取全文」提示。旧载荷缺字段时不推断状态。
+- `XDetailSheet` 和 `RssDetailSheet` 共用 `DetailArticle`。快照有正文时直接使用，否则按需取详情。加载中保留预览，失败可重试，没有全文时明确提示。
+- `ArticleDocument` 在原有 `articleBlocks` 文本和图片之上附加标题、段落、代码和图注样式。样式对不齐就显示普通文本，保持高亮底本和文本块编号。HN 预览实体只解一次，X 短链只替换原输入中的匹配。

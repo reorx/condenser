@@ -6,13 +6,24 @@ import Foundation
 /// 判读线是**视口下边界**：卡片下边界进到视口里（maxY <= viewportHeight）就算看过——
 /// 旧规则「整体移出视口上方」（maxY < 0）是它的子集，天然覆盖。
 /// 光有这条线还不够：首屏一渲染就有半屏卡片满足它，什么都没看就被判读。
-/// 所以要 armed —— 用户在本视图真正滚动过一次判定才生效，
-/// 而刷新（下拉 / 回前台静默更新）替换列表时 `reset()`，免得新首屏被瞬间批量标记。
+/// 所以要 armed —— 只有用户正在滚动时才判读，
+/// 而刷新（下拉 / 点击新内容）替换列表时 `reset()`，免得新首屏被瞬间批量标记。
 public struct ScrollReadModel: Equatable, Sendable {
-    /// 用户是否已在本视图滚动过；false 时一律不判读
+    /// 是否处于可判读的用户滚动阶段；false 时一律不判读
     public private(set) var armed = false
 
+    private var cooldownUntil: ContinuousClock.Instant?
+
     public init() {}
+
+    public mutating func barsChanged(at now: ContinuousClock.Instant) {
+        armed = false
+        cooldownUntil = now.advanced(by: .milliseconds(400))
+    }
+
+    public mutating func move(user: Bool, stableLayout: Bool, now: ContinuousClock.Instant) {
+        armed = user && stableLayout && (cooldownUntil.map { now >= $0 } ?? true)
+    }
 
     /// 卡片下边界是否已越过判读线。
     /// `frameMaxY` 是行在 `.scrollView` 坐标空间里的 maxY（视口顶为 0），

@@ -10,7 +10,7 @@ import Foundation
 /// 2. 每次切换后有冷却窗口，吞掉 bars 动画期间的虚假位移（含顶部规则）。
 public struct BarsVisibilityModel {
     public private(set) var barsHidden = false
-    /// 由 UI 层的 onScrollPhaseChange 维护：tracking/interacting/decelerating 为 true
+    /// 由 UI 层的 onScrollPhaseChange 维护：interacting/decelerating 为 true
     public var isUserScrolling = false
 
     private let threshold: CGFloat
@@ -27,12 +27,11 @@ public struct BarsVisibilityModel {
     public mutating func handleScroll(
         from oldOffset: CGFloat, to newOffset: CGFloat, now: ContinuousClock.Instant
     ) -> Bool {
+        guard isUserScrolling else { return false }
         if let until = cooldownUntil, now < until { return false }
         let target: Bool
         if newOffset <= 0 {
             target = false
-        } else if !isUserScrolling {
-            return false
         } else if newOffset - oldOffset > threshold {
             target = true
         } else if oldOffset - newOffset > threshold {

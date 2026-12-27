@@ -7,7 +7,7 @@ struct HnGlyph: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.22)
-            .fill(Color(red: 1.0, green: 0.4, blue: 0.0))
+            .fill(Color(red: 0.75, green: 0.25, blue: 0.0))
             .frame(width: size, height: size)
             .overlay {
                 Text("Y")
@@ -17,115 +17,60 @@ struct HnGlyph: View {
     }
 }
 
-/// Hacker News story 卡片：标题为主体（点击 → 原文，self-post → 评论页）、
-/// 有服务端摘要时接一个 AI 摘要块、
-/// score / 评论数（点击 → HN 评论页）/ domain / 当日排名，job 弱化。
-/// 已读/收藏态在外层 TimelineItem envelope 上。整卡 tap（列表层）→ 详情 sheet。
+/// 标题直达原文，自文和评论数进入讨论；留白交给列表打开详情。
 struct HnCard: View {
     let item: TimelineItem
     let story: HnStory
-    /// 收藏列表不展示未读点
     var showsUnread = true
     var onToggleSaved: () -> Void
 
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            header
-            title
-            // 服务端摘要（schema v19）：标题下、元信息行上——看它决定要不要点开。
-            // 与 RssCard 同一个 AiSummaryBlock，机器转述在每张卡上长一个样。
+        let time = feedTimestamp(item.datetime)
+        FeedCard(item: item, showsUnread: showsUnread, author: "Hacker News",
+                 caption: story.domain.map { "\($0) · \(time)" } ?? time,
+                 onToggleSaved: onToggleSaved) {
+            HnGlyph()
+        } content: {
+            FeedTitle(title: story.displayTitle, url: story.primaryURL, discussion: story.externalURL == nil)
             if let summary = story.displaySummary {
                 AiSummaryBlock {
-                    TruncatableText(text: summary)
+                    TruncatableText(text: summary).equatable()
                 }
             }
-            metaLine
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
-        .opacity(story.isJob ? 0.55 : 1)
-    }
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            HnGlyph()
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Hacker News")
-                    .readingFont(.subheadline, weight: .semibold)
-                    .lineLimit(1)
-                HStack(spacing: 4) {
-                    ReadStateDot(item: item, showsUnread: showsUnread)
-                    Text(captionText)
-                        .readingFont(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { discussion; stats }
+                VStack(alignment: .leading, spacing: 8) { discussion; stats }
             }
-            Spacer(minLength: 8)
-            AnnotationBadge(item: item)
-            Button(action: onToggleSaved) {
-                Image(systemName: item.isSaved ? "star.fill" : "star")
-                    .foregroundStyle(item.isSaved ? .orange : .secondary)
-            }
-            .buttonStyle(.plain)
+            .readingFont(.footnote)
+            .foregroundStyle(Color.feedMetadata)
         }
     }
 
-    /// 标题：点击打开原文（self-post 回落评论页），走列表层 openURL → in-app Safari
-    private var title: some View {
-        Button {
-            openURL(story.primaryURL)
-        } label: {
-            Text(story.title ?? "(untitled)")
-                .readingFont(.subheadline, weight: .medium)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var metaLine: some View {
-        HStack(spacing: 10) {
-            Label("\(story.score)", systemImage: "arrowtriangle.up")
+    private var discussion: some View {
+        Button { openURL(story.commentsURL) } label: {
+            Label("\(story.commentsCount) 条评论", systemImage: "bubble.right")
                 .labelStyle(CompactMetaLabelStyle())
-            Button {
-                openURL(story.commentsURL)
-            } label: {
-                Label("\(story.commentsCount)", systemImage: "bubble.right")
-                    .labelStyle(CompactMetaLabelStyle())
-            }
-            .buttonStyle(.plain)
-            if let domain = story.domain {
-                Text(domain)
-                    .lineLimit(1)
-            }
-            if let rank = story.dayRank {
-                Text("当日 #\(rank)")
-                    .foregroundStyle(.orange)
-            }
+                .foregroundStyle(Color.feedAction)
+        }
+        .buttonStyle(FeedButtonStyle())
+        .accessibilityHint("打开 HN 评论")
+        .help("打开 HN 评论")
+    }
+
+    private var stats: some View {
+        HStack(spacing: 8) {
+            Text("\(story.score) 分")
+            if let rank = story.dayRank { Text("当日 #\(rank)") }
             if story.isJob {
-                Text("JOB")
-                    .readingFont(.caption2, weight: .semibold)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
+                Text("职位")
+                    .readingFont(.footnote, weight: .semibold)
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
                     .background(Color(.secondarySystemBackground), in: Capsule())
             }
-            Spacer(minLength: 0)
-        }
-        .readingFont(.caption)
-        .foregroundStyle(.secondary)
-    }
-
-    /// 上榜相对时间（timeline 排序键）；卡片同时透出提交时间会太挤，详情里再展示
-    private var captionText: String {
-        switch MessageTimestamp.style(for: item.datetime) {
-        case .relative:
-            item.datetime.formatted(.relative(presentation: .named))
-        case .absolute:
-            item.datetime.formatted(date: .abbreviated, time: .shortened)
         }
     }
 }

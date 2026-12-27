@@ -1,5 +1,6 @@
 ---
 created: 2026-11-15
+updated: 2026-12-27
 tags:
   - ios
   - mac-catalyst
@@ -11,7 +12,33 @@ tags:
 
 怎么不点一下屏幕就把 app 带到某个界面并截图，以及走查时踩过的坑。2026-11-15 从
 `ios/AGENTS.md` 拆出，命令与工程约定仍在那边，功能设计在 `kb/docs/ios.md`。
-机型约定：模拟器一律用 `iPhone 17`（Makefile 的 `SIM`），只有商店截图例外。
+模拟器使用最新运行时上已有的 iPhone 17。以下命令从仓库根目录运行。
+
+## 隔离样本与定向验证
+
+用独立 bundle 和构建目录，避免覆盖日常应用。先检查 `xcrun simctl list devices available`，将下方 `SIM_ID` 设为该设备 UDID，`WORK` 设为本次任务临时目录的绝对路径。
+
+```bash
+uv run --no-project python ios/scripts/test_debug_samples.py
+uv run --no-project python ios/scripts/debug_samples.py
+```
+
+等服务打印 `READY http://127.0.0.1:18792`，在另一终端执行以下命令。已开机时跳过 boot。
+
+```bash
+make -C ios build XCODEBUILD="xcodebuild -project Condenser.xcodeproj -scheme Condenser -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' -derivedDataPath '$WORK/DerivedData' PRODUCT_BUNDLE_IDENTIFIER=com.reorx.condenser.samples"
+xcrun simctl boot "$SIM_ID"
+xcrun simctl install "$SIM_ID" "$WORK/DerivedData/Build/Products/Debug-iphonesimulator/Condenser.app"
+SIMCTL_CHILD_CONDENSER_DEBUG_SERVER=http://127.0.0.1:18792 \
+SIMCTL_CHILD_CONDENSER_DEBUG_TOKEN=samples \
+SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=tab/saved \
+  xcrun simctl launch --terminate-running-process --console "$SIM_ID" com.reorx.condenser.samples
+```
+
+- 样本只监听回环，300 条内容，写入只留在进程内，拒绝转发。可用 `--offline` 配合全新隔离容器测首次离线。样本仅提供占位图片，没有可拖动的 MP4。不要把样本错误页当作播放成功。
+- 从 `tab/timeline` 或 `tab/saved` 点进详情验证回写。直跳详情有空操作回调，只适合看布局。点空星再去星，核对有笔记的行仍在。直接转发和保存并转发都停在确认页。关闭详情后检查位置。
+- 停止服务用 Ctrl+C。卸载本次安装的 `xcrun simctl uninstall "$SIM_ID" com.reorx.condenser.samples`，确认无其他会话占用后执行 `mac-dev-cleanup --only sim`。截图放本任务临时目录的 screenshots 子目录。
+- 按修改选一组串行运行。播放服务端用 `uv run pytest tests/test_playback.py tests/test_playback_telegram.py`，客户端用 `make -C ios test FILTER='MediaTargetTests|PlaybackTests'`，阅读更新用 `make -C ios test FILTER='ReadingListTests|RecordSyncTests'`，图片与隔离用 `make -C ios test FILTER='ImageLoadingTests|SessionIsolationTests'`。
 
 ## 直连本地后端（跳过授权）
 
@@ -19,11 +46,8 @@ tags:
 
 1. 起本地后端。dev DB 在 `tmp/condenser.db`，有真实消息数据：
    `CONDENSER_DB_PATH=tmp/condenser.db uv run uvicorn condenser.app:create_app --factory --port 8792`
-2. `devices` 表里要有调试 token 的 sha256。dev DB 里已有 `iOS Simulator (dev)` 一行，
-   token 明文 `devtoken-ios-sim`；换新库时自己插一行。
-3. 带 debug 环境变量启动 app。这是 `AuthSession` 的 `#if DEBUG` 注入口，只在内存里，
-   不落 Keychain：
-   `SIMCTL_CHILD_CONDENSER_DEBUG_SERVER=http://localhost:8792 SIMCTL_CHILD_CONDENSER_DEBUG_TOKEN=devtoken-ios-sim xcrun simctl launch "iPhone 17" com.reorx.condenser`
+2. 使用该本地实例的专用调试设备凭据，勿将真实 token 写入文档、日志或截图。
+3. 沿用上面启动命令，替换服务器与调试凭据。DEBUG 注入不写 Keychain，每次启动独立会话，不适合验证正常登录的跨启动恢复。
 
 Info.plist 已配 `NSAllowsLocalNetworking`，`http://localhost` 放行。
 截图：`xcrun simctl io booted screenshot <path>.png`。
@@ -56,7 +80,7 @@ window，`cliclick` 也就无从下手），不在当前 Space 时更点不到�
 SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=<route> xcrun simctl launch "iPhone 17" com.reorx.condenser
 ```
 
-每换一个界面 terminate 再 launch 一次。路由等 timeline 首屏加载完才应用（最多 10 秒）。
+切换启动参数需重新启动。路由只等待自己需要的数据，不轮询聚合流。标准输出 `DEBUG detail ready` 表示找到条目，`DEBUG detail unavailable` 表示未找到，`DEBUG route finished` 表示路由处理完毕，`DEBUG route cancelled` 表示已取消。截图还需确认目标控件和正文已出现。
 
 | route | 效果 |
 |---|---|
@@ -67,17 +91,15 @@ SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=<route> xcrun simctl launch "iPhone 17" com.r
 | `hn` | push HN feed timeline |
 | `x[/<feed>]` | push 某个 X feed，缺省第一条 X 订阅 |
 | `rss[/<第几个订阅>]` | push 某个 RSS feed。**用下标不是 key**：这个源的 feed key 是整个 URL，塞不进路径段 |
-| `detail/<cid>/<mid>` | 弹 Telegram 消息详情。消息须在 timeline 首页内 |
-| `viewer/<cid>/<mid>` | 全屏图片浏览器，同样要求消息在首页内 |
+| `detail/<cid>/<mid>` | Telegram 详情，先找当前列表，再查该频道前 30 条 |
+| `viewer/<cid>/<mid>` | 按同一规则找 Telegram 消息并打开图片 |
 | `detail/x/<feed>[/<tweet id>]` | 弹推文详情，单独走一次网络查，条目不必在聚合流里。省略 id 时挑该 feed 第一条有判定的，判定证据是这个界面最值得看的部分 |
 | `detail/hn[/<story id>]` | 弹 story 详情。省略 id 时挑第一条 self-post，自文正文和预览卡是这个界面最值得看的部分 |
 | `detail/rss[/<条目 id>]` | 弹条目详情，单独查并且**翻页**（最多 8 页）：归档按时间倒序，值得看的怪例（中文长文、缺字段的）都排在两百多位。省略 id 时挑第一条有正文的 |
 | `forward/<item key>[/<comment>]` | 直接弹转发 dialog，只用 key，条目不必在首页内。例：`forward/tg:-1001:123`、`forward/hn:44123`、`forward/x:2080…` |
 
 - Mac 上 `detail/…` 一律进右侧详情栏，不弹 sheet。
-- ⚠️ `forward/…` 带第 3 段则 1 秒后自动提交，**真实转发落地目标频道**。`-` 表示不带评论，
-  中文评论要 percent-encode。
-- `detail/x/foryou/<id>` 在聚合流为空的库上要等满 10 秒才生效，截图别早于 15 秒左右。
+- ⚠️ `forward/…` 带第 3 段时，目标加载就绪便会自动提交，连 `-` 也会发。真实后端会向频道发布，走查勿用该形式。
 - 也支持 `xcrun simctl openurl booted "condenser://debug/<route>"`，但系统会弹
   "Open in Condenser?" 确认框，而且这个框跨 app 重启存活，误触发后要
   `simctl shutdown && boot` 才能清掉。无人值守走查一律用环境变量形式。
@@ -89,8 +111,7 @@ SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=<route> xcrun simctl launch "iPhone 17" com.r
 - 别的会话的 Chrome 会抢前台。点之前先 `activate` 并确认 frontmost 是 Simulator。
 - X 深链（`twitter://`）有没有真的落进 X app 只能在装了 X 的真机上验（`make device`）。
   模拟器没有 X app，走的永远是回落分支。
-- 改了返回 `some View` 的函数、底层类型变了之后，走查前先 `make clean`
-  （原因见 `ios/AGENTS.md`「命令」）。
+- 改变 `some View` 底层类型后先在 ios 目录执行 `make clean-app` 再重新构建，隔离构建须传同一个 `DERIVED_DATA="$WORK/DerivedData"`。清理范围见 `ios/AGENTS.md`。
 
 ## Mac Catalyst 走查
 

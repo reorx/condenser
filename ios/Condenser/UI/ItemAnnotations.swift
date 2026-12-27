@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 一个详情 sheet 的标注状态：条目的高亮列表 + 定位缓存 + 增删改的 API 调用。
 /// 每张 sheet 建一份（`@State`），`configure` 在 `.task` 里喂初值——sheet 的
-/// item 是列表 envelope 的值拷贝，之后的增删只改这里，列表下次刷新自然追平。
+/// item 是列表 envelope 的值拷贝，写入成功后通知列表同步。
 ///
 /// `blocks` 是**屏幕显示的派生文本**（X 经 t.co 替换、HN/RSS 经 HTML 管线），
 /// 与 `locateAnnotation` 的约定一致；nil = 正文未就绪（RSS 全文没到手时的摘录
@@ -16,32 +16,55 @@ final class ItemAnnotationsModel {
     /// RSS 传 true：新高亮把所在文本块的下标一并存进锚点当搜索提示
     private(set) var usesBlocks = false
     var error: String?
+    var editingComment = false
 
     private var api: APIClient?
     private var blocks: [String]?
     private var configured = false
-    /// 定位缓存：annotation id -> 结果（含「定位失败」）。定位是全文子串搜索，
-    /// SwiftUI 每次重渲染都会来要 highlights，不缓存就是每帧一遍全文正则量级的活。
-    private var resolved: [Int: AnnotationLocation?] = [:]
+    private var highlightsByBlock: [Int: [TextHighlight]] = [:]
+    private(set) var orphans: [ItemAnnotation] = []
+    @ObservationIgnored private var recordTarget: (RecordsStore, TimelineItem)?
+    @ObservationIgnored private var onChange: ((String, [ItemAnnotation]) -> Void)?
+    @ObservationIgnored var onSelectionChange: ((Bool) -> Void)?
 
-    func configure(item: TimelineItem, api: APIClient, blocks: [String]?, usesBlocks: Bool = false) {
-        guard !configured else { return }
+    func configure(
+        item: TimelineItem, api: APIClient, blocks: [String]?, usesBlocks: Bool = false,
+        records: RecordsStore? = nil,
+        onChange: ((String, [ItemAnnotation]) -> Void)? = nil,
+        onSelectionChange: ((Bool) -> Void)? = nil
+    ) {
+        recordTarget = records.map { ($0, item) }
+        self.onChange = onChange
+        self.onSelectionChange = onSelectionChange
+        guard !configured || itemKey != item.key else { return }
         configured = true
+        error = nil
         itemKey = item.key
         annotations = item.annotations ?? []
         self.api = api
-        self.blocks = blocks
         self.usesBlocks = usesBlocks
+        setBlocks(blocks)
     }
 
-    /// RSS 全文到手（或重取）后替换定位底本
+    /// 只在正文到手或版本切换时做全文重定位，读取视图时仅查表。
     func setBlocks(_ blocks: [String]?) {
         self.blocks = blocks
-        resolved = [:]
+        highlightsByBlock = [:]
+        orphans = []
+        for annotation in annotations { resolve(annotation) }
+    }
+
+    private func resolve(_ annotation: ItemAnnotation) {
+        guard let blocks, let location = locateAnnotation(annotation, in: blocks) else {
+            orphans.append(annotation)
+            return
+        }
+        let range = NSRange(location.range, in: blocks[location.block])
+        highlightsByBlock[location.block, default: []].append(TextHighlight(id: annotation.id, range: range))
     }
 
     /// 高亮入口可用吗（选中菜单要不要插「高亮」项）
-    var canHighlight: Bool { configured && api != nil && blocks != nil }
+    var canHighlight: Bool { configured && api != nil && blocks?.isEmpty == false }
 
     func annotation(_ id: Int) -> ItemAnnotation? {
         annotations.first { $0.id == id }
@@ -49,59 +72,74 @@ final class ItemAnnotationsModel {
 
     /// 落在指定块里的高亮（喂给该块的 SelectableTextView）
     func highlights(forBlock index: Int) -> [TextHighlight] {
-        guard let blocks else { return [] }
-        return annotations.compactMap { annotation in
-            guard let location = locate(annotation), location.block == index else { return nil }
-            return TextHighlight(id: annotation.id, range: NSRange(location.range, in: blocks[index]))
-        }
-    }
-
-    /// 正文里找不到的标注：正文不亮，但引文与评论在抽屉尾部保留可见，不静默丢数据
-    var orphans: [ItemAnnotation] {
-        guard blocks != nil else { return [] }
-        return annotations.filter { locate($0) == nil }
-    }
-
-    private func locate(_ annotation: ItemAnnotation) -> AnnotationLocation? {
-        if let cached = resolved[annotation.id] { return cached }
-        let location = blocks.flatMap { locateAnnotation(annotation, in: $0) }
-        resolved[annotation.id] = location
-        return location
+        highlightsByBlock[index] ?? []
     }
 
     // MARK: 写路径（错误进 error 文案，UI 顶层展示）
 
+    /// 回调与请求都在该条目的写入队列中完成，避免列表先读到下一次写入的结果。
+    /// 旧详情未传 records 时保持原来的直接调用方式。
+    private func write(_ operation: @escaping @MainActor () async throws -> Void) async throws {
+        if let (records, item) = recordTarget {
+            try await records.performAnnotationWrite(for: item, operation)
+        } else {
+            try await operation()
+        }
+    }
+
     func addHighlight(_ context: TextSelectionContext, block: Int) async {
-        guard let api else { return }
+        guard let api, canHighlight, blocks?.indices.contains(block) == true else { return }
+        let key = itemKey
+        let hint = usesBlocks ? block : nil
         do {
-            let created = try await api.addAnnotation(
-                key: itemKey, quote: context.quote, prefix: context.prefix,
-                suffix: context.suffix, block: usesBlocks ? block : nil)
-            annotations.append(created)
+            try await write { [self] in
+                let created = try await api.addAnnotation(
+                    key: key, quote: context.quote, prefix: context.prefix,
+                    suffix: context.suffix, block: hint)
+                guard itemKey == key else { return }
+                annotations.append(created)
+                resolve(created)
+                error = nil
+                onChange?(key, annotations)
+            }
         } catch {
-            self.error = "高亮失败，请重试"
+            if itemKey == key { self.error = "高亮失败，请重试" }
         }
     }
 
     func deleteAnnotation(_ id: Int) async {
         guard let api else { return }
-        let removed = annotations
-        annotations.removeAll { $0.id == id }
-        resolved[id] = nil
+        let key = itemKey
         do {
-            try await api.deleteAnnotation(key: itemKey, id: id)
+            try await write { [self] in
+                guard itemKey == key, annotation(id) != nil else { return }
+                try await api.deleteAnnotation(key: key, id: id)
+                guard itemKey == key else { return }
+                annotations.removeAll { $0.id == id }
+                orphans.removeAll { $0.id == id }
+                for index in highlightsByBlock.keys {
+                    highlightsByBlock[index]?.removeAll { $0.id == id }
+                }
+                error = nil
+                onChange?(key, annotations)
+            }
         } catch {
-            annotations = removed
-            self.error = "删除失败，请重试"
+            if itemKey == key { self.error = "删除失败，请重试" }
         }
     }
 
-    /// 评论镜像 note 语义：整段覆盖，空串 = 清评论留高亮。抛错给评论抽屉自己展示。
+    /// 空串删除高亮评论，保留高亮和条目笔记。
     func saveComment(_ id: Int, comment: String) async throws {
         guard let api else { return }
-        try await api.updateAnnotationComment(key: itemKey, id: id, comment: comment)
-        if let index = annotations.firstIndex(where: { $0.id == id }) {
+        let key = itemKey
+        try await write { [self] in
+            try await api.updateAnnotationComment(key: key, id: id, comment: comment)
+            guard key == itemKey, let index = annotations.firstIndex(where: { $0.id == id }) else { return }
             annotations[index].comment = comment.isEmpty ? nil : comment
+            if let orphan = orphans.firstIndex(where: { $0.id == id }) {
+                orphans[orphan] = annotations[index]
+            }
+            onChange?(key, annotations)
         }
     }
 }
@@ -112,11 +150,17 @@ final class ItemAnnotationsModel {
 struct AnnotationBadge: View {
     let item: TimelineItem
 
+    private var label: String {
+        guard item.note?.isEmpty == false else { return "有高亮" }
+        return item.annotations?.isEmpty == false ? "有笔记和高亮" : "有笔记"
+    }
+
     var body: some View {
         if item.hasNotes {
             Image(systemName: "text.bubble.fill")
                 .readingFont(.caption)
-                .foregroundStyle(.indigo.opacity(0.7))
+                .foregroundStyle(.indigo)
+                .accessibilityLabel(label)
         }
     }
 }
@@ -128,6 +172,7 @@ struct AnnotatedTextView: View {
     var urlEntities: [XUrlEntity]? = nil
     var block: Int = 0
     let model: ItemAnnotationsModel
+    var styles: [ArticleStyle] = []
 
     @State private var commentTarget: ItemAnnotation?
 
@@ -136,13 +181,18 @@ struct AnnotatedTextView: View {
             text: text,
             urlEntities: urlEntities,
             highlights: model.highlights(forBlock: block),
+            styles: styles,
+            onSelectionChange: { [model] in model.onSelectionChange?($0) },
             onHighlightSelection: model.canHighlight
                 ? { context in Task { await model.addHighlight(context, block: block) } }
                 : nil,
-            onAnnotationComment: { id in commentTarget = model.annotation(id) },
+            onAnnotationComment: { id in
+                commentTarget = model.annotation(id)
+                model.editingComment = commentTarget != nil
+            },
             onAnnotationDelete: { id in Task { await model.deleteAnnotation(id) } })
             .frame(maxWidth: .infinity, alignment: .leading)
-            .sheet(item: $commentTarget) { annotation in
+            .sheet(item: $commentTarget, onDismiss: { model.editingComment = false }) { annotation in
                 AnnotationCommentSheet(
                     quote: annotation.quote,
                     initialComment: annotation.comment ?? ""
@@ -167,15 +217,14 @@ struct AnnotationFooterView: View {
         let orphans = model.orphans
         if !orphans.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label("失效的高亮（原文已变，引文保留）", systemImage: "highlighter")
-                    .readingFont(.caption, weight: .semibold)
-                    .foregroundStyle(.secondary)
+                Label("未能在正文中定位的高亮", systemImage: "highlighter")
+                    .readingFont(.footnote, weight: .semibold)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(orphans) { annotation in
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(annotation.quote)
                                 .readingFont(.footnote)
-                                .foregroundStyle(.secondary)
                                 .padding(6)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .background(
@@ -191,8 +240,11 @@ struct AnnotationFooterView: View {
                         } label: {
                             Image(systemName: "trash")
                                 .readingFont(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.primary)
+                                .frame(minWidth: 44, minHeight: 44)
                         }
+                        .accessibilityLabel("删除高亮")
+                        .accessibilityValue(annotation.quote)
                         .buttonStyle(.plain)
                     }
                 }
@@ -231,12 +283,13 @@ struct AnnotationCommentSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.yellow.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
                 TextEditor(text: $text)
+                    .accessibilityLabel("高亮评论")
                     .frame(minHeight: 96, maxHeight: 160)
                     .padding(6)
                     .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 10))
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
-                            Text(initialComment.isEmpty ? "对这段高亮写点什么…" : "清空保存 = 删除评论（高亮保留）")
+                            Text(initialComment.isEmpty ? "对这段高亮写点什么…" : "清空并保存会删除评论，保留高亮")
                                 .readingFont(.footnote)
                                 .foregroundStyle(.tertiary)
                                 .padding(.top, 14)
@@ -255,7 +308,7 @@ struct AnnotationCommentSheet: View {
                     if sending {
                         ProgressView().frame(maxWidth: .infinity)
                     } else {
-                        Text("确认").frame(maxWidth: .infinity)
+                        Text("保存评论").frame(maxWidth: .infinity)
                     }
                 }
                 .buttonStyle(.borderedProminent)

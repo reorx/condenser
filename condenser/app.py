@@ -1,5 +1,6 @@
 """FastAPI application factory + lifecycle wiring (spec C1)."""
 
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware, GZipResponder, IdentityResponder
 from starlette.types import Message, Receive, Scope, Send
 
-from . import db
+from . import db, playback, x_playback
 from .cleanup import CleanupManager
 from .config import get_settings
 from .hn import HNManager
@@ -24,6 +25,7 @@ from .routers import (
     hn,
     media,
     messages,
+    playback as playback_router,
     preview,
     purifier,
     reading,
@@ -135,7 +137,10 @@ def create_app() -> FastAPI:
         # daily retention sweep; the cadence lives in app_meta, not in the loop
         app.state.cleanup = CleanupManager(settings)
         await app.state.cleanup.startup()
-        yield
+        app.state.playback_slots = asyncio.Semaphore(playback.MAX_CONCURRENT)
+        async with x_playback.x_transport() as transport:
+            app.state.x_video_transport = transport
+            yield
         await app.state.cleanup.shutdown()
         await app.state.verdict.shutdown()
         await app.state.rss.shutdown()
@@ -159,6 +164,7 @@ def create_app() -> FastAPI:
     app.include_router(subscriptions.router)
     app.include_router(reading.router)
     app.include_router(media.router)
+    app.include_router(playback_router.router)
     app.include_router(messages.router)
     app.include_router(channels.router)
     app.include_router(preview.router)

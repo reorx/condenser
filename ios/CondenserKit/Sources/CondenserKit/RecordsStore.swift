@@ -1,27 +1,30 @@
 import Foundation
 import Observation
 
-/// 收藏（records）列表状态机：全量加载（后端不分页、条目为自包含 envelope——
-/// TG 带 channel 快照，HN 带 story 快照）、unsave 乐观移除 + 失败按原位放回。
-/// 错误收敛同 TimelineStore：401 走 onUnauthorized，其余进 error 文案且保留内容。
+/// 收藏全量加载。每一行有独立快照，记录编辑只替换活字段，不从时间线整行拷贝。
 @MainActor
 @Observable
-public final class RecordsStore {
+public final class RecordsStore: RecordConsumer {
     public private(set) var items: [TimelineItem] = []
     public private(set) var isLoading = false
     public var error: String?
-
-    /// 401 时触发（app 层接 AuthSession.handleUnauthorized）
     public var onUnauthorized: (@MainActor () -> Void)?
 
-    private let api: CondenserAPI
+    let api: CondenserAPI
+    let recordSync: RecordSync
+    var retry: RecordRetry?
     private var loadedOnce = false
 
-    public init(api: CondenserAPI) {
+    /// 同时删除不同条目时，按可见下标回插会乱序。请求结束前保留隐去的槽位。
+    @ObservationIgnored private var rows: [TimelineItem] = []
+    @ObservationIgnored private var hidden: Set<String> = []
+
+    public init(api: CondenserAPI, recordSync: RecordSync? = nil) {
         self.api = api
+        self.recordSync = recordSync ?? RecordSync()
+        self.recordSync.attach(self)
     }
 
-    /// 首次加载；已加载过则无操作（refresh 负责重载）
     public func loadInitial() async {
         guard !loadedOnce, !isLoading else { return }
         await refresh()
@@ -31,8 +34,10 @@ public final class RecordsStore {
         guard !isLoading else { return }
         isLoading = true
         error = nil
+        let start = recordSync.revision
         do {
-            items = try await api.records()
+            let page = try await api.records()
+            replace(page, since: start)
             loadedOnce = true
         } catch {
             handle(error)
@@ -40,64 +45,83 @@ public final class RecordsStore {
         isLoading = false
     }
 
-    /// 取消收藏：乐观移除；失败按原位置放回（错误文案交给调用方展示）。
-    /// 带 note/标注的条目例外（v18 不变式）：服务端只翻 is_saved、行保留，
-    /// 所以本地同样只翻旗标——移除了下次刷新它又回来，读起来像 bug。
-    public func unsave(_ item: TimelineItem) async {
-        guard let index = items.firstIndex(where: { $0.key == item.key }) else { return }
-        if item.hasNotes {
-            items[index].isSaved = false
-            do {
-                try await api.deleteRecord(key: item.key)
-            } catch {
-                if let rollback = items.firstIndex(where: { $0.key == item.key }) {
-                    items[rollback].isSaved = true
-                }
-                handle(error)
+    private func replace(_ page: [TimelineItem], since start: Int) {
+        // 刷新可能漏掉在途新增，或还带着已删除的行。先接收未受影响的服务端顺序。
+        let protected = rows.enumerated().filter { recordSync.protected($0.element.key, since: start) }
+        let keys = Set(page.map(\.key))
+        let removed = rows.filter { !keys.contains($0.key) && !recordSync.protected($0.key, since: start) }
+        var result = page.compactMap { item -> TimelineItem? in
+            guard !recordSync.protected(item.key, since: start) else { return nil }
+            return recordSync.merge(item, since: start)
+        }
+        for (index, item) in protected {
+            result.insert(item, at: min(index, result.count))
+        }
+        rows = result
+        updateItems()
+        for item in removed { recordSync.removed(item) }
+    }
+
+    func receive(_ item: TimelineItem, pending: Bool) {
+        let index = rows.firstIndex { $0.key == item.key }
+        if item.isSaved || item.hasNotes {
+            let wasHidden = hidden.remove(item.key) != nil
+            if let index {
+                let fields = RecordFields(item)
+                if fields == RecordFields(rows[index]), !wasHidden { return }
+                rows[index] = fields.applying(to: rows[index])
+            } else {
+                rows.insert(item, at: 0)
             }
+        } else if let index {
+            if pending {
+                hidden.insert(item.key)
+            } else {
+                hidden.remove(item.key)
+                rows.remove(at: index)
+            }
+        } else {
             return
         }
-        let removed = items.remove(at: index)
-        do {
-            try await api.deleteRecord(key: item.key)
-        } catch {
-            items.insert(removed, at: min(index, items.count))
-            handle(error)
-        }
+        updateItems()
     }
 
-    /// 收藏里同样可以改标签（反馈是随时会变的活状态，刻意不进收藏快照，
-    /// 所以这里改完服务端立刻生效，下次拉取读回来的就是新值）
-    public func setFeedback(_ item: TimelineItem, _ tapped: ItemFeedback) async {
-        let next = ItemFeedback.next(current: item.feedback, tapped: tapped)
-        await write(item, verdict: next, reason: nil)
+    private func updateItems() {
+        items = hidden.isEmpty ? rows : rows.filter { !hidden.contains($0.key) }
     }
 
-    /// 选理由 chip（语义同 TimelineStore.setReason）
-    public func setReason(_ item: TimelineItem, _ reason: ItemFeedbackReason) async {
-        await write(item, verdict: item.feedback ?? .down, reason: reason)
+    public func currentVersion(of item: TimelineItem) -> TimelineItem { latest(item) }
+    public func toggleSaved(_ item: TimelineItem) async { await toggle(item) }
+    public func setFeedback(_ item: TimelineItem, _ tapped: ItemFeedback) async { await feedback(item, tapped) }
+    public func setReason(_ item: TimelineItem, _ value: ItemFeedbackReason) async { await reason(item, value) }
+    public var canRetryWrite: Bool { availableRetry != nil }
+    public func retryWrite() async { await resubmit() }
+
+    /// 旧入口保留明确取消的语义。星标按钮使用 toggleSaved，空星会发 POST。
+    public func unsave(_ item: TimelineItem) async {
+        guard items.contains(where: { $0.key == item.key }) else { return }
+        await submit(latest(item), .star(false))
     }
 
-    private func write(_ item: TimelineItem, verdict: ItemFeedback?, reason: ItemFeedbackReason?) async {
-        guard let index = items.firstIndex(where: { $0.key == item.key }) else { return }
-        let previous = (items[index].feedback, items[index].feedbackReason)
-        items[index].feedback = verdict
-        items[index].feedbackReason = verdict == nil ? nil : reason
-        do {
-            if let verdict {
-                try await api.setFeedback(key: item.key, verdict: verdict, reason: reason)
-            } else {
-                try await api.clearFeedback(key: item.key)
-            }
-        } catch {
-            if let rollback = items.firstIndex(where: { $0.key == item.key }) {
-                (items[rollback].feedback, items[rollback].feedbackReason) = previous
-            }
-            handle(error)
-        }
+    /// 编辑器持有草稿及错误展示。请求成功后才发布笔记，空串等价于删除。
+    public func saveNote(_ text: String, for item: TimelineItem,
+                         write: @escaping @MainActor () async throws -> Void) async throws {
+        try await recordSync.saveNote(text, for: latest(item), write: write)
     }
 
-    private func handle(_ error: Error) {
+    /// 高亮的异步写入和成功回调放在同一个操作中，与星标、笔记、反馈按 key 串行。
+    public func performAnnotationWrite(
+        for item: TimelineItem, _ write: @escaping @MainActor () async throws -> Void
+    ) async throws {
+        try await recordSync.edit(latest(item), write: write)
+    }
+
+    /// 接收详情写成功后的完整高亮列表，包含评论修改。
+    public func updateAnnotations(_ annotations: [ItemAnnotation], for item: TimelineItem) {
+        recordSync.updateAnnotations(annotations, for: latest(item))
+    }
+
+    func handle(_ error: Error) {
         if case APIError.unauthorized = error {
             onUnauthorized?()
             return

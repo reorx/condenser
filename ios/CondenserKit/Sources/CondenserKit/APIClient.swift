@@ -13,17 +13,47 @@ public final class APIClient: @unchecked Sendable {
     public let baseURL: URL
     private let token: String
     private let session: URLSession
+    private let lock = NSLock()
+    private var invalid = false
+    private var reported = false
+    private let onUnauthorized: (@MainActor () -> Void)?
+    private static let resourceKey = "condenser.resource-owner"
+    private let resourceID = UUID().uuidString
     private let decoder = JSONDecoder.condenserAPI
     private let encoder = JSONEncoder.condenserAPI
 
     public init(
         baseURL: URL,
         token: String,
-        configuration: URLSessionConfiguration = .default
+        configuration: URLSessionConfiguration = .ephemeral,
+        onUnauthorized: (@MainActor () -> Void)? = nil
     ) {
         self.baseURL = baseURL
         self.token = token
-        session = URLSession(configuration: configuration)
+        self.onUnauthorized = onUnauthorized
+        let config = configuration.copy() as! URLSessionConfiguration
+        config.urlCache = nil
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        session = URLSession(configuration: config)
+    }
+
+    public var isActive: Bool { lock.withLock { !invalid } }
+
+    public func invalidate() {
+        lock.withLock { invalid = true }
+        session.invalidateAndCancel()
+    }
+
+    /// API、图片和 store 的 401 在这里合流。过期代不能弹掉新登录。
+    @MainActor
+    public func reportUnauthorized() {
+        let notify = lock.withLock {
+            guard !invalid, !reported else { return false }
+            reported = true
+            return true
+        }
+        if notify { onUnauthorized?() }
     }
 
     // MARK: - Endpoints
@@ -99,6 +129,10 @@ public final class APIClient: @unchecked Sendable {
 
     public func sources() async throws -> [SourceGroup] {
         try await get("/api/sources")
+    }
+
+    public func rssSubscriptionStatuses() async throws -> [RSSSubscriptionStatus] {
+        try await get("/api/sources/rss/subscriptions")
     }
 
     public func markRead(keys: [String]) async throws {
@@ -249,9 +283,24 @@ public final class APIClient: @unchecked Sendable {
 
     /// 图片等非 JSON 资源的认证请求（供 ImageLoader 用）
     public func authedRequest(_ url: URL) -> URLRequest {
-        var req = URLRequest(url: url)
+        let req = NSMutableURLRequest(url: url)
+        guard isActive, sameOrigin(url) else { return req as URLRequest }
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        return req
+        // 本地标记不作为 HTTP header 发送。相同 URL 乃至相同 token 重登也会换代。
+        URLProtocol.setProperty(resourceID, forKey: Self.resourceKey, in: req)
+        return req as URLRequest
+    }
+
+    public func ownsResource(_ request: URLRequest) -> Bool {
+        guard isActive, let url = request.url, sameOrigin(url) else { return false }
+        return URLProtocol.property(forKey: Self.resourceKey, in: request) as? String == resourceID
+    }
+
+    public func sameOrigin(_ url: URL) -> Bool {
+        let scheme = baseURL.scheme?.lowercased()
+        let port = scheme == "https" ? 443 : 80
+        return url.scheme?.lowercased() == scheme && url.host?.lowercased() == baseURL.host?.lowercased()
+            && (url.port ?? port) == (baseURL.port ?? port)
     }
 
     // MARK: - Plumbing
@@ -291,12 +340,15 @@ public final class APIClient: @unchecked Sendable {
 
     @discardableResult
     private func send(_ request: URLRequest) async throws -> Data {
+        guard isActive else { throw APIError.unauthorized }
         let (data, response) = try await session.data(for: request)
+        guard isActive else { throw APIError.unauthorized }
         guard let http = response as? HTTPURLResponse else {
             throw APIError.invalidResponse
         }
         guard (200..<300).contains(http.statusCode) else {
-            if http.statusCode == 401 {
+            if http.statusCode == 401, let url = http.url, sameOrigin(url) {
+                await reportUnauthorized()
                 throw APIError.unauthorized
             }
             struct Detail: Decodable { let detail: String? }

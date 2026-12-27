@@ -1,152 +1,167 @@
 import SwiftUI
 import CondenserKit
 
-/// 查看器里的一张图：TG 走按消息寻址的媒体代理，X 走通用图片代理
-/// （两者都带 Bearer，浏览器/客户端从不直连源站）
-enum ViewerPhoto: Hashable {
-    case telegram(channelID: Int, messageID: Int)
-    case proxied(url: String)
-
-    var key: String {
+extension MediaImage {
+    func request(api: APIClient) -> URLRequest {
         switch self {
-        case let .telegram(channelID, messageID): "tg/\(channelID)/\(messageID)"
-        case let .proxied(url): url
+        case let .telegram(channelID, messageID):
+            api.authedRequest(api.mediaURL(channelID: channelID, messageID: messageID))
+        case let .proxied(url):
+            api.authedRequest(api.proxiedImageURL(url))
         }
     }
 }
 
-/// fullScreenCover 的载体：一组照片 + 起始下标
 struct ImageViewerItem: Identifiable {
-    let photos: [ViewerPhoto]
+    let id = UUID()
+    let photos: [MediaImage]
     let startIndex: Int
 
-    var id: String { "\(photos.first?.key ?? "")/\(startIndex)" }
-
-    /// TG 相册：按消息 id 寻址
-    init(channelID: Int, photos: [MediaItem], startIndex: Int) {
-        self.photos = photos.map { .telegram(channelID: channelID, messageID: $0.messageID) }
-        self.startIndex = startIndex
+    init(photos: [MediaImage], startIndex: Int) {
+        self.photos = photos
+        self.startIndex = photos.indices.contains(startIndex) ? startIndex : 0
     }
 
-    /// 推文媒体：原始 URL 交给服务端代理
+    init(channelID: Int, photos: [MediaItem], startIndex: Int) {
+        self.init(photos: photos.map { .telegram(channelID: channelID, messageID: $0.messageID) },
+                  startIndex: startIndex)
+    }
+
     init(urls: [String], startIndex: Int) {
-        photos = urls.map { .proxied(url: $0) }
-        self.startIndex = startIndex
+        self.init(photos: urls.map { .proxied(url: $0) }, startIndex: startIndex)
     }
 }
 
-/// 全屏图片浏览器：TabView(.page) 多图切换 + UIScrollView 双指缩放（双击切换）+
-/// 未缩放时下滑关闭。图片走 ImageLoader（带 Bearer header、URLCache 磁盘缓存）。
+/// 页按图集下标标识，同一 URL 出现两次也能定位。放大时外层停止横翻。
 struct ImageViewerScreen: View {
     let item: ImageViewerItem
+    let onClose: (() -> Void)?
+    let onUnauthorized: (() -> Void)?
+    let onPageChange: ((Int) -> Void)?
 
     @Environment(ReaderSession.self) private var reader
     @Environment(\.dismiss) private var dismiss
-
-    @State private var index: Int
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @State private var index: Int?
+    @State private var zoomed = false
     @State private var dragOffset: CGFloat = 0
 
-    init(item: ImageViewerItem) {
+    init(item: ImageViewerItem, onClose: (() -> Void)? = nil,
+         onUnauthorized: (() -> Void)? = nil, onPageChange: ((Int) -> Void)? = nil) {
         self.item = item
+        self.onClose = onClose
+        self.onUnauthorized = onUnauthorized
+        self.onPageChange = onPageChange
         _index = State(initialValue: item.startIndex)
     }
 
     var body: some View {
         ZStack {
-            Color.black
-                .opacity(backdropOpacity)
-                .ignoresSafeArea()
-            TabView(selection: $index) {
-                ForEach(Array(item.photos.enumerated()), id: \.element.key) { i, photo in
-                    ZoomableAsyncImage(request: reader.api.authedRequest(url(for: photo)))
-                        .tag(i)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: item.photos.count > 1 ? .automatic : .never))
-            .offset(y: dragOffset)
-        }
-        .overlay(alignment: .topTrailing) {
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(10)
-                    .background(.black.opacity(0.4), in: Circle())
-            }
-            // 有键盘的地方（Mac / iPad 外接键盘）Esc 关闭；下滑关闭在触控板上不顺手
-            .keyboardShortcut(.cancelAction)
-            .padding(.trailing, 16)
-        }
-        // 未缩放时 UIScrollView 不消费竖向 pan，这里接管纵向为主的下拉手势
-        .simultaneousGesture(
-            DragGesture()
-                .onChanged { value in
-                    guard value.translation.height > 0,
-                          abs(value.translation.height) > abs(value.translation.width)
-                    else { return }
-                    dragOffset = value.translation.height
-                }
-                .onEnded { value in
-                    if dragOffset > 120 || value.predictedEndTranslation.height > 300 {
-                        dismiss()
-                    } else {
-                        withAnimation(.spring(duration: 0.3)) { dragOffset = 0 }
+            Color.black.opacity(max(0.4, 1 - Double(dragOffset) / 500)).ignoresSafeArea()
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 0) {
+                    ForEach(item.photos.indices, id: \.self) { i in
+                        ZoomableAsyncImage(
+                            request: item.photos[i].request(api: reader.api),
+                            label: "第 \(i + 1) 张，共 \(item.photos.count) 张",
+                            onUnauthorized: onUnauthorized ?? { reader.api.reportUnauthorized() },
+                            onZoom: { if i == index { zoomed = $0 } },
+                            drag: { dragOffset = $0 },
+                            finish: finishDrag
+                        )
+                        .containerRelativeFrame(.horizontal)
+                        .frame(maxHeight: .infinity)
                     }
                 }
-        )
+                .scrollTargetLayout()
+            }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.paging)
+            .scrollPosition(id: $index)
+            .scrollDisabled(zoomed)
+            .offset(y: dragOffset)
+        }
+        .onChange(of: index) { if let index { onPageChange?(index) } }
+        .overlay(alignment: .topTrailing) { MediaCloseButton(action: close) }
+        .overlay(alignment: .bottom) {
+            if let index, item.photos.count > 1 && !zoomed {
+                Text("\(index + 1) / \(item.photos.count)")
+                    .readingFont(.subheadline)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(.black.opacity(0.55), in: Capsule())
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            }
+        }
         .statusBarHidden()
         .presentationBackground(.clear)
+        .interactiveDismissDisabled()
     }
 
-    private var backdropOpacity: Double {
-        max(0.4, 1 - Double(dragOffset) / 500)
+    private func close() {
+        if let onClose { onClose() } else { dismiss() }
     }
 
-    private func url(for photo: ViewerPhoto) -> URL {
-        switch photo {
-        case let .telegram(channelID, messageID):
-            reader.api.mediaURL(channelID: channelID, messageID: messageID)
-        case let .proxied(raw):
-            reader.api.proxiedImageURL(raw)
+    private func finishDrag(_ distance: CGFloat, _ predicted: CGFloat) {
+        if !zoomed && PhotoDrag.shouldClose(distance: distance, predicted: predicted) {
+            close()
+        } else {
+            withAnimation(reduced ? .easeOut(duration: 0.13) : .spring(duration: 0.25)) { dragOffset = 0 }
         }
     }
 }
 
-/// 先加载 UIImage（authed），完成后交给 ZoomableImageView 缩放展示。
 private struct ZoomableAsyncImage: View {
     let request: URLRequest
-
+    let label: String
+    let onUnauthorized: () -> Void
+    let onZoom: (Bool) -> Void
+    let drag: (CGFloat) -> Void
+    let finish: (CGFloat, CGFloat) -> Void
     @State private var image: UIImage?
     @State private var failed = false
+    @State private var visible = false
 
     var body: some View {
         ZStack {
             if let image {
-                ZoomableImageView(image: image)
+                ZoomableImageView(image: image, onZoom: onZoom, drag: drag, finish: finish)
+                    .accessibilityElement()
+                    .accessibilityLabel(label)
+                    .accessibilityAddTraits(.isImage)
             } else if failed {
-                Image(systemName: "photo")
-                    .font(.largeTitle)
-                    .foregroundStyle(.white.opacity(0.5))
+                Text("图片加载失败").readingFont(.body).foregroundStyle(.white)
             } else {
-                ProgressView().tint(.white)
+                ProgressView().tint(.white).accessibilityLabel("正在加载图片")
             }
         }
-        .task(id: request.url) {
+        .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+        .task(id: visible ? request.url : nil) {
+            guard visible else {
+                image = nil
+                return
+            }
             failed = false
             do {
-                image = try await ImageLoader.shared.load(request)
+                let loaded = try await ImageLoader.shared.load(request, for: .viewer)
+                if !Task.isCancelled { image = loaded }
+            } catch APIError.unauthorized where !Task.isCancelled {
+                onUnauthorized()
             } catch {
-                failed = true
+                if !Task.isCancelled { failed = true }
             }
         }
+        .onDisappear { image = nil }
     }
 }
 
 /// UIScrollView + UIImageView 的经典缩放容器：捏合 1x–4x，双击在 1x/2.5x 间切换。
 private struct ZoomableImageView: UIViewRepresentable {
     let image: UIImage
+    let onZoom: (Bool) -> Void
+    let drag: (CGFloat) -> Void
+    let finish: (CGFloat, CGFloat) -> Void
 
     func makeUIView(context: Context) -> UIScrollView {
         let scrollView = UIScrollView()
@@ -169,17 +184,53 @@ private struct ZoomableImageView: UIViewRepresentable {
             target: context.coordinator, action: #selector(Coordinator.handleDoubleTap(_:)))
         doubleTap.numberOfTapsRequired = 2
         scrollView.addGestureRecognizer(doubleTap)
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pull(_:)))
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        scrollView.addGestureRecognizer(pan)
         return scrollView
     }
 
     func updateUIView(_ scrollView: UIScrollView, context: Context) {
+        context.coordinator.parent = self
         context.coordinator.imageView?.image = image
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
-    final class Coordinator: NSObject, UIScrollViewDelegate {
+    final class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         weak var imageView: UIImageView?
+        var parent: ZoomableImageView
+
+        init(parent: ZoomableImageView) {
+            self.parent = parent
+        }
+
+        func scrollViewWillBeginZooming(_ scrollView: UIScrollView, with view: UIView?) {
+            parent.onZoom(true)
+        }
+
+        func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+            parent.onZoom(scale > 1)
+        }
+
+        func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+            guard let scroll = gesture.view as? UIScrollView, let pan = gesture as? UIPanGestureRecognizer
+            else { return false }
+            let velocity = pan.velocity(in: scroll)
+            return PhotoDrag.canBegin(zoom: scroll.zoomScale, zooming: scroll.isZooming || scroll.isZoomBouncing,
+                                      x: velocity.x, y: velocity.y)
+        }
+
+        @objc func pull(_ pan: UIPanGestureRecognizer) {
+            let y = max(0, pan.translation(in: nil).y)
+            switch pan.state {
+            case .changed: parent.drag(y)
+            case .ended: parent.finish(y, y + pan.velocity(in: nil).y * 0.5)
+            case .cancelled, .failed: parent.finish(0, 0)
+            default: break
+            }
+        }
 
         func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
 

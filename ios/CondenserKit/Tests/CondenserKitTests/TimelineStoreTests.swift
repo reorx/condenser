@@ -48,6 +48,9 @@ extension [TimelineItem] {
 
 /// 可编程 stub：按调用顺序出队 timeline 页；记录收到的参数。
 final class StubAPI: CondenserAPI, @unchecked Sendable {
+    var afterPage: (@MainActor (String?) async -> Void)?
+    var afterCount: (@MainActor () async -> Void)?
+    var beforeReadResponse: (@MainActor () async -> Void)?
     var timelinePages: [Result<TimelinePage, Error>] = []
     var timelineCalls: [(cursor: String?, channelID: Int?, unreadOnly: Bool, source: String?, feed: String?)] = []
     var newResults: [Result<TimelineNew, Error>] = []
@@ -60,7 +63,7 @@ final class StubAPI: CondenserAPI, @unchecked Sendable {
     var markReadCalls: [[String]] = []
     var markReadError: Error?
     /// 模拟在途请求（测「本批成功不误清在途期间新入队的 key」）
-    var markReadDelay: Duration?
+    var beforeMarkRead: (@MainActor () -> Void)?
     var saveCalls: [String] = []
     var deleteCalls: [String] = []
     var recordError: Error?
@@ -76,7 +79,9 @@ final class StubAPI: CondenserAPI, @unchecked Sendable {
     ) async throws -> TimelinePage {
         timelineCalls.append((cursor, channelID, unreadOnly, source, feed))
         guard !timelinePages.isEmpty else { throw APIError.invalidResponse }
-        return try timelinePages.removeFirst().get()
+        let result = timelinePages.removeFirst()
+        await afterPage?(cursor)
+        return try result.get()
     }
 
     func timelineNew(
@@ -93,7 +98,9 @@ final class StubAPI: CondenserAPI, @unchecked Sendable {
     ) async throws -> Int {
         countCalls.append((after, channelID, unreadOnly, source, feed))
         guard !countResults.isEmpty else { throw APIError.invalidResponse }
-        return try countResults.removeFirst().get()
+        let result = countResults.removeFirst()
+        await afterCount?()
+        return try result.get()
     }
 
     func sources() async throws -> [SourceGroup] {
@@ -102,7 +109,8 @@ final class StubAPI: CondenserAPI, @unchecked Sendable {
     }
 
     func markRead(keys: [String]) async throws {
-        if let markReadDelay { try? await Task.sleep(for: markReadDelay) }
+        await beforeMarkRead?()
+        await beforeReadResponse?()
         if let markReadError { throw markReadError }
         markReadCalls.append(keys)
     }

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import OSLog
 import Security
@@ -60,6 +61,7 @@ public final class KeychainStore: SecureStore {
 /// 登出只清 token、保留服务器地址（便于重新登录预填）。
 public final class TokenStore {
     private enum Keys {
+        static let loginID = "device-login-id"
         static let token = "device-token"
         static let serverURL = "condenser.server-url"
         static let deviceName = "condenser.device-name"
@@ -79,12 +81,25 @@ public final class TokenStore {
     public var token: String? {
         get { secureStore.read(key: Keys.token) }
         set {
+            // 先移除旧 token，写入中断也不能把旧账号与新标识配对。
+            secureStore.remove(key: Keys.token)
+            secureStore.remove(key: Keys.loginID)
             if let newValue {
+                secureStore.write(key: Keys.loginID, value: UUID().uuidString)
                 secureStore.write(key: Keys.token, value: newValue)
-            } else {
-                secureStore.remove(key: Keys.token)
             }
         }
+    }
+
+    /// 升级旧登录时只补本机 UUID，不认领旧版共享缓存。
+    public var sessionScope: SessionScope? {
+        guard let serverURL, token != nil else { return nil }
+        if let id = secureStore.read(key: Keys.loginID).flatMap(UUID.init(uuidString:)) {
+            return SessionScope(server: serverURL, id: id)
+        }
+        let id = UUID()
+        secureStore.write(key: Keys.loginID, value: id.uuidString)
+        return SessionScope(server: serverURL, id: id)
     }
 
     public var serverURL: URL? {
@@ -100,5 +115,20 @@ public final class TokenStore {
 
     public func clearToken() {
         token = nil
+    }
+}
+
+/// 本机登录标识与规范服务器地址（含路径前缀）共同决定缓存目录，不把凭据传给文件系统。
+public struct SessionScope: Equatable, Sendable {
+    public let id: UUID
+    public let debug: Bool
+    public let namespace: String
+
+    public init(server: URL, id: UUID = UUID(), debug: Bool = false) {
+        self.id = id
+        self.debug = debug
+        let base = AuthFlow.normalizeServerAddress(server.absoluteString) ?? server
+        let hostKey = SHA256.hash(data: Data(base.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        namespace = "\(debug ? "debug" : "device")-\(hostKey)-\(id.uuidString)"
     }
 }

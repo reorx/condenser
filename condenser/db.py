@@ -1064,6 +1064,33 @@ def channel_min_message_id(channel_id: int) -> int:
     return cur.fetchone()[0] or 0
 
 
+def has_telegram_attachment(channel_id: int, message_id: int) -> bool:
+    """Allow a readable archive row or a saved display unit containing this exact child.
+
+    Like search, the archive includes paused/unsubscribed channels. A saved record
+    survives filtering, hiding and channel resets, and is keyed by the album anchor,
+    not necessarily the requested message. Only inspect snapshots from this channel.
+    """
+    row = tdb.db.execute_sql(
+        'SELECT 1 FROM messages m WHERE m.channel_id = ? AND m.id = ? AND m.has_media = 1 '
+        'AND m.is_filtered IS NOT 1 AND NOT EXISTS (SELECT 1 FROM hidden_items h '
+        "WHERE h.source = 'telegram' AND h.ref1 = m.channel_id AND h.ref2 = m.id)",
+        (channel_id, message_id),
+    ).fetchone()
+    if row:
+        return True
+    return (
+        tdb.db.execute_sql(
+            'SELECT 1 FROM saved_items s, json_each(CASE WHEN json_valid(s.raw_data) THEN s.raw_data END, '
+            "'$.messages') m WHERE s.source = 'telegram' AND s.ref1 = ? AND m.type = 'object' "
+            "AND json_extract(m.value, '$.channel') = ? AND json_extract(m.value, '$.id') = ? "
+            "AND json_extract(m.value, '$.has_media') = 1 LIMIT 1",
+            (channel_id, channel_id, message_id),
+        ).fetchone()
+        is not None
+    )
+
+
 def delete_channel_messages(channel_id: int) -> int:
     """Wipe a channel's cached messages, comments, read markers and search documents;
     returns messages deleted.
@@ -1942,6 +1969,30 @@ def enabled_x_feeds(feed: Optional[str] = None) -> list[str]:
 
 def get_x_tweet(tweet_id: int) -> Optional[XTweet]:
     return XTweet.get_or_none(XTweet.id == tweet_id)
+
+
+def x_playback_payload(tweet_id: str, expected_quote_id: Optional[str]) -> Optional[dict]:
+    """Read both media arrays at one instant, without large tweet/article bodies.
+
+    The main tweet owns the snapshot, including a nested quote. Never substitute
+    an older snapshot when an existing tweet has changed its attachments.
+    """
+    row = tdb.db.execute_sql(
+        'SELECT t.id, t.media, t.quote_of, q.id, q.media '
+        'FROM x_tweets t LEFT JOIN x_tweets q ON q.id = t.quote_of WHERE t.id = ?',
+        (tweet_id,),
+    ).fetchone()
+    if row is not None:
+        main_id, media, quote_of, quote_id, quote_media = row
+        # If only the quoted row is missing, replay it only when the live relation is intact.
+        missing_quote = quote_of is not None and str(quote_of) == expected_quote_id and quote_id is None
+        if not missing_quote:
+            quote = None
+            if quote_id is not None:
+                quote = {'id': str(quote_id), 'media': json.loads(quote_media) if quote_media else None}
+            return {'id': str(main_id), 'media': json.loads(media) if media else None, 'quote': quote}
+    saved = get_saved_item('x', int(tweet_id))
+    return json.loads(saved.raw_data) if saved else None
 
 
 def existing_x_tweet_ids(tweet_ids: list[int]) -> set[int]:

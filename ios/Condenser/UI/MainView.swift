@@ -9,6 +9,7 @@ struct MainView: View {
     }
 
     @Environment(AuthSession.self) private var auth
+    @Environment(\.scenePhase) private var phase
     @State private var reader: ReaderSession?
     @State private var selectedTab: MainTab = .timeline
     /// 类型化的 path（而不是 NavigationPath）：要把栈顶写进 ReadingState 得读得出来
@@ -16,6 +17,8 @@ struct MainView: View {
     /// tab/subs/<source> 走查用：订阅列表进来就滚到该信源分组（只有 DEBUG 路由会设它）
     @State private var subsScrollTarget: String?
     #if DEBUG
+    @State private var debugURL = ProcessInfo.processInfo.environment["CONDENSER_DEBUG_ROUTE"]
+        .flatMap { URL(string: "condenser://debug/\($0)") }
     @State private var debugDetail: TimelineItem?
     @State private var debugViewer: ImageViewerItem?
     @State private var debugForward: DebugForwardRoute?
@@ -31,16 +34,17 @@ struct MainView: View {
             }
         }
         .onAppear {
-            guard reader == nil, let server = auth.serverURL, let token = auth.token else { return }
-            let session = ReaderSession(server: server, token: token) { [weak auth] in
-                auth?.handleUnauthorized()
-            }
+            guard reader == nil, let session = auth.reader else { return }
             // 恢复上次的 tab 与订阅 tab 里推进去的 feed；主 timeline 的信源/未读由 session 自己恢复
             let restored = session.readingState.state
             selectedTab = MainTab(rawValue: restored.tab) ?? .timeline
             subscriptionsPath = restored.pushed.map { [SubDestination($0)] } ?? []
             reader = session
         }
+        .onChange(of: phase) { _, phase in
+            if phase != .active { reader?.readingState.flush() }
+        }
+        .onDisappear { reader?.readingState.flush() }
         .onChange(of: selectedTab) { _, tab in
             reader?.readingState.update { $0.tab = tab.rawValue }
         }
@@ -55,7 +59,7 @@ struct MainView: View {
     /// iPhone 上不受影响。挂在 tab 内部是两边都对的写法。
     private func tabs(_ reader: ReaderSession) -> some View {
         TabView(selection: $selectedTab) {
-            Tab("Timeline", systemImage: "list.bullet.rectangle", value: MainTab.timeline) {
+            Tab("时间线", systemImage: "list.bullet.rectangle", value: MainTab.timeline) {
                 NavigationStack {
                     TimelineScreen()
                 }
@@ -76,6 +80,7 @@ struct MainView: View {
             Tab("设置", systemImage: "gearshape", value: MainTab.settings) {
                 NavigationStack {
                     SettingsScreen()
+                        .environment(auth)
                 }
                 .environment(reader)
             }
@@ -85,7 +90,9 @@ struct MainView: View {
         .tabViewStyle(.sidebarAdaptable)
         .macSidebarHost()
         #if DEBUG
-        .onOpenURL { handleDebugURL($0, reader: reader) }
+        .onOpenURL { url in
+            if url.scheme == "condenser", url.host() == "debug" { debugURL = url }
+        }
         .sheet(item: $debugDetail) { item in
             Group {
                 if let message = item.telegram {
@@ -112,26 +119,30 @@ struct MainView: View {
                 debugAutoComment: route.autoComment)
                 .environment(reader)
         }
-        .task { await applyDebugRouteIfNeeded(reader) }
+        .task(id: debugURL) {
+            guard let url = debugURL, url.scheme == "condenser", url.host() == "debug" else { return }
+            await handleDebugURL(url, reader: reader)
+            guard !Task.isCancelled else {
+                debugSignal("route cancelled")
+                return
+            }
+            debugSignal("route finished")
+            debugURL = nil
+        }
         #endif
     }
 
     #if DEBUG
-    /// CLI 驱动的界面走查：启动时带 SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=<route>
-    /// （openurl 会弹系统确认框、模拟器窗口无法点击时的兜底）。
-    /// 路由等 timeline 首屏加载完再应用，detail/viewer 才找得到消息。
-    private func applyDebugRouteIfNeeded(_ reader: ReaderSession) async {
-        guard let route = ProcessInfo.processInfo.environment["CONDENSER_DEBUG_ROUTE"],
-              let url = URL(string: "condenser://debug/\(route)") else { return }
-        for _ in 0..<40 where reader.timeline.items.isEmpty {
-            try? await Task.sleep(for: .milliseconds(250))
-        }
-        handleDebugURL(url, reader: reader)
+    // simctl launch --stdout=… 重定向时 print 会缓冲到进程退出。不要输出可能含评论的 URL。
+    private func debugSignal(_ event: String) {
+        FileHandle.standardOutput.write(Data("DEBUG \(event)\n".utf8))
     }
 
     /// Mac 上详情走列表右侧的栏（`MessageListView` 认领 `debugDetailRequest`），
     /// iPhone 上仍在这里弹 sheet
     private func presentDebugDetail(_ item: TimelineItem?, reader: ReaderSession) {
+        guard !Task.isCancelled else { return }
+        debugSignal(item == nil ? "detail unavailable" : "detail ready")
         if Platform.isMac {
             reader.debugDetailRequest = item
         } else {
@@ -146,9 +157,15 @@ struct MainView: View {
     /// detail/{hn|rss|x}/… 弹另外三个源的详情（单独查一次，不必在首屏里）。
     /// 也可 `simctl openurl booted "condenser://debug/<route>"`
     /// （需在模拟器里手动点一次 Open 确认）。
-    private func handleDebugURL(_ url: URL, reader: ReaderSession) {
-        guard url.scheme == "condenser", url.host() == "debug" else { return }
+    private func handleDebugURL(_ url: URL, reader: ReaderSession) async {
         let parts = Array(url.pathComponents.dropFirst())
+        // 恢复在别的 tab 时 TimelineScreen 不一定挂载。只等路由依赖的数据，
+        // 空页、网络失败也是终态。换 URL 或离开视图由 .task(id:) 取消。
+        if let route = parts.first, ["channel", "hn", "x", "rss"].contains(route),
+           reader.sources.isEmpty {
+            await reader.loadSources()
+        }
+        guard !Task.isCancelled else { return }
         switch parts.first {
         case "tab":
             switch parts.dropFirst().first {
@@ -195,18 +212,18 @@ struct MainView: View {
             if parts.dropFirst().first == "x" {
                 let feed = parts.dropFirst(2).first ?? XFeed.foryou
                 let id = parts.dropFirst(3).first
-                Task { presentDebugDetail(await debugXItem(feed: feed, id: id, reader: reader), reader: reader) }
+                presentDebugDetail(await debugXItem(feed: feed, id: id, reader: reader), reader: reader)
             } else if parts.dropFirst().first == "hn" {
                 // detail/hn[/<story id>]：HN 在聚合流里，但走查想看的那条未必在首屏
                 let id = parts.dropFirst(2).first
-                Task { presentDebugDetail(await debugHnItem(id: id, reader: reader), reader: reader) }
+                presentDebugDetail(await debugHnItem(id: id, reader: reader), reader: reader)
             } else if parts.dropFirst().first == "rss" {
                 // detail/rss[/<条目 id>]：RSS 在聚合流里，但首屏未必有它
                 // （未读窗口把存量都标了已读），所以同样单独查一次
                 let id = parts.dropFirst(2).first
-                Task { presentDebugDetail(await debugRssItem(id: id, reader: reader), reader: reader) }
+                presentDebugDetail(await debugRssItem(id: id, reader: reader), reader: reader)
             } else {
-                presentDebugDetail(debugItem(parts, reader: reader), reader: reader)
+                presentDebugDetail(await debugItem(parts, reader: reader), reader: reader)
             }
         case "forward":
             // forward/<item key>[/<comment>]：直接弹转发 dialog；带第 3 段则自动提交
@@ -217,7 +234,8 @@ struct MainView: View {
                     key: key, autoComment: raw.map { $0 == "-" ? "" : $0 })
             }
         case "viewer":
-            if let message = debugItem(parts, reader: reader)?.telegram {
+            if let message = await debugItem(parts, reader: reader)?.telegram {
+                guard !Task.isCancelled else { return }
                 let photos = message.mediaItems.filter { $0.mediaType == "photo" && $0.hasMedia }
                 if !photos.isEmpty {
                     debugViewer = ImageViewerItem(
@@ -254,6 +272,7 @@ struct MainView: View {
     private func debugRssItem(id: String?, reader: ReaderSession) async -> TimelineItem? {
         var cursor: String?
         for _ in 0..<8 {
+            guard !Task.isCancelled else { return nil }
             guard let page = try? await reader.api.timeline(
                 cursor: cursor, limit: 50, source: SourceID.rss) else { return nil }
             guard let id else {
@@ -266,10 +285,13 @@ struct MainView: View {
         return nil
     }
 
-    private func debugItem(_ parts: [String], reader: ReaderSession) -> TimelineItem? {
+    private func debugItem(_ parts: [String], reader: ReaderSession) async -> TimelineItem? {
         let ids = Array(parts.dropFirst())
         guard ids.count == 2, let cid = Int(ids[0]), let mid = Int(ids[1]) else { return nil }
-        return reader.timeline.items.first { $0.key == "tg:\(cid):\(mid)" }
+        let key = "tg:\(cid):\(mid)"
+        if let hit = reader.timeline.items.first(where: { $0.key == key }) { return hit }
+        let page = try? await reader.api.timeline(limit: 30, channelID: cid)
+        return page?.items.first { $0.key == key }
     }
 
     private struct DebugForwardRoute: Identifiable {

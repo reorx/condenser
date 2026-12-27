@@ -466,8 +466,40 @@ struct XTweetTextTests {
         #expect(tweet.photoIndex(forDisplayed: 9) == nil, "越界不崩")
     }
 
-    /// 没有缩略图的媒体两边都不画，两套下标才对得上
-    @Test("无缩略图的媒体不参与展示")
+    @Test("时间线与收藏点击 X 视频有目标")
+    func videoTap() throws {
+        let tweet = makeTweet(media: [makeVideo()])
+        var item = makeXItem(id: tweet.id)
+        item.x = tweet
+        #expect(tweet.photoIndex(forDisplayed: 0) == nil)
+        let target = try #require(item.mediaTargets().first)
+        guard case .video = target.kind else {
+            Issue.record("点击视频没有播放目标")
+            return
+        }
+        item.isSaved = true
+        #expect(item.mediaTargets() == [target])
+    }
+
+    @Test("有片源而无海报的视频仍有点击入口")
+    func videoWithoutPoster() throws {
+        let clip = XMediaItem(
+            type: "video", url: nil, previewUrl: nil, videoUrl: "https://video.twimg.com/v.mp4",
+            width: 1920, height: 1080, durationMs: 30_000)
+        var item = makeXItem()
+        item.x = makeTweet(media: [clip])
+        let target = try #require(item.mediaTargets().first)
+        guard case .video = target.kind else {
+            Issue.record("缺海报不影响播放")
+            return
+        }
+        #expect(target.thumbnail == nil)
+        #expect(target.durationMs == 30_000)
+        #expect(target.width == 1920 && target.height == 1080)
+        #expect(item.x?.displayedMedia.isEmpty == true, "旧缩略图入口不请求空地址")
+    }
+
+    @Test("无图的照片不参与展示")
     func mediaWithoutThumbnail() {
         let blank = XMediaItem(
             type: "photo", url: nil, previewUrl: nil, videoUrl: nil,

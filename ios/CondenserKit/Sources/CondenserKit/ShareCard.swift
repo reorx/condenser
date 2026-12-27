@@ -208,9 +208,7 @@ public extension ShareCard {
     /// - Parameters:
     ///   - channelTitle: TG 的频道名（订阅表 join 出来的，Kit 自己不知道）
     ///   - articleBlocks: 详情取回的全文块。**RSS 必须用它**：列表载荷只有约
-    ///     500 字的摘录，拿摘录出图等于把一篇文章截在半句话上。没有时才退回摘录
-    ///     ——取全文失败的条目仍然分享得出去，只是短。X 长文同理（2026-09-16）：
-    ///     有正文块就画正文，没有才退回标题 + 预览的链接卡。
+    ///     500 字的摘录。未拿到正文块时禁止用摘录或 X 长文预览代替正文。
     static func build(
         item: TimelineItem,
         channelTitle: String? = nil,
@@ -223,9 +221,11 @@ public extension ShareCard {
             return hn(item: item, story: story)
         }
         if let tweet = item.x {
+            if tweet.article?.hasContent == true && articleBlocks?.isEmpty != false { return nil }
             return x(item: item, tweet: tweet, articleBlocks: articleBlocks)
         }
         if let entry = item.rss {
+            if articleBlocks?.isEmpty != false && entry.contentText != nil { return nil }
             return rss(item: item, entry: entry, articleBlocks: articleBlocks)
         }
         return nil
@@ -387,8 +387,6 @@ public extension ShareCard {
         }
         if let article = articleBlocks, !article.isEmpty {
             blocks.append(contentsOf: shareBlocks(article))
-        } else if let text = entry.contentText {
-            blocks.append(.text(text))
         }
         let published = entry.publishedAt.map(timestamp)
         return ShareCard(
@@ -437,4 +435,42 @@ public extension ShareCard {
         else { return nil }
         return text
     }
+}
+
+public extension ShareCard {
+    /// 排除个人笔记、摘要和预览，只有正文能作为超长图片的文字替代。
+    var copyText: String? {
+        let text = blocks.compactMap { block -> String? in
+            if case let .text(value) = block { return value }
+            return nil
+        }.joined(separator: "\n\n")
+        return text.isEmpty ? nil : text
+    }
+
+    /// 超过 8192 px 的位图可能整张变黑。只允许降到 1x，避免舍入超过上限。
+    static func renderScale(height: Double, preferred: Double) -> Double? {
+        guard height > 0, height <= 8192, preferred >= 1 else { return nil }
+        let scale = min(preferred, 8192 / height)
+        return scale * height > 8192 ? scale.nextDown : scale
+    }
+}
+
+/// 每次分享独占一个目录，保留用户收到的文件名。未成功展示面板也会在释放时清理。
+public final class ShareFile {
+    public let url: URL
+    private let directory: URL
+
+    public init(data: Data, name: String) throws {
+        let manager = FileManager.default
+        directory = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        url = directory.appendingPathComponent(URL(fileURLWithPath: name).lastPathComponent)
+        try manager.createDirectory(at: directory, withIntermediateDirectories: false)
+        try data.write(to: url, options: .atomic)
+    }
+
+    public func discard() {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    deinit { discard() }
 }

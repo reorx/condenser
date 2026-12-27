@@ -7,19 +7,21 @@ import Foundation
 /// 2026-09-04 实测 `UIFont.preferredFont(forTextStyle:compatibleWith:)` 对任何 content size
 /// category 都返回同一尺寸（body 13 / subheadline 11），SwiftUI 的 `.dynamicTypeSize` 也随之
 /// 成了空操作。所以 Mac 上的档位要自己算：以 **iOS 默认（.large）表**为基准点值，乘上档位倍率。
-/// 「正常」档因此与 iPhone 同一档看起来一样大——卡片正文 15pt 而不是 Mac 表的 11pt，后者是
+/// 「正常」档因此与 iPhone 同一档看起来一样大——副标题 15pt 而不是 Mac 表的 11pt，后者是
 /// 2026-09-04 用户反馈「字偏小」的直接原因。
 public enum ReadingTextStyle: CaseIterable, Sendable, Equatable {
-    case largeTitle, title2, title3, headline, body, subheadline, footnote, caption, caption2
+    case largeTitle, title2, articleTitle, title3, headline, body, feedBody, subheadline, footnote, caption, caption2
 
     /// iOS Dynamic Type 默认档（.large）的点值，HIG 的标准表
     public var basePointSize: Double {
         switch self {
         case .largeTitle: 34
         case .title2: 22
+        case .articleTitle: 21
         case .title3: 20
         case .headline: 17
         case .body: 17
+        case .feedBody: 16
         case .subheadline: 15
         case .footnote: 13
         case .caption: 12

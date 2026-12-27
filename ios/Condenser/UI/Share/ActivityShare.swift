@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CondenserKit
 
 /// 弹系统分享面板分享一个文件。
 ///
@@ -8,13 +9,18 @@ import UIKit
 /// sheet 的根视图：那样会先弹出一张空白 sheet，面板再从它上面弹出来。
 /// 直接从最上层的 view controller present，视觉上就是详情抽屉上直接升起面板。
 @MainActor
-func presentShareSheet(fileURL: URL, onFinish: @escaping () -> Void) {
-    guard let top = topmostViewController() else {
-        onFinish()
+func presentShareSheet(file: ShareFile, onFailure: @escaping () -> Void) {
+    guard let top = topmostViewController(), top.view.window != nil,
+          !top.isBeingDismissed, !(top is UIAlertController) else {
+        file.discard()
+        onFailure()
         return
     }
-    let controller = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
-    controller.completionWithItemsHandler = { _, _, _, _ in onFinish() }
+    let controller = UIActivityViewController(activityItems: [file.url], applicationActivities: nil)
+    controller.completionWithItemsHandler = { _, _, _, error in
+        file.discard()
+        if error != nil { onFailure() }
+    }
     // iPhone 竖屏 only，但 iPad 兼容模式下 popover 没有锚点会直接崩
     if let popover = controller.popoverPresentationController {
         popover.sourceView = top.view

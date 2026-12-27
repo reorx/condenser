@@ -12,10 +12,11 @@ struct AiSummaryBlock<Content: View>: View {
     private let tint = Color.indigo
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Label("AI 摘要", systemImage: "sparkles")
-                .readingFont(.caption, weight: .semibold)
-                .foregroundStyle(tint)
+                .readingFont(.footnote, weight: .semibold)
+                .accessibilityAddTraits(.isHeader)
+                .foregroundStyle(.primary)
             content
         }
         .padding(.vertical, 8)

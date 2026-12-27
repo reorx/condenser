@@ -312,10 +312,15 @@ struct RssShareCardTests {
         #expect(!card.allText.contains("开头 500 字"))
     }
 
-    @Test("全文没到手（取失败）时退回摘录——短，但分享得出去")
-    func fallsBackToTheExcerpt() throws {
-        let card = try #require(ShareCard.build(item: item(entry(excerpt: "开头 500 字…"))))
-        #expect(card.blocks == [.text("开头 500 字…")])
+    @Test("原文未到手时摘录不能出图，快照与现取的正文用于同一份复制文本")
+    func waitsForArticle() throws {
+        let list = item(entry(excerpt: "开头 500 字…"))
+        #expect(ShareCard.build(item: list) == nil)
+        let full = item(entry(excerpt: "开头 500 字…", content: "<p>原文</p>"))
+        let blocks = articleBlocks(fromHTML: try #require(full.rss?.content), baseURL: nil)
+        let card = try #require(ShareCard.build(item: full, articleBlocks: blocks))
+        #expect(card.copyText == "原文")
+        #expect(card.copyText == ShareCard.build(item: list, articleBlocks: blocks)?.copyText)
     }
 
     @Test("AI 摘要作为标注过的块排在正文前，不混进正文")
@@ -328,7 +333,7 @@ struct RssShareCardTests {
 
     @Test("标题 + feed 名 + 发布时间都在头部，落款是原文域名")
     func header() throws {
-        let card = try #require(ShareCard.build(item: item(entry(excerpt: "x"))))
+        let card = try #require(ShareCard.build(item: item(entry(excerpt: "x")), articleBlocks: [.text("全文")]))
         #expect(card.title == "示例博客")
         #expect(card.headline == "标题")
         #expect(card.subtitle?.contains("发布于") == true)

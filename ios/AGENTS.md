@@ -40,7 +40,7 @@ condenser 的原生阅读客户端（SwiftUI，iOS 18+），同一份代码也�
 
 ```
 make build       # xcodegen + xcodebuild Debug，模拟器 generic destination
-make test        # CondenserKit swift test（宿主 macOS 上跑）
+make test FILTER='MediaTargetTests|PlaybackTests'  # Kit 宿主机定向测试，无 FILTER 会跑全包
 make run         # boot 模拟器 + 安装 + 启动已构建的 app（不触发构建）
 make dev         # build + run
 make device      # 真机构建 + 推送安装（scripts/device.sh）
@@ -49,7 +49,8 @@ make build-mac   # Mac Catalyst Debug 构建（团队签名）
 make run-mac     # 启动已构建的 Mac app（优雅退出上一个实例）
 make dev-mac     # build-mac + run-mac
 make gen         # 仅重新生成 xcodeproj
-make clean       # 清理构建产物与生成的 xcodeproj
+make clean-app   # 仅清 App 中间文件和产品，保留 Kit、包缓存和生成工程
+make clean       # 清 DerivedData、Kit .build 和生成工程
 ```
 
 - 单个测试：`cd CondenserKit && swift test --filter <测试名>`。
@@ -60,28 +61,23 @@ make clean       # 清理构建产物与生成的 xcodeproj
   来源，用法见该目录的 AGENTS.md，文件用 envops 读）。不从钥匙串探测证书：里面还留着旧
   免费 Team 的证书，取首个匹配会探错。
 - ⚠️ 改了返回 `some View` 的函数、让它的底层类型变了（比如外面套一层 `ViewThatFits`），
-  走查前先 `make clean`。增量构建只重编这一个文件，调用方还按旧类型取返回值，运行时在
-  调用处 `EXC_BAD_ACCESS`，崩溃栈只有一帧。
+  走查前先 `make clean-app && make build`，让 App 调用方也重编，防止调用处因旧类型
+  出现 `EXC_BAD_ACCESS`。若怀疑 Kit 或工程缓存不一致，再用完整清理。
 - 构建怪异时先怀疑环境：`make clean && make build` → `xcrun simctl list runtimes` 是否
   为空 → 删 `CondenserKit/.build` 和 DerivedData 下的 SourcePackages →
   `pgrep -l xcodebuild` 查僵尸进程。都无效再看代码。
 
 ## 走查
 
-带 debug 环境变量启动，直连本地后端并导航到目标界面，不用点屏幕（仅 DEBUG 构建）：
-
-```bash
-SIMCTL_CHILD_CONDENSER_DEBUG_SERVER=http://localhost:8792 \
-SIMCTL_CHILD_CONDENSER_DEBUG_TOKEN=devtoken-ios-sim \
-SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=<route> \
-  xcrun simctl launch "iPhone 17" com.reorx.condenser
-```
+优先用独立 bundle 和 `scripts/debug_samples.py` 的回环样本，启动与清理见
+`../kb/docs/ios-walkthrough.md`。仅 DEBUG 构建支持环境变量直跳。
+测试写操作要从列表点入，直跳详情有空回调。
 
 route 有 `tab/…`、`settings`、`channel/<id>`、`hn`、`x[/<feed>]`、`rss[/<下标>]`、
 `detail/…`、`viewer/…`、`forward/…`。完整路由表、本地后端与 token 的准备、Mac 上的
 启动方式、其余 debug 变量都在 `../kb/docs/ios-walkthrough.md`。两条先记住：
 
-- ⚠️ `forward/<key>/<comment>` 会**真实转发**到目标频道。
+- ⚠️ `forward/<key>/<comment>` 在目标就绪后自动提交，接真实后端会向频道发布。
 - Mac app 退出用 AppleScript quit 或 `make run-mac`，**不要 pkill**：下次启动会被「quit
   unexpectedly」模态框挡住。
 
@@ -115,9 +111,10 @@ route 有 `tab/…`、`settings`、`channel/<id>`、`hn`、`x[/<feed>]`、`rss[/
 - Purifier 开着时，改写成功的链接不再走 X 深链；明确要进 X app 的按钮传
   `purify: false`。哪些链接不改写由 Kit 的 `isPurifierExcluded(host:path:)` 决定，它与
   后端的 `purifier.rewrite_url`、`purifier_x.parse_status_url` 是同一条规则，两边一起改。
-- 客户端从不直连 X：推文媒体走 `/api/preview/image`，头像走 `/api/x/avatar/{handle}`。
-- 新加的详情 sheet 走 `detailSheetPresentation()`，iPhone 的 detent、左边缘右滑关闭和
-  Mac 的栏形态都从它来。列表用 `.detailPresentation(item:)` 呈现详情。
+- 推文图片走 `/api/preview/image`，头像走 `/api/x/avatar/{handle}`。附件走
+  `MediaTarget`，点播才向 `/api/playback` 发鉴权请求。主帖和引用分别保留原始序号。
+- 列表用 `.detailPresentation(item:)`，详情复用 `ReadingDetail` 的固定栏和
+  `detailSheetPresentation(blocked:)`，选字和子层展示时阻止边缘退出。
 - 新内容只通过 `NewContentChecker` 问条数，结果是列表上方的蓝色胶囊，点了才回顶刷新。
   不要加轮询或自动刷新。启动的首个 store 停在快照上不打网络（`preferSnapshot`）。
 
@@ -131,8 +128,8 @@ route 有 `tab/…`、`settings`、`channel/<id>`、`hn`、`x[/<feed>]`、`rss[/
   连改另一处。
 - 标注的 `block` 下标数文本块序列，图块不占号。RSS 摘录回落态禁用高亮入口。引用推卡和
   AI 摘要块刻意不接标注。
-- 反馈的 `setFeedback` 与 `setReason` 都走同一个 `write(_:verdict:reason:)`，一次请求写
-  整条标签。不要拆成两次写。
+- 同一登录下各列表共用 `ReaderSession.recordSync`，按 key 同步详情。反馈和理由通过
+  `RecordSync` 一次写整条标签。退出及本站 401 后不可复用原会话请求或缓存。
 - 分享图另画纯 SwiftUI 卡片，不截抽屉：`ImageRenderer` 不渲染 UIKit 桥接视图。哪些内容
   进图由 Kit 的 `ShareCard` 决定并有测试盯着。⚠️ 位图高度超过 8192px 会渲成全黑图且不
   报错，所以先量后画。

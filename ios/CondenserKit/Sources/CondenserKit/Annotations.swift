@@ -146,3 +146,105 @@ private func commonSuffixLength(_ a: String, _ b: String) -> Int {
     }
     return count
 }
+
+// MARK: - 链接与高亮共享的显示底本
+
+/// URL 的位置是最终显示串的 UTF-16 区间。短链只在原串中匹配，原文中两次出现
+/// 同一链接会得到两个独立区间。显示文字即使又是短链，也不会成为新的匹配目标。
+public struct DisplayLinks: Equatable, Sendable {
+    public struct Link: Equatable, Sendable {
+        public let range: NSRange
+        public let url: URL
+    }
+
+    public let text: String
+    public let links: [Link]
+
+    // 创建 detector 昂贵且可多线程复用。
+    private static let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+
+    /// 定位底本只需展开短链，无需再跑一次系统链接识别。
+    public static func displayedText(_ text: String, urlEntities: [XUrlEntity]?) -> String {
+        render(text, entities: urlEntities, detectLinks: false).text
+    }
+
+    public init(_ text: String, urlEntities: [XUrlEntity]? = nil) {
+        self = Self.render(text, entities: urlEntities, detectLinks: true)
+    }
+
+    private init(text: String, links: [Link]) {
+        self.text = text
+        self.links = links
+    }
+
+    private struct Replacement {
+        let range: NSRange
+        let label: String
+        let url: URL
+    }
+
+    // 原始 indices 可能因剥掉 RT 前缀等发生偏移。长键优先，重复键沿用第一份可用元数据。
+    private static func replacements(_ text: String, _ entities: [XUrlEntity]?) -> [Replacement] {
+        guard let entities, !entities.isEmpty else { return [] }
+        var targets: [String: (String, URL)] = [:]
+        for entity in entities where !entity.url.isEmpty && targets[entity.url] == nil {
+            guard let expanded = entity.expandedURL, !expanded.isEmpty,
+                  let url = URL(string: expanded) else { continue }
+            targets[entity.url] = (entity.displayURL ?? expanded, url)
+        }
+        guard !targets.isEmpty else { return [] }
+        let pattern = targets.keys.sorted { $0.utf8.count > $1.utf8.count }
+            .map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
+        guard let regex = try? NSRegularExpression(pattern: "(?:\(pattern))(?![A-Za-z0-9_])") else { return [] }
+        return regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+            guard let range = Range(match.range, in: text),
+                  let (label, url) = targets[String(text[range])] else { return nil }
+            return Replacement(range: match.range, label: label, url: url)
+        }
+    }
+
+    private static func render(_ input: String, entities: [XUrlEntity]?, detectLinks: Bool) -> DisplayLinks {
+        let replacements = replacements(input, entities)
+        let detected = detectLinks
+            ? detector?.matches(in: input, range: NSRange(input.startIndex..., in: input)) ?? []
+            : []
+        if replacements.isEmpty {
+            return DisplayLinks(text: input, links: detected.compactMap { match in
+                match.url.map { Link(range: match.range, url: $0) }
+            })
+        }
+
+        // 两组有序区间归并。系统识别与 X 元数据重叠时，元数据优先。
+        let original = input as NSString
+        var out = ""
+        var links: [Link] = []
+        var cursor = 0
+        var offset = 0
+        var next = detected.makeIterator()
+        var match = next.next()
+        func appendOriginal(until end: Int) {
+            while let current = match, current.range.location < end {
+                if current.range.location >= cursor, NSMaxRange(current.range) <= end,
+                   let url = current.url {
+                    let range = NSRange(location: current.range.location + offset, length: current.range.length)
+                    links.append(Link(range: range, url: url))
+                }
+                match = next.next()
+            }
+            out += original.substring(with: NSRange(location: cursor, length: end - cursor))
+        }
+        for replacement in replacements {
+            appendOriginal(until: replacement.range.location)
+            let length = replacement.label.utf16.count
+            if length > 0 {
+                let range = NSRange(location: replacement.range.location + offset, length: length)
+                links.append(Link(range: range, url: replacement.url))
+            }
+            out += replacement.label
+            cursor = NSMaxRange(replacement.range)
+            offset += length - replacement.range.length
+        }
+        appendOriginal(until: original.length)
+        return DisplayLinks(text: out, links: links)
+    }
+}

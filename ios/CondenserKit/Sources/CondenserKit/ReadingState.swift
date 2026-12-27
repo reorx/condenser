@@ -48,7 +48,7 @@ public struct ReadingState: Codable, Equatable, Sendable {
     public init() {}
 }
 
-/// `ReadingState` 的 UserDefaults 存取。每次改动即写（UserDefaults 自己合并落盘），
+/// `ReadingState` 的 UserDefaults 存取。会话内合并滚动锚点，离开时 flush，
 /// 损坏 / 缺失一律回默认值——这是便利，不是数据，丢了只是回到顶部。
 public final class ReadingStateStore {
     public static let key = "condenser.readingState"
@@ -56,9 +56,24 @@ public final class ReadingStateStore {
     public private(set) var state: ReadingState
     private let defaults: UserDefaults
 
-    public init(defaults: UserDefaults = .standard) {
+    private let key: String
+    private let persistent: Bool
+    private let schedule: ((DispatchWorkItem) -> Void)?
+    private var pending: DispatchWorkItem?
+    private var invalid = false
+
+    public convenience init(defaults: UserDefaults = .standard, scope: SessionScope? = nil) {
+        self.init(defaults: defaults, scope: scope, schedule: { work in
+            DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(350), execute: work)
+        })
+    }
+
+    init(defaults: UserDefaults, scope: SessionScope?, schedule: @escaping (DispatchWorkItem) -> Void) {
         self.defaults = defaults
-        if let data = defaults.data(forKey: Self.key),
+        persistent = scope?.debug != true
+        key = scope.map { "\(Self.key).\($0.namespace)" } ?? Self.key
+        self.schedule = scope == nil ? nil : schedule
+        if persistent, let data = defaults.data(forKey: key),
            let decoded = try? JSONDecoder().decode(ReadingState.self, from: data) {
             state = decoded
         } else {
@@ -67,6 +82,7 @@ public final class ReadingStateStore {
     }
 
     public func update(_ mutate: (inout ReadingState) -> Void) {
+        guard !invalid else { return }
         mutate(&state)
         persist()
     }
@@ -74,6 +90,7 @@ public final class ReadingStateStore {
     /// 只改传入的字段：`nil`（外层 none）= 不动，`.some(nil)` = 清掉。
     /// 超过 `ReadingState.maxLists` 时淘汰最久没更新的那条。
     public func rememberList(_ scope: String, top: String?? = nil, open: String?? = nil, now: Date = Date()) {
+        guard !invalid else { return }
         var entry = state.lists[scope] ?? ListState(updatedAt: now)
         if let top { entry.topItemKey = top }
         if let open { entry.openItemKey = open }
@@ -83,7 +100,24 @@ public final class ReadingStateStore {
               let oldest = state.lists.min(by: { $0.value.updatedAt < $1.value.updatedAt }) {
             state.lists.removeValue(forKey: oldest.key)
         }
-        persist()
+        // 抽屉、tab、导航变化要把最新锚点一并写入，仅连续滚动需要合并。
+        guard open == nil, let schedule else { persist(); return }
+        pending?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.flush() }
+        pending = work
+        schedule(work)
+    }
+
+    public func flush() {
+        if pending != nil { persist() }
+    }
+
+    public func invalidate() {
+        invalid = true
+        pending?.cancel()
+        pending = nil
+        state = ReadingState()
+        if persistent { defaults.removeObject(forKey: key) }
     }
 
     public func list(_ scope: String) -> ListState? {
@@ -91,7 +125,33 @@ public final class ReadingStateStore {
     }
 
     private func persist() {
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        defaults.set(data, forKey: Self.key)
+        pending?.cancel()
+        pending = nil
+        guard persistent, !invalid, let data = try? JSONEncoder().encode(state) else { return }
+        defaults.set(data, forKey: key)
+    }
+}
+
+/// 只在打开详情时记录 key 顺序，避免持有整份列表载荷。
+public struct ListFocus {
+    private let key: String
+    private let keys: [String]
+
+    public init(key: String, keys: [String]) {
+        self.key = key
+        self.keys = keys
+    }
+
+    public func target(in current: [String]) -> String? {
+        let remaining = Set(current)
+        if remaining.contains(key) { return key }
+        guard let index = keys.firstIndex(of: key) else { return current.first }
+        for distance in 1..<keys.count {
+            for candidate in [index + distance, index - distance]
+            where keys.indices.contains(candidate) && remaining.contains(keys[candidate]) {
+                return keys[candidate]
+            }
+        }
+        return current.isEmpty ? nil : current[min(index, current.count - 1)]
     }
 }

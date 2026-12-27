@@ -35,6 +35,8 @@ struct SelectableTextView: UIViewRepresentable {
     /// X 专用（schema v13）：t.co → 原始链接的替换元数据
     var urlEntities: [XUrlEntity]? = nil
     var highlights: [TextHighlight] = []
+    var styles: [ArticleStyle] = []
+    var onSelectionChange: ((Bool) -> Void)? = nil
     var onHighlightSelection: ((TextSelectionContext) -> Void)? = nil
     var onAnnotationComment: ((Int) -> Void)? = nil
     var onAnnotationDelete: ((Int) -> Void)? = nil
@@ -80,34 +82,25 @@ struct SelectableTextView: UIViewRepresentable {
 
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.openURL = openURL
-        context.coordinator.highlights = highlights
+        context.coordinator.onSelectionChange = onSelectionChange
         context.coordinator.onHighlightSelection = onHighlightSelection
         context.coordinator.onAnnotationComment = onAnnotationComment
         context.coordinator.onAnnotationDelete = onAnnotationDelete
-        let font = bodyFont
-        let attributed = NSMutableAttributedString(
-            attributedString: linkifiedNS(text, font: font, urlEntities: urlEntities))
-        let length = attributed.length
-        for highlight in highlights {
-            // 范围钳到当前文本内：重定位与渲染之间正文若有出入，宁可画短也别越界崩溃
-            guard highlight.range.location < length, highlight.range.length > 0 else { continue }
-            let clamped = NSRange(
-                location: highlight.range.location,
-                length: min(highlight.range.length, length - highlight.range.location))
-            attributed.addAttributes([
-                .backgroundColor: highlightBackground,
-                .underlineStyle: NSUnderlineStyle.single.rawValue,
-                .underlineColor: highlightUnderline,
-            ], range: clamped)
-        }
-        view.attributedText = attributed
+        context.coordinator.render(
+            view, text: text, entities: urlEntities, font: bodyFont,
+            styles: styles, highlights: highlights)
+    }
+
+    static func dismantleUIView(_ view: UITextView, coordinator: Coordinator) {
+        if coordinator.isSelecting { coordinator.onSelectionChange?(false) }
+        view.delegate = nil
     }
 
     func sizeThatFits(
         _ proposal: ProposedViewSize, uiView: UITextView, context: Context
     ) -> CGSize? {
         guard let width = proposal.width, width > 0, width.isFinite else { return nil }
-        return uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return context.coordinator.measure(uiView, width: width)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -116,7 +109,110 @@ struct SelectableTextView: UIViewRepresentable {
         UIGestureRecognizerDelegate
     {
         var openURL: OpenURLAction?
-        var highlights: [TextHighlight] = []
+        private var source: String?
+        private var entities: [XUrlEntity]?
+        private var display: DisplayLinks?
+        private var renderedFont: UIFont?
+        private var renderedStyles: [ArticleStyle] = []
+        private var highlights: [TextHighlight] = []
+        private var measurement: (width: CGFloat, size: CGSize)?
+        var onSelectionChange: ((Bool) -> Void)?
+        private(set) var isSelecting = false
+
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            let active = textView.selectedRange.length > 0
+            guard active != isSelecting else { return }
+            isSelecting = active
+            onSelectionChange?(active)
+        }
+
+        func measure(_ view: UITextView, width: CGFloat) -> CGSize {
+            if let measurement, measurement.width == width { return measurement.size }
+            let size = view.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+            measurement = (width, size)
+            return size
+        }
+
+        func render(
+            _ view: UITextView, text: String, entities: [XUrlEntity]?, font: UIFont,
+            styles: [ArticleStyle], highlights: [TextHighlight]
+        ) {
+            // Swift 字符串的规范等价不能保证 UTF-16 位置相同。
+            let contentChanged = source != text || source?.utf16.count != text.utf16.count
+                || self.entities != entities
+            let layoutChanged = contentChanged || renderedFont != font || renderedStyles != styles
+            guard layoutChanged || self.highlights != highlights else { return }
+
+            let selection = view.selectedRange
+            let previous = display
+            if contentChanged {
+                source = text
+                self.entities = entities
+                display = DisplayLinks(text, urlEntities: entities)
+            }
+            guard let display else { return }
+            let storage = view.textStorage
+            storage.beginEditing()
+            if layoutChanged {
+                measurement = nil
+                renderedFont = font
+                renderedStyles = styles
+                let attr = linkifiedNS(display, font: font)
+                applyStyles(styles, to: attr, font: font)
+                storage.setAttributedString(attr)
+            } else {
+                // 高亮只有颜色和下划线。移除上一版后重叠处按新版重画，不重建文字和链接。
+                for mark in self.highlights {
+                    for key in [NSAttributedString.Key.backgroundColor, .underlineStyle, .underlineColor] {
+                        storage.removeAttribute(key, range: mark.range)
+                    }
+                }
+            }
+            self.highlights = highlights.filter { valid($0.range, length: storage.length) }
+            for mark in self.highlights {
+                storage.addAttributes([
+                    .backgroundColor: highlightBackground,
+                    .underlineStyle: NSUnderlineStyle.single.rawValue,
+                    .underlineColor: highlightUnderline,
+                ], range: mark.range)
+            }
+            storage.endEditing()
+            if layoutChanged { view.invalidateIntrinsicContentSize() }
+            if selection.length > 0, valid(selection, length: storage.length),
+               (!contentChanged || previous?.text.utf16.elementsEqual(display.text.utf16) == true),
+               view.selectedRange != selection {
+                view.selectedRange = selection
+            }
+        }
+
+        private func valid(_ range: NSRange, length: Int) -> Bool {
+            range.location >= 0 && range.location < length && range.length > 0
+                && range.length <= length - range.location
+        }
+
+        private func applyStyles(_ styles: [ArticleStyle], to attr: NSMutableAttributedString, font: UIFont) {
+            let size = font.pointSize
+            for style in styles where valid(style.range, length: attr.length) {
+                switch style.kind {
+                case .heading(let level):
+                    let factor: CGFloat = level == 1 ? 1.30 : level == 2 ? 1.24 : 1.10
+                    let heading = UIFont.systemFont(ofSize: (size * factor).rounded(), weight: .semibold)
+                    attr.addAttribute(.font, value: heading, range: style.range)
+                    attr.addAttribute(.accessibilityTextHeadingLevel, value: level, range: style.range)
+                case .code:
+                    let code = UIFont.monospacedSystemFont(ofSize: size * 0.94, weight: .regular)
+                    attr.addAttribute(.font, value: code, range: style.range)
+                case .caption:
+                    attr.addAttribute(.font, value: UIFont.systemFont(ofSize: size * 0.84), range: style.range)
+                    // 仅用字号区分图注，保证深浅模式下的正文对比度。
+                case .paragraph:
+                    let paragraph = NSMutableParagraphStyle()
+                    paragraph.lineSpacing = size * 0.16
+                    attr.addAttribute(.paragraphStyle, value: paragraph, range: style.range)
+                }
+            }
+        }
+
         var onHighlightSelection: ((TextSelectionContext) -> Void)?
         var onAnnotationComment: ((Int) -> Void)?
         var onAnnotationDelete: ((Int) -> Void)?
@@ -218,11 +314,11 @@ struct SelectableTextView: UIViewRepresentable {
             let comment = onAnnotationComment
             let delete = onAnnotationDelete
             return UIMenu(children: [
-                UIAction(title: "评论", image: UIImage(systemName: "text.bubble")) { _ in
+                UIAction(title: "高亮评论", image: UIImage(systemName: "text.bubble")) { _ in
                     comment?(id)
                 },
                 UIAction(
-                    title: "删除", image: UIImage(systemName: "trash"), attributes: .destructive
+                    title: "删除高亮", image: UIImage(systemName: "trash"), attributes: .destructive
                 ) { _ in
                     delete?(id)
                 },

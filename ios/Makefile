@@ -8,7 +8,7 @@ SIM ?= iPhone 17
 XCODEBUILD := xcodebuild -project Condenser.xcodeproj -scheme Condenser \
 	-destination 'generic/platform=iOS Simulator' -derivedDataPath $(DERIVED_DATA)
 
-.PHONY: gen build test run dev device archive clean
+.PHONY: gen build test run dev device archive clean clean-app
 
 # 从 project.yml 重新生成 Condenser.xcodeproj（xcodeproj 不入库）
 gen:
@@ -17,9 +17,10 @@ gen:
 build: gen
 	set -o pipefail && $(XCODEBUILD) -configuration Debug build | xcbeautify
 
-# CondenserKit 纯逻辑单测（宿主 macOS 上跑 swift test）
+# CondenserKit 纯逻辑单测。例：make test FILTER='ReadReporterTests|TimelineSnapshotTests'
+export FILTER
 test:
-	cd CondenserKit && swift test
+	cd CondenserKit && swift test $(if $(strip $(FILTER)),--filter "$$FILTER")
 
 # 启动模拟器（未启动则 boot）→ 安装 → 重启 app（不触发构建）
 run:
@@ -59,6 +60,11 @@ archive: gen
 	set -o pipefail && xcodebuild -exportArchive -archivePath $(ARCHIVE) \
 		-exportOptionsPlist $(EXPORT_OPTIONS) \
 		-exportPath $(DERIVED_DATA)/export -allowProvisioningUpdates | xcbeautify
+
+# 清 App 调用方和产物，保留 Kit、包缓存与生成工程。
+clean-app:
+	rm -rf $(DERIVED_DATA)/Build/Intermediates.noindex/Condenser.build \
+		$(DERIVED_DATA)/Build/Products/*/Condenser.{app,app.dSYM,swiftmodule}
 
 clean:
 	rm -rf $(DERIVED_DATA) CondenserKit/.build Condenser.xcodeproj
