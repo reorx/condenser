@@ -4,6 +4,8 @@ __pycache__/
 *.db
 *.db-journal
 .env
+.env.bak
+.env.bak.*
 tmp/
 node_modules/
 frontend/dist/
