@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it, vi } from 'vitest';
 
 import { initPwaWindow, PHONE_WINDOW_HEIGHT, PHONE_WINDOW_WIDTH, type PwaWindow } from './pwa';

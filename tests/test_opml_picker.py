@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -181,16 +182,25 @@ def test_build_output_is_parseable_by_the_picker_itself():
 # --- the web UI ------------------------------------------------------------
 
 
+@contextmanager
+def _serve(doc, filename):
+    httpd = picker.make_server(doc, filename, host='127.0.0.1', port=0)
+    # shutdown() waits for the next poll, normally half a second per case.
+    thread = threading.Thread(target=httpd.serve_forever, kwargs={'poll_interval': 0.01}, daemon=True)
+    thread.start()
+    try:
+        yield f'http://127.0.0.1:{httpd.server_address[1]}'
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        thread.join(timeout=5)
+        assert not thread.is_alive(), 'OPML server did not stop'
+
+
 @pytest.fixture
 def server():
-    doc = picker.parse_opml(GROUPED)
-    httpd = picker.make_server(doc, 'PocketCasts.opml', host='127.0.0.1', port=0)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    yield f'http://127.0.0.1:{httpd.server_address[1]}'
-    httpd.shutdown()
-    httpd.server_close()
-    thread.join(timeout=5)
+    with _serve(picker.parse_opml(GROUPED), 'PocketCasts.opml') as base:
+        yield base
 
 
 def get(base, path='/'):
@@ -215,22 +225,15 @@ def test_index_lists_every_feed_with_its_group(server):
     assert 'PocketCasts.opml' in body
 
 
-def test_index_escapes_feed_titles(server):
+def test_index_escapes_feed_titles():
     doc = picker.parse_opml(
         '<opml><head/><body><outline text="&lt;script&gt;x&lt;/script&gt;"'
         ' xmlUrl="https://x.example/rss"/></body></opml>'
     )
-    httpd = picker.make_server(doc, 'evil.opml', host='127.0.0.1', port=0)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    try:
-        _, _, body = get(f'http://127.0.0.1:{httpd.server_address[1]}')
+    with _serve(doc, 'evil.opml') as base:
+        _, _, body = get(base)
         assert '<script>x</script>' not in body
         assert '&lt;script&gt;' in body
-    finally:
-        httpd.shutdown()
-        httpd.server_close()
-        thread.join(timeout=5)
 
 
 def test_generate_downloads_an_opml_of_the_checked_feeds(server):

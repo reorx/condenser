@@ -18,7 +18,7 @@ shared verbatim between the main timeline and the Saved view — only the surrou
 differs. ~90% of message-box edits land in `MessageCard.tsx`; you only descend into a
 sub-component when changing media, link previews, the avatar, or text-link rendering.
 
-For the flat purpose-per-component list see `frontend/AGENTS.md`. This doc is the **relationships**.
+See the [component inventory](frontend.md#components) for individual roles. This guide covers relationships.
 
 ## TL;DR — component tree
 
@@ -148,11 +148,11 @@ agent-browser --session cond-preview open http://127.0.0.1:5792/preview.html
 agent-browser --session cond-preview screenshot /abs/path/shot.png --full   # then Read it
 ```
 
-See `frontend/AGENTS.md` → "Component preview / playbook" for the full loop.
+See [Verifying UI changes](../../frontend/AGENTS.md#verifying-ui-changes) for the full loop.
 
 ## Related docs
 
-- `frontend/AGENTS.md` — flat component inventory (one line per component) + the no-inline-in-loops rule.
+- [Frontend rules](../../frontend/AGENTS.md#rules) — inventory maintenance and no inline components in loops.
 - [Timeline 阅读视图重构](../sessions/2026-06-18-timeline-reading-view-redesign.md) — how `PageHeader` /
   `useTimeline` lift / presentational `Timeline` came to be.
 - [前端组件拆分重构](../sessions/2026-06-23-frontend-component-extraction-refactor.md) — when

@@ -33,93 +33,83 @@ struct ReadReporterTests {
         var pending: Bool { fire != nil }
     }
 
-    @Test("debounce 窗口内多次入队合并为一次批量请求（跨源 key 混合）")
+    @Test("跨源入队即乐观已读，重复 key 只发一次，确认后只清待同步")
     func batchesWithinDebounce() async throws {
         let api = StubAPI()
         let clock = Clock()
         let reporter = clock.reporter(api)
-        reporter.enqueue("tg:1:1")
-        reporter.enqueue("tg:1:2")
-        reporter.enqueue("hn:900")
-        #expect(api.markReadCalls.isEmpty, "debounce 未到不发请求")
+        let keys = ["tg:1:1", "tg:1:2", "hn:900"]
+        for key in keys { reporter.enqueue(key) }
+        reporter.enqueue(keys[0])
+        #expect(reporter.readKeys == Set(keys))
+        #expect(reporter.unsyncedKeys == Set(keys))
+        #expect(api.markReadCalls.isEmpty)
+        api.beforeMarkRead = { #expect(reporter.unsyncedKeys == Set(keys)) }
+        defer { api.beforeMarkRead = nil }
         try await clock.advance()
-        #expect(api.markReadCalls.count == 1)
-        let keys = try #require(api.markReadCalls.first)
-        #expect(Set(keys) == ["tg:1:1", "tg:1:2", "hn:900"])
+        #expect(api.markReadCalls.map { $0.sorted() } == [keys.sorted()])
+        #expect(reporter.readKeys == Set(keys))
+        #expect(reporter.unsyncedKeys.isEmpty)
     }
 
-    @Test("入队即乐观置已读；重复入队被忽略")
-    func optimisticAndIdempotent() async throws {
-        let api = StubAPI()
-        let clock = Clock()
-        let reporter = clock.reporter(api)
-        reporter.enqueue("tg:1:1")
-        #expect(reporter.readKeys.contains("tg:1:1"), "入队即本地已读")
-        reporter.enqueue("tg:1:1")
-        try await clock.advance()
-        #expect(api.markReadCalls.count == 1)
-        #expect(api.markReadCalls == [["tg:1:1"]])
-    }
-
-    @Test("失败后队列不丢，恢复后重试补发")
+    @Test("失败保持待同步，等到五倍退避再补发本批，确认后熄灭")
     func retryAfterFailure() async throws {
         let api = StubAPI()
-        api.markReadError = APIError.http(status: 500, detail: nil)
         let clock = Clock()
         let reporter = clock.reporter(api)
-        reporter.enqueue("tg:1:1")
-        try await clock.advance()
-        #expect(api.markReadCalls.isEmpty, "失败不算发送成功")
-
-        api.markReadError = nil
-        try await clock.advance(.seconds(10))
-        #expect(api.markReadCalls.count == 1, "重试补发")
-        #expect(api.markReadCalls == [["tg:1:1"]])
-    }
-
-    @Test("待同步集合：入队即进，服务器确认后才出")
-    func unsyncedUntilConfirmed() async throws {
-        let api = StubAPI()
-        let clock = Clock()
-        let reporter = clock.reporter(api)
-        reporter.enqueue("tg:1:1")
-        #expect(reporter.unsyncedKeys.contains("tg:1:1"), "还没发出去，绿点亮着")
-        try await clock.advance()
-        #expect(api.markReadCalls.count == 1)
-        #expect(reporter.unsyncedKeys.isEmpty, "服务器确认后熄灭")
-    }
-
-    @Test("同步失败保持待同步，重试成功后才消失")
-    func unsyncedSurvivesFailure() async throws {
-        let api = StubAPI()
-        api.markReadError = APIError.http(status: 500, detail: nil)
-        let clock = Clock()
-        let reporter = clock.reporter(api)
-        reporter.enqueue("tg:1:1")
-        try await clock.advance()
-        #expect(reporter.unsyncedKeys.contains("tg:1:1"), "失败不熄灭")
-
-        api.markReadError = nil
-        try await clock.advance(.seconds(10))
-        #expect(api.markReadCalls.count == 1)
-        #expect(reporter.unsyncedKeys.isEmpty, "退避重试成功后熄灭")
-    }
-
-    @Test("发送期间新入队的条目不被本批的成功误清")
-    func laterEnqueueSurvivesBatchSuccess() async throws {
-        let api = StubAPI()
-        let clock = Clock()
-        let reporter = clock.reporter(api)
-        reporter.enqueue("tg:1:1")
-        api.beforeMarkRead = { [weak reporter] in
-            reporter?.enqueue("tg:1:2")
+        var attempts = 0
+        api.beforeMarkRead = {
+            attempts += 1
+            #expect(reporter.unsyncedKeys == ["tg:1:1"])
         }
+        defer { api.beforeMarkRead = nil }
+        reporter.enqueue("tg:1:1")
+        api.markReadError = APIError.http(status: 500, detail: nil)
         try await clock.advance()
-        api.beforeMarkRead = nil
-        #expect(!reporter.unsyncedKeys.contains("tg:1:1"), "本批已确认")
-        #expect(reporter.unsyncedKeys.contains("tg:1:2"), "在途期间新入队的还没发出去")
+        #expect(attempts == 1)
+        #expect(api.markReadCalls.isEmpty)
+        #expect(reporter.unsyncedKeys == ["tg:1:1"])
+        api.markReadError = nil
+        try await clock.advance(.seconds(10))
+        #expect(attempts == 2)
+        #expect(api.markReadCalls == [["tg:1:1"]])
+        #expect(reporter.unsyncedKeys.isEmpty)
+        #expect(!clock.pending)
+    }
+
+    @Test("首批确认慢，第二批定时到期后仍会补发，首批成功只清本批", arguments: [true, false])
+    func laterEnqueueSurvivesBatchSuccess(manual: Bool) async throws {
+        let api = StubAPI()
+        let clock = Clock()
+        let reporter = clock.reporter(api)
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let (blocked, release) = AsyncStream<Void>.makeStream()
+        api.beforeReadResponse = {
+            signal.yield()
+            signal.finish()
+            for await _ in blocked { break }
+        }
+        reporter.enqueue("tg:1:1")
+        let first = Task {
+            if manual { await reporter.flushNow() }
+            else { try await clock.advance() }
+        }
+        let timeout = DispatchWorkItem { signal.finish() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: timeout)
+        defer { timeout.cancel() }
+        let received: Void? = await started.first { _ in true }
+        try #require(received != nil, "首批请求未发出")
+        api.beforeReadResponse = nil
+        reporter.enqueue("tg:1:2")
+        #expect(reporter.unsyncedKeys == ["tg:1:1", "tg:1:2"])
+        api.beforeMarkRead = { #expect(reporter.unsyncedKeys == ["tg:1:2"]) }
+        defer { api.beforeMarkRead = nil }
+        // 同一 MainActor 上，先让第二个定时器触发并挂起，再放行首批回复。
+        Task { release.finish() }
         try await clock.advance()
-        #expect(reporter.unsyncedKeys.isEmpty, "下一批也确认后全部熄灭")
+        try await first.value
+        #expect(api.markReadCalls == [["tg:1:1"], ["tg:1:2"]])
+        #expect(reporter.unsyncedKeys.isEmpty)
     }
 
     @Test("flushNow 立即发送，不等 debounce")
@@ -145,5 +135,6 @@ struct ReadReporterTests {
         await reporter.flushNow()
         #expect(!clock.pending)
         #expect(fired)
+        #expect(reporter.unsyncedKeys.isEmpty)
     }
 }

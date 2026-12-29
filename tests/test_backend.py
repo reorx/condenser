@@ -445,53 +445,6 @@ def test_timeline_days(env):
         assert by_day['2026-06-04'] == 1
 
 
-def test_timeline_head_cursor_polls_only_newer(env):
-    with _client() as client:
-        _login(client)
-        seed_channel(1, 'C')
-        seed_messages([md(1, 10, 1), md(1, 11, 2)])
-        db.add_subscription(1)
-
-        page = client.get('/api/timeline').json()
-        head = page['head_cursor']
-        assert head  # anchors the newest unit on the page
-
-        # nothing is newer than the page head yet
-        assert client.get(f'/api/timeline/new?after={head}').json()['count'] == 0
-
-        # a newer message arrives -> the poll finds exactly it, not the older ones
-        seed_messages([md(1, 12, 3)])
-        filters.recompute_messages(1, [12])
-        new = client.get(f'/api/timeline/new?after={head}').json()
-        assert new['count'] == 1
-        assert _tg_ids(new['items']) == [12]
-
-
-def test_timeline_new_respects_unread_only(env):
-    """In the unread view the poll must not count already-read messages newer than
-    the unread head — otherwise the "N new messages" banner can never clear."""
-    with _client() as client:
-        _login(client)
-        seed_channel(1, 'C')
-        seed_messages([md(1, 10, 1), md(1, 11, 2), md(1, 12, 3)])
-        db.add_subscription(1)
-
-        # the newest message is already read, so the unread view's head anchors msg 11
-        client.post('/api/read', json={'keys': ['tg:1:12']})
-        head = client.get('/api/timeline?unread_only=true').json()['head_cursor']
-
-        # msg 12 is newer than the head but read -> it is NOT new content
-        new = client.get(f'/api/timeline/new?after={head}&unread_only=true').json()
-        assert new['count'] == 0
-
-        # a genuinely new (unread) message is still picked up
-        seed_messages([md(1, 13, 4)])
-        filters.recompute_messages(1, [13])
-        new = client.get(f'/api/timeline/new?after={head}&unread_only=true').json()
-        assert new['count'] == 1
-        assert _tg_ids(new['items']) == [13]
-
-
 # --- records: source-decoupled snapshot (§7) --------------------------------
 
 

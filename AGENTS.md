@@ -1,251 +1,194 @@
-# Condenser — Agent Overview
+# Condenser
 
-Self-hosted, single-user **timeline reader** in the Google Reader mold. It federates
-**four sources** — Telegram channels, Hacker News, X (through a local probe) and RSS —
-into one timeline, read from a web frontend and a native iOS / Mac Catalyst app.
-`spec.md`, `draft.md` and `M2.md` date from the Telegram-only era; treat them as history.
+Self-hosted single-user timeline reader (Google Reader style) for Telegram channels, Hacker News,
+X and RSS. Web + native iOS / Mac Catalyst. `spec.md`, `draft.md`, `M2.md` are Telegram-only history.
 
-**A push to master is a production deploy** when it touches what the image consumes:
-`condenser/`, `frontend/` (minus tests, preview and docs), `pyproject.toml`, `uv.lock`,
-`Dockerfile`. GitHub Actions builds the image and a webhook deploys it to
-<https://condenser.reorx.com>. Pushes that only touch `kb/`, `ios/`, `probe/`, `tests/`,
-`scripts/` or docs skip the build; `workflow_dispatch` is the manual rebuild. The exact
-list is `paths` in `.github/workflows/deploy.yml`. Host-side details live in the deploy
-workspace (Ansible role `condenser`).
+**Pushing to master deploys to <https://condenser.reorx.com>** via GitHub Actions image build +
+webhook for `condenser/`, `frontend/` (excluding listed tests, preview and agent docs),
+`pyproject.toml`, `uv.lock`, `Dockerfile`, `.dockerignore` and the workflow itself. Check
+[deploy paths](.github/workflows/deploy.yml) for exact exclusions. Changes confined to `kb/`,
+`ios/`, `probe/`, `tests/`, `scripts/` or root docs skip the build. Manual rebuild via
+`workflow_dispatch`. Host config lives in the deploy workspace (Ansible role `condenser`).
 
-## Architecture
+## Before editing
 
-One Python process: FastAPI plus a Telethon MTProto **user-account** client (a ToS gray
-area) on one asyncio loop, with the managers on `app.state` (`tg` / `hn` / `rss` /
-`verdict` / `cleanup`). It shares **one SQLite file** with telememo, a PyPI dependency.
-condenser's peewee models bind to telememo's `db`, so everything is one connection.
+Read module docstrings and inline comments. Check [known issues and unverified features](kb/known-issues.md)
+for your area and [due checks](kb/next-up.md). Deferred ideas live in [todo](kb/todo.md).
+Use `kb/docs/` for current behavior, dated `kb/plans/` for feature designs, `kb/reviews/` for reviews
+and `kb/sessions/` for historical records. [Status and gaps](kb/docs/status-and-gaps.md) covers
+measurements, deploy incidents and rejected designs through 2026-09-19. Its open items are historical.
 
-- **telememo** owns `channels` / `messages` / `comments`. condenser adds one overlay
-  column, `messages.is_filtered`, a rebuildable keyword-filter cache.
-- **condenser** owns the rest (`SCHEMA_VERSION` 21). Reader state is keyed by the
-  `(source, ref1, ref2)` triple: `read_items`, `saved_items`, `hidden_items`,
-  `item_feedback`, and `forward_records` (a log, one row per publish). Beside it sit
-  `subscriptions`, `keyword_filters`, the source archives (`hn_stories`, `x_*`, `rss_*`),
-  the verdict layer (`x_embeddings`, `x_attributes`, sqlite-vec `x_vec_labeled`), the
-  FTS5 `search_index`, and app state (`tg_session`, `devices`, `app_meta`,
-  `link_previews`).
-- A `saved_items` row exists ⟺ saved ∨ note ∨ annotations, so unsaving keeps an annotated
-  row.
+- Web (React 19, Vite, TS, Tailwind v4, shadcn/ui, TanStack Query, pnpm) →
+  [frontend rules and UI checks](frontend/AGENTS.md), [module inventory](kb/docs/frontend.md#module-inventory).
+  Read [frontend behavior](kb/docs/frontend.md) before cross-component changes (auth, scroll-to-read,
+  detail pane, caches). Before restructuring Telegram's `MessageCard`, read its
+  [component tree](kb/docs/timeline-message-box-components.md) (June 2026, predates other cards and detail pane).
+- SwiftUI → [iOS commands and rules](ios/AGENTS.md) (XcodeGen + Makefile, `Condenser/` app,
+  `CondenserKit/` pure logic and tests). Read [feature decisions](kb/docs/ios.md) before feature work.
+- **API changes** must update [Web types](frontend/src/lib/types.ts) together and check Kit models.
+  Shipped builds decode the old shape. Add optional siblings (`feedback_reason` beside `feedback`).
+  Unknown sources render blank rows on older builds, hence `CONDENSER_RSS_ENABLED=false` by default.
+- **Private KB only** for app review, release, deployment and operations documents, including Apple IDs,
+  hosts, ports and review forms. Keep only pointers here. See `~/Code/kb.private/README.md` and use
+  `~/Code/kb.private/condenser/kb/{docs,plans,sessions}/` (sibling of the main checkout).
+  Builds go via TestFlight pending store release. Before any release read private
+  `docs/ios-app-store-release.md` (builds and review status), before submission also `docs/demo-server.md`.
+  The review instance `condenser-demo.reorx.com` uses HN, RSS and Telegram snapshots without a Telegram session.
 
-⚠️ `db.init_db()` has two load-bearing ordering constraints: `vectors.load()` before the
-migrations, and shape-based `ADD COLUMN`s before `create_tables`. Get either wrong and
-SQLite reports `database disk image is malformed`. Read `kb/docs/database.md` before
-adding tables or columns, writing a migration, or touching `init_db`.
+## Development and tests
 
-## Key modules (`condenser/`)
+Root and `probe/` have **independent uv environments**. In each, `uv sync --extra dev` then
+`uv run pytest <path-or-nodeid>` for affected tests. Root pytest collects only `tests/`.
+For a fresh root setup use `envops copy .env.example .env --full` only if missing, then set
+`TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `CONDENSER_APP_PASSWORD`, `CONDENSER_SECRET_KEY` via envops.
 
-Each row gives the role and what must not break. The full story of a module is its
-docstring and inline comments; read them before editing. A feature's design record is a
-dated file in `kb/plans/`, named after the feature.
+```bash
+uv run uvicorn condenser.app:create_app --factory --reload --reload-dir condenser --port 8792
+uv run python -m condenser                 # alternative production-style bind on 0.0.0.0
+cd frontend && pnpm install && pnpm dev    # portless condenser.localhost (:5792), /api → :8792
+# From frontend/ use CONDENSER_BACKEND to override, pnpm exec vite --port N for a second
+# instance without claiming the name, pnpm test <file> for Vitest, pnpm build for dist.
+```
 
-### Core and API
+From root, `tmuxp load .tmuxp.yaml` starts both panes. Before a UI walkthrough confirm
+`--reload` via `ps -o command -p $(lsof -ti :8792 -sTCP:LISTEN)` to avoid stale code.
+`scripts/dev-browser-login.sh [session] [--backend URL] [--frontend URL] [--env FILE]` injects
+an agent-browser cookie without exposing the password in commands or transcripts.
+PostToolUse formats to single quotes on save.
 
-| File | Role |
-|---|---|
-| `config.py` / `crypto.py` | env settings (`CONDENSER_*`) / Fernet session encryption and signed cookies from `CONDENSER_SECRET_KEY` |
-| `app.py` | FastAPI factory + lifespan. `SPAStaticFiles` serves `frontend/dist` with an index.html fallback for client routes (unknown `/api/*` still 404). `SelectiveGZipMiddleware` leaves image / video / audio / font responses uncompressed |
-| `auth.py` + `routers/` | every endpoint sits behind `require_auth`: app-password cookie **or** device Bearer token (stored as sha256, issued on the web `/authorize` page). Device management is cookie-only. Key-driven endpoints parse through `routers/common.py:parse_key_or_422` |
-| `db.py` | condenser's tables, CRUD and `init_db`. **All SQL lives here**, retention sweeps included. A destructive function's docstring names what it *intentionally preserves* |
+- Tests stay offline. Use real temporary SQLite and in-process TestClient. Mock Telegram and
+  external services (including xbird), inject HN/RSS/summary calls (`fetch_json`, `fetch_feed`, `summarize`).
+  Keep real RSS parsing non-injectable. [Fixtures](tests/conftest.py) blank paid keys and close
+  the main-thread peewee connection before and after each case. Lifespan uses a separate portal
+  thread, so a stale main connection can silently reuse the previous DB.
+- Fixed old timestamps require disabling the corresponding startup sweep in that module, e.g.
+  `CONDENSER_CLEANUP_RSS_ENABLED=false` in [RSS](tests/test_rss_timeline.py) or
+  `CONDENSER_CLEANUP_X_ENABLED=false` in [X](tests/test_x_following.py).
 
-### Items, timeline, reader state
+## Storage
 
-| File | Role |
-|---|---|
-| `items.py` | item keys (`tg:{cid}:{mid}` / `hn:{sid}` / `x:{tweet_id}` / `rss:{entry_id}` ↔ the stored triple) and the **envelope** `{source, key, datetime, is_read, is_saved, <source payload>}` every list surface shares. X ids cross the API as **strings**. RSS entries and X articles come in two sizes: lists carry `content_excerpt` / `article.has_content`, the body comes only with `with_content=True` (detail endpoints, snapshots) |
-| `timeline.py` + `sources/` | federated merge: each provider returns `SourceUnit` pages, k-way merged by timestamp under a composite cursor `base64(json {source: pos})`. A source absent from the cursor restarts from its top; an invalid cursor is a 422. `query_new` / `query_new_count` back the new-content poll and the iOS pill |
-| `filters.py` | materializes keyword filters into `messages.is_filtered` on ingest and on rule change; the timeline query only reads the column. Latin keywords match whole words through a custom edge (CJK counts as a boundary, so `\b` is wrong here), CJK matches anywhere, `*` opens an end. Bump `MATCHER_VERSION` when the semantics change, and `init_db` rematerializes every archived channel. Plan: `kb/plans/2026-10-25-keyword-filter-word-boundary.md` |
-| `records.py` | saved records: snapshots in `saved_items.raw_data`, plus item notes and annotations. A snapshot must render **without its source tables**, since retention deletes them, so it carries the article body and computed fields such as RSS `sort_at`. `build_item_snapshot` is shared with forwards |
-| `forwards.py` / `forward.py` | the forward log's read side (`/forwards`, the `forwarded_by_me` stamp) / rendering a non-Telegram item into a Telegram message. ⚠️ `forwarded_by_me` is not `is_forwarded`, Telegram's flag for the opposite direction. The write, `tg.forward_item`, **deliberately swallows** a failed record write and answers `recorded: false`: the message is already sent, and a 500 would make the client retry and post it twice |
-| `search.py` | the only module that knows FTS5. CJK runs are bigram-tokenized in Python and phrase-queried. The index is a rebuildable cache: bump `TOKENIZER_VERSION` when the tokenizer or any source's indexed document changes |
-| `preview.py` | link previews for any source: fetch + metadata extraction, the `link_previews` cache, image fetch for the proxy |
+FastAPI and Telethon MTProto (user account, ToS gray area) share one Python process and asyncio loop.
+Peewee binds to PyPI telememo's `db` (one SQLite file, one connection per thread).
+Read [database](kb/docs/database.md) **before any schema work or touching init_db** (ownership,
+migrations, v3–21). Keep all SQL in `db.py`, including retention. Each destructive function’s
+docstring names what it intentionally preserves.
+
+- `db.init_db()` must run `vectors.load()` before migrations and shape-based `ADD COLUMN` before
+  `create_tables`. Violating either can cause `database disk image is malformed`. Rebuild caches
+  (`is_filtered`, `search_index`, `x_embeddings`, `x_vec_labeled`) instead of migrating them.
+- **Read before write requires outermost `atomic(lock_type='IMMEDIATE')`.** Nesting makes a
+  savepoint and loses the lock type. Deferred upgrades fail immediately with `database is locked`
+  regardless of retry or timeout. Write-first `atomic()` and bare `get_or_create` are fine.
+  See [locking tests](tests/test_db_locking.py).
+- Separate repo `../telememo` (relative to main checkout) has its own AGENTS.md. For local edits use
+  the [README](README.md) “Co-developing telememo locally” overlay. Telegram fetch/storage lives in
+  `service.py` (`TelegramService`), `db.py`, `telegram.py` converters and `entity_cache.py`.
+  `save_message_smart` updates in place. Write native columns only, never full-row
+  `INSERT OR REPLACE`, to preserve condenser's `messages.is_filtered` overlay.
+
+## Backend modules
+
+Python modules live in `condenser/` unless otherwise specified.
+
+- `app.py` factory/lifespan owns `app.state` managers (tg, hn, rss, verdict, cleanup).
+  `SPAStaticFiles` serves `frontend/dist` with index.html fallback except unknown `/api/*` (404).
+  `SelectiveGZipMiddleware` skips images, video, audio and fonts.
+- `config.py` loads `CONDENSER_*`. `crypto.py` uses `CONDENSER_SECRET_KEY` for Fernet sessions and
+  signed cookies. Protected API routes use `auth.py:require_auth` (app-password cookie or device
+  Bearer from `/authorize`, stored as sha256). Invalid Bearer never falls back. Device management
+  requires the session cookie. See Purifier exceptions below.
+- `items.py` maps `tg:{cid}:{mid}`, `hn:{sid}`, `x:{tweet_id}`, `rss:{entry_id}` to reader-state
+  triples `(source, ref1, ref2)`. Use `routers/common.py:parse_key_or_422`. All lists share
+  `{source, key, datetime, is_read, is_saved, <source payload>}`. X IDs are **strings**.
+  RSS/X lists carry `content_excerpt` / `article.has_content`, bodies require `with_content=True`
+  (details and snapshots).
+- `timeline.py` performs a k-way merge of `sources/` providers' `SourceUnit` pages by time with
+  `base64(json {source: pos})` cursors (missing source restarts at top, invalid cursor → 422).
+  `query_new` / `query_new_count` serve the Web poll / iOS pill. Albums share a date and adjacent
+  IDs. Fetch `limit + buffer`, merge by `grouped_id`, anchor on minimum ID, keep `has_more` conservative.
+- `records.py` keeps a `saved_items` row exactly while saved, annotated or carrying a note.
+  `build_item_snapshot` (also for forwards) must render after source retention. Include article
+  body and computed fields like RSS `sort_at` in `saved_items.raw_data`.
+- `forward.py` renders non-Telegram items for Telegram. `forwards.py` reads `forward_records`
+  (one per publish) for `/forwards` and outbound `forwarded_by_me` (Telegram `is_forwarded` is inbound).
+  After a send, `tg.forward_item` swallows log failure and returns `recorded: false`.
+  A 500 invites a duplicate post.
+- `search.py` owns FTS5 (Python CJK bigrams, phrase queries). Bump `TOKENIZER_VERSION` for tokenizer
+  **or indexed document** changes. `preview.py` fetches metadata for all sources, caches in
+  `link_previews` and fetches proxy images.
+- `cleanup.py` checks `app_meta` hourly so restarts cannot reset the daily X/RSS sweep and
+  VACUUM decision on a worker thread. Last round at `GET /api/cleanup/status`.
 
 ### Sources
 
-| File | Role |
-|---|---|
-| `tg.py` | `TgManager`: lifecycle, step login with encrypted session storage, realtime ingest, backfill, subscriptions, forwarding. Read `kb/docs/content-update-mechanism.md` before touching ingest or sync |
-| `hn.py` + `sources/hn.py` + `routers/hn.py` | `HNManager` samples the front page into `hn_stories` once an HN subscription exists. Admission is **one-way** and stored (`qualified_at`); the read path never re-ranks. The config PATCH **merges** into `sub_config`, because three admission knobs share the column |
-| `x.py` + `sources/x.py` + `routers/x.py` | **push model**: the server never talks to X, the local probe pushes JSON. Parsing is tolerant and raw JSON is archived for re-parsing. The ad, age and language filters fail open. Dedup priority is account > Following > For You. For You sorts by `first_seen_at` and joins the aggregate only per its `aggregate` config (`none` \| `positive` \| `all`), which `bulk_read_scope` shares. A bodiless re-push must not wipe a stored article body (`article_detail`). 503 when `CONDENSER_X_ENABLED=false` |
-| `rss.py` + `sources/rss.py` + `routers/rss.py` | `RssManager` polls with conditional requests. Lists ship a 500-char `content_excerpt` and the body comes from `GET /api/rss/entries/{id}`, so keep the list select's explicit column list. `sort_at` is computed in SQL and never stored. Failing feeds back off exponentially up to a week and get marked `abnormal`, never auto-paused. An all-301/308 redirect migrates the feed's URL key. PATCH / DELETE key a feed by `?url=` |
-| `summary.py` / `hn_summary.py` | billed LLM summaries for RSS entries / HN stories, run at the tail of each polling round: one request per item under a per-round cap. `CONDENSER_SUMMARY_API_KEY` is the on switch for both, with no fallback key; HN adds `CONDENSER_HN_SUMMARY_ENABLED`. `summary_model` is provenance and also carries the `skip:short` / `skip:empty` sentinels |
-| `xarticle.py` / `text.py` | X Article Markdown → HTML (raw HTML escaped) / feed HTML → plain text and excerpt. Both have **no package imports**, because `items.py` depends on them. ⚠️ `text._drop_noise` is a hand-written scan: the obvious regex is quadratic on unclosed tags |
-| `cleanup.py` | daily retention sweep (X and RSS rules) and the VACUUM decision, on a worker thread. It wakes hourly against a timestamp in `app_meta`, since deploys restart the process too often for a timer. `GET /api/cleanup/status` reports the last round |
+For HN, X and RSS follow the same basename in the package root, `sources/` and `routers/`.
 
-### X For You verdict
+- `tg.py` (`TgManager`) handles lifecycle, encrypted step login, ingest, backfill, subscriptions
+  and forwarding. Before ingest or sync read [content updates](kb/docs/content-update-mechanism.md)
+  (push, backfill, refresh, fetch-older, reset). Use `tg._channel_handle` preferring @username.
+  StringSession loses entity cache on restart so `get_entity(int)` fails for unseen peers.
+  Resolve realtime forward names with `allow_network=False`. Only backfill may call `get_entity` here.
+- `filters.py` materializes `messages.is_filtered` on ingest/rule change. Timeline only reads it.
+  [Latin whole words](kb/plans/2026-10-25-keyword-filter-word-boundary.md) use custom edges
+  (CJK counts as boundary, avoid `\b`), CJK matches substrings, `*` opens an end.
+  Bump `MATCHER_VERSION` on semantic changes so init_db reprocesses every archived channel.
+- `hn.py` (`HNManager`) samples the front page into `hn_stories` once subscribed.
+  Admission (`qualified_at`) is permanent, never re-rank on read. Merge PATCH into `sub_config`
+  to preserve the other two admission settings.
+- `x.py` receives pushed JSON only (503 if `CONDENSER_X_ENABLED=false`). Parse tolerantly,
+  archive raw for reprocessing, fail open on ad/age/language filters. Dedup account > Following >
+  For You. For You orders by `first_seen_at`. Share `aggregate` (none/positive/all) with
+  `bulk_read_scope`. A bodiless re-push must preserve `article_detail`.
+- Before touching `probe/` or debugging silent feeds read [probe](kb/docs/probe.md) for credentials,
+  xbird and scheduling. Local `condenser-probe` reads `probe-config`, uses xbird with the logged-in
+  browser session and POSTs to ingest. Server never fetches X. Restart launchd's `watch` with
+  **`launchctl kickstart`** to deploy probe changes. A push alone leaves old code running.
+- `rss.py` (`RssManager`) uses conditional requests. All-301/308 chains migrate the URL key
+  (PATCH/DELETE via `?url=`). Failures back off exponentially up to a week and mark `abnormal`,
+  never auto-pause. Keep list SELECT columns explicit (500-char excerpt, SQL-only `sort_at`).
+  Full body at `GET /api/rss/entries/{id}`.
+- `xarticle.py` escapes raw HTML in X Markdown → HTML. `text.py` converts feed HTML to plain text
+  and excerpts. Neither imports package modules (`items.py` depends on both). Keep `text._drop_noise`
+  a manual scan to avoid quadratic regexes on unclosed tags.
 
-`verdict.py` is the pipeline on `app.state.verdict`, kicked by ingest: an ensemble of
-enabled and shadow channels (`CONDENSER_VERDICT_CHANNELS`, default `b`) behind cold-start
-and OOD gates. Channel A is `authors.py` (author prior), B the kNN inside `verdict.py`,
-C `attributes.py` (LLM attributes, billed), D `ngram.py` (**not wired** into the running
-verdict). `channels.py` holds the shared vocabulary and the combiners: abstain is `None`,
-never 0.0. `vectors.py` is the only module that knows sqlite-vec, `embedding.py` the
-embeddings client; without an embedding key the whole pipeline stays inert.
-`prospective.py` measures precision online. Read `kb/docs/x-verdict.md` before touching
-any of these or the verdict scripts.
+### X verdict and billing
+
+- **No fallback keys.** Cap each billed channel per round. Channel C requires `CONDENSER_ATTR_API_KEY`.
+  RSS `summary.py` and `hn_summary.py` require `CONDENSER_SUMMARY_API_KEY`.
+  HN also requires `CONDENSER_HN_SUMMARY_ENABLED`.
+  Summarize once per item at poll end. `summary_model` records provenance
+  or `skip:short` / `skip:empty`.
+- Read [X feedback](kb/docs/x-feedback.md) before changing endpoints or down reasons. Tests pin
+  `FEEDBACK_REASONS` across db.py, Web lib/sources.ts and Kit. For `engagement_farming` see
+  `attributes.py:REASON_FLAGS` and the July credit decisions in status-and-gaps.
+- Before editing verdict modules or their scripts read [X verdict](kb/docs/x-verdict.md).
+  Ingest triggers `app.state.verdict` in `verdict.py`
+  (cold-start/OOD gates, active + shadow channels, `CONDENSER_VERDICT_CHANNELS` defaults to b).
+  No embedding key means no pipeline. Channels A (author prior, `authors.py`), B (kNN),
+  C (LLM attributes, `attributes.py`) feed the pipeline. D (`ngram.py`) runs offline only.
+  `channels.py` defines shared terms and combines votes (`None` abstains, 0.0 votes).
+  `vectors.py` alone handles sqlite-vec, `embedding.py` the client, `prospective.py` online precision.
+- `scripts/x_verdict_backtest.py` runs leave-one-out on real labels against a DB copy. It rewrites
+  and restores the KNN index. Only `--embed-missing` calls the API and stores missing embeddings.
+  `scripts/x_verdict_prospective.py` is read-only on a live copy.
 
 ### Purifier (iOS reading proxy)
 
-| File | Role |
-|---|---|
-| `purifier.py` + `purifier_html.py` + `routers/purifier.py` | `GET /p/<host>/<path>` returns a page that depends on nothing but condenser: scripts dropped, assets rewritten to `/pa/…`, links to `/p/…`. Modes: `proxy`, `readable` (default), and `puremd` as fallback only. HTML is walked with lxml, never regexed. `/p` and `/pa` accept only the reader cookie (minted from a 5-minute ticket, bound to a device that must still exist) or the session cookie, never Bearer. Every security fix is pinned by a test; read `kb/reviews/2026-09-07-purifier-code-review.md` and `kb/plans/2026-09-07-purifier.md` before editing the sanitizer, URL parsing or the host guard |
-| `purifier_x.py` | X status links are **built** from FxEmbed's anonymous JSON API rather than fetched; the only module that knows FxEmbed. `CONDENSER_PURIFIER_X_API_BASE` empty turns it off, and `/p` then 302s to the original. iOS `isPurifierExcluded(host:path:)` mirrors the URL rule |
+Before sanitizer, URL or host-guard edits read the [review](kb/reviews/2026-09-07-purifier-code-review.md)
+and [plan](kb/plans/2026-09-07-purifier.md). Pin every security fix with a test.
 
-## Conventions & gotchas
+- `purifier.py`, `purifier_html.py`, `routers/purifier.py` serve self-contained `GET /p/<host>/<path>`
+  via `readable` (default), `proxy` or fallback-only `puremd`. Walk HTML with lxml, never regex.
+  Drop scripts, rewrite assets to `/pa/…` and links to `/p/…`.
+- `/p` and `/pa` accept only session or reader cookies, never Bearer. A device Bearer obtains a
+  5-minute ticket for the reader cookie, which requires the device to still exist.
+- Only `purifier_x.py` knows FxEmbed. Build X status pages from anonymous JSON. Empty
+  `CONDENSER_PURIFIER_X_API_BASE` disables this and redirects (302) to the original.
+  Keep URL rules aligned with iOS `isPurifierExcluded(host:path:)`.
 
-- **Extension-column contract**: telememo's write paths touch only native columns, so
-  `is_filtered` survives edits. Never use a full-row `INSERT OR REPLACE` in telememo.
-- **Rebuildable caches are rebuilt, never migrated**: `is_filtered`, `search_index`,
-  `x_embeddings` / `x_vec_labeled`.
-- **Billed components are fenced**: channel C runs only with `CONDENSER_ATTR_API_KEY`
-  set, the two summary pipelines only with `CONDENSER_SUMMARY_API_KEY`, each under a
-  per-round cap. Never add a fallback to another key, or deploying code starts spending.
-- **Tests never touch the network**: Telegram is mocked, and HN / RSS / summary HTTP goes
-  through injectable functions (`fetch_json`, `fetch_feed`). RSS parsing is deliberately
-  not injectable.
-- **peewee connections are thread-local**: tests close the main-thread connection between
-  cases (`tests/conftest.py`), because TestClient runs the lifespan in a portal thread.
-- **A transaction that reads before it writes must be `atomic(lock_type='IMMEDIATE')`**
-  and must not be nested, since nesting turns it into a savepoint and drops the lock
-  type. A deferred one dies with an immediate `database is locked` that no timeout or
-  retry saves. Pinned by `tests/test_db_locking.py`. Write-first `atomic()` blocks and
-  bare `get_or_create` are fine.
-- **Fixed-clock tests vs the cleanup sweep**: a test module seeding old timestamps must
-  disable the retention rules (e.g. `CONDENSER_CLEANUP_RSS_ENABLED=false`), or the
-  startup round deletes its fixtures. `tests/test_rss_timeline.py` shows the pattern.
-- **Cursor + albums**: album rows share a date and adjacent ids. Fetch `limit + buffer`,
-  merge by `grouped_id`, anchor the cursor on the unit's min id, and keep `has_more`
-  conservative.
-- A **PostToolUse formatter hook** rewrites files to single-quote style on save.
-- **Resolve Telegram peers through `tg._channel_handle`**, which prefers `@username`: a
-  StringSession does not persist the entity cache, so `get_entity(int)` fails after a
-  restart for peers not met in this process.
-- **Realtime ingest never waits on Telegram**: forward source names resolve there with
-  `allow_network=False`, and only backfill may fall through to `get_entity`. Both
-  Telegram rules are spelled out in `kb/docs/content-update-mechanism.md`, "Invariants &
-  gotchas".
+## Other scripts
 
-## telememo (`../telememo`, separate git repo)
-
-Owns the Telegram fetch and storage layer: `TelegramService` (`service.py`), `db.py`,
-`telegram.py` converters, `entity_cache.py`. An edited message updates its row in place
-(`save_message_smart`). It has its own `AGENTS.md`. To co-develop against a local
-checkout, use the editable overlay in the README section "Co-developing telememo
-locally".
-
-## Frontend (`frontend/`)
-
-React 19 + Vite + TypeScript + Tailwind v4 + shadcn/ui + TanStack Query, pnpm.
-`frontend/AGENTS.md` is the one-line-per-module inventory and the UI verification loop.
-`kb/docs/frontend.md` is the behavior that spans components (auth gate, scroll-to-read,
-detail pane, cache mutation rules, …); read it before changing one.
-
-`lib/types.ts` mirrors the backend JSON. Change both sides together, and check the iOS
-Kit models, since shipped builds decode the same payloads.
-
-## Local probe (`probe/`)
-
-An independent uv package (`condenser-probe`) that runs on the user's own machine: the X
-source's fetch half, since X data exists only inside a logged-in browser session. Each
-round reads the feeds the server's `probe-config` asks for through `xbird` and POSTs
-them to ingest. `watch` is the long-running mode a launchd agent keeps alive, so
-**deploying the probe is `launchctl kickstart`, not `git push`**. A probe left running on
-old code is the usual cause of a silent feature.
-
-Read `kb/docs/probe.md` before touching `probe/` or debugging a silent X feed.
-
-## iOS app (`ios/`)
-
-Native SwiftUI client built from the CLI (xcodegen + Makefile): `CondenserKit/` is a local
-SPM package of pure logic with tests, `Condenser/` the app target, which also builds as a
-**Mac Catalyst** app. `ios/AGENTS.md` has the commands and conventions; `kb/docs/ios.md`
-has the feature history and design decisions, read it before iOS feature work.
-
-What backend work must know:
-
-- **Shipped builds decode the API as it was when they were built.** Add fields beside
-  existing ones rather than changing their shape (`feedback_reason` sits next to
-  `feedback` for this reason). A client that meets an unknown source draws blank rows,
-  which is why `CONDENSER_RSS_ENABLED` defaults to false.
-- The app is not on the App Store yet; builds go out through TestFlight. Before any
-  release operation, read `ios-app-store-release.md` in the private KB.
-
-## Dev
-
-```bash
-uv sync --extra dev    # telememo comes from PyPI; no ../telememo checkout needed
-cp .env.example .env   # fill TELEGRAM_API_ID/HASH, CONDENSER_APP_PASSWORD, CONDENSER_SECRET_KEY
-uv run pytest          # backend tests
-
-# Dev backend (auto-reload, watcher scoped to the Python sources):
-uv run uvicorn condenser.app:create_app --factory --reload --reload-dir condenser --port 8792
-# Prod-style run (binds 0.0.0.0): uv run python -m condenser
-
-cd frontend && pnpm install && pnpm dev   # proxies /api -> :8792 (CONDENSER_BACKEND overrides)
-# pnpm dev is portless: it claims condenser.localhost (app port 5792). A second instance
-# for a parallel walkthrough runs `pnpm exec vite --port N` so it can't take that name.
-pnpm test                                 # vitest
-pnpm build                                # -> frontend/dist, served by the backend
-
-# Both panes at once: tmuxp load .tmuxp.yaml
-
-# Log a browser session into the running dev app, for walkthroughs behind the auth gate:
-scripts/dev-browser-login.sh [session] [--backend URL] [--frontend URL]
-```
-
-Before a UI walkthrough, check that the dev backend was started with `--reload`
-(`ps -o command -p $(lsof -ti :8792 -sTCP:LISTEN)`), or the walkthrough verifies stale code.
-
-### `scripts/`
-
-Each script's header comment has its usage and rationale.
-
-| Script | What it does |
-|---|---|
-| `x_verdict_backtest.py` | leave-one-out backtest of the verdict on real labels. Read-only except the KNN index, which it rebuilds at the end; `--embed-missing` is the only mode that calls an API |
-| `x_verdict_prospective.py` | the online counterpart, fully read-only and safe on a live copy |
-| `dev-browser-login.sh` | puts a logged-in session cookie into an `agent-browser` profile. The app password never reaches a command line or a transcript |
-| `opml_picker.py` | trims an OPML to a chosen subset through a localhost checkbox page. Never touches the DB |
-| `demo_bootstrap.py` / `demo_tg_snapshot.py` | the App Store review demo instance: initialize and health-check it / give it Telegram content without an account (public `t.me/s/` previews written as backfill rows, run inside the demo container). Runbook: `demo-server.md` in the private KB |
-
-## Documentation
-
-`kb/docs/` describes the current state. `kb/plans/` holds the design record of each
-feature, `kb/reviews/` the code review reports, `kb/sessions/` dated session summaries
-(new work records go there). In `kb/docs/`:
-
-- `database.md` — table ownership, `init_db` ordering traps, migration conventions,
-  schema changelog (v3–v21). Read before any schema work.
-- `content-update-mechanism.md` — Telegram realtime push, backfill, the manual refresh /
-  fetch-older / reset triggers. Read before touching ingest or sync.
-- `x-verdict.md` — the For You verdict and how to read its two evaluation scripts.
-- `x-feedback.md` — up / down labels, down-reason chips and the `FEEDBACK_REASONS`
-  taxonomy (pinned across `db.py`, `lib/sources.ts` and Kit by a test). Read before
-  changing the feedback endpoints or the reason set.
-- `probe.md` — the local X probe: xbird invariants, credentials, scheduling.
-- `frontend.md` — frontend behavior that spans components.
-- `timeline-message-box-components.md` — anatomy of the Telegram `MessageCard`, written
-  2026-06 before the HN / X / RSS cards and the detail pane existed. Read before
-  restructuring it.
-- `ios.md` — iOS feature history and design decisions.
-- `status-and-gaps.md` — the work log up to 2026-09-19, now frozen. Consult it for the
-  evidence behind a feature (measurements, deploy incidents, rejected designs); its
-  "still open" lines are historical.
-
-What is still open: `kb/known-issues.md` (open problems and unverified items),
-`kb/next-up.md` (dated checks), `kb/todo.md` (deferred features). Check `known-issues.md`
-before working on an area, and `next-up.md` for items that have come due.
-
-⚠️ **app 审核/发布、服务器部署/运维的文档，一律写进私密 KB
-`../kb.private/condenser/kb/<docs|plans|sessions>/`，不进本库。** 本库是公开仓库，这类文档记着
-具体值（Apple 账号标识、生产主机与端口、审核表单），整份挪走，本库只留指针。判断标准见
-`../kb.private/README.md`。已有的两份在该目录的 `docs/` 下：
-
-- `ios-app-store-release.md` — iOS 发布全流程、各 build 状态、当前审核状态。做发布操作前
-  读它。
-- `demo-server.md` — App Store 审核用的第二实例 `condenser-demo.reorx.com`（HN + RSS +
-  Telegram 快照，无 Telegram 会话）。提审前必读。
+See `scripts/` headers for usage and rationale. `opml_picker.py` selects an OPML subset via
+localhost checkboxes without DB access. Review demo scripts `demo_bootstrap.py` (init/health)
+and `demo_tg_snapshot.py` (public t.me/s/ previews → backfill rows inside demo container)
+follow private `demo-server.md`.
