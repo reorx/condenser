@@ -2,7 +2,7 @@
 
 The pre-Phase-2 query logic from condenser/timeline.py, unchanged in substance:
 cross-channel date-desc reads over telememo ``messages`` joined to subscription /
-read / saved state, with album rows (same ``grouped_id``) collapsed into one
+read / saved state, with album rows (same channel and ``grouped_id``) collapsed into one
 display unit. Keyword filtering only reads the materialized ``is_filtered``.
 """
 
@@ -45,6 +45,12 @@ _FROM = """
 # removes the whole display unit.
 _HIDDEN_JOIN = "LEFT JOIN hidden_items hd ON hd.source = 'telegram' AND hd.ref1 = m.channel_id AND hd.ref2 = m.id"
 
+# SQLite COUNT(DISTINCT ...) accepts one expression. Scope IDs to their channel
+# and keep albums separate from standalone messages with the same numeric ID.
+_UNIT_COUNT = """
+    COUNT(DISTINCT m.channel_id || CASE WHEN m.grouped_id THEN ':g:' || m.grouped_id ELSE ':m:' || m.id END)
+"""
+
 # Buffer extra rows past `limit` so adjacent album items don't split a page.
 _ALBUM_BUFFER = 20
 
@@ -76,18 +82,19 @@ def _fetch(where: list[str], params: list, descending: bool, limit: int) -> list
 
 
 def _group_into_units(rows: list[dict]) -> list[list[dict]]:
-    """Collapse rows into display units (album rows share grouped_id), preserving order."""
+    """Collapse each channel's albums into display units, preserving order."""
     units: list[list[dict]] = []
-    index: dict[int, list[dict]] = {}
+    index: dict[tuple[int, int], list[dict]] = {}
     for r in rows:
         gid = r.get('grouped_id')
-        if gid and gid in index:
-            index[gid].append(r)
-        else:
-            unit = [r]
-            units.append(unit)
-            if gid:
-                index[gid] = unit
+        if not gid:
+            units.append([r])
+            continue
+        key = (r['channel'], gid)
+        if key not in index:
+            index[key] = []
+            units.append(index[key])
+        index[key].append(r)
     return units
 
 
@@ -161,7 +168,7 @@ def count_new(after: str, channel_id: Optional[int] = None, unread_only: bool = 
     them: a five-photo album is one card on the timeline and one here.
     """
     where, params = _new_where(after, channel_id, unread_only)
-    sql = f'SELECT COUNT(DISTINCT COALESCE(m.grouped_id, m.id)) {_FROM} WHERE ' + ' AND '.join(where)
+    sql = f'SELECT {_UNIT_COUNT} {_FROM} WHERE ' + ' AND '.join(where)
     return tdb.db.execute_sql(sql, tuple(params)).fetchone()[0]
 
 
@@ -181,7 +188,7 @@ def days(channel_id: Optional[int] = None) -> dict[str, int]:
         where.append('m.channel_id = ?')
         params.append(channel_id)
     sql = (
-        'SELECT substr(m.date, 1, 10) AS day, COUNT(DISTINCT COALESCE(m.grouped_id, m.id)) AS cnt '
+        f'SELECT substr(m.date, 1, 10) AS day, {_UNIT_COUNT} AS cnt '
         "FROM messages m JOIN subscriptions s ON s.source = 'telegram' AND s.channel_id = m.channel_id AND s.enabled = 1 "
         f'{_HIDDEN_JOIN} '
         'WHERE ' + ' AND '.join(where) + ' GROUP BY day'
@@ -232,7 +239,7 @@ def units_by_key(anchors: list[tuple[int, int]]) -> dict[tuple[int, int], dict]:
 def unread_counts() -> dict[int, int]:
     """Per-channel unread display-unit counts (not filtered, not read), for enabled subs."""
     sql = (
-        'SELECT m.channel_id, COUNT(DISTINCT COALESCE(m.grouped_id, m.id)) '
+        f'SELECT m.channel_id, {_UNIT_COUNT} '
         'FROM messages m '
         "JOIN subscriptions s ON s.source = 'telegram' AND s.channel_id = m.channel_id AND s.enabled = 1 "
         "LEFT JOIN read_items rm ON rm.source = 'telegram' AND rm.ref1 = m.channel_id AND rm.ref2 = m.id "
