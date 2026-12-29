@@ -54,19 +54,55 @@ def test_count_is_zero_at_head_and_grows_with_new_messages(env):
         _assert_new(client, head, ['tg:1:13', 'tg:1:12'])
 
 
+def test_telegram_counts_same_message_id_in_different_channels(env):
+    with _client() as client:
+        _login(client)
+        for cid in (1, 2):
+            seed_channel(cid, f'Channel {cid}')
+            db.add_subscription(cid)
+        seed_messages([md(1, 10, -1440)])
+        head = client.get('/api/timeline').json()['head_cursor']
+
+        seed_messages([md(1, 11, 1), md(2, 11, 2)])
+        for cid in (1, 2):
+            filters.recompute_messages(cid, [11])
+        params = {'after': head}
+        poll = client.get('/api/timeline/new', params=params).json()
+        count = client.get('/api/timeline/new/count', params=params).json()
+        day = client.get('/api/timeline/days').json()[0]
+        assert keys_of(poll['items']) == ['tg:2:11', 'tg:1:11']
+        assert (poll['count'], count['count'], day['count']) == (2, 2, 2)
+
+        client.post('/api/read', json={'keys': ['tg:1:11']})
+        _assert_new(client, head, ['tg:2:11'], unread_only=True)
+        for cid in (1, 2):
+            _assert_new(client, head, [f'tg:{cid}:11'], channel_id=cid)
+            assert client.get('/api/timeline/days', params={'channel_id': cid}).json()[0]['count'] == 1
+
+
 def test_count_telegram_album_is_one_unit(env):
-    """Five photos of one album are one card on the timeline — and one in the count."""
+    """Each channel's album is one card even if another album or message has its ID."""
     with _client() as client:
         _login(client)
         seed_channel(1, 'C')
         seed_messages([md(1, 10, 1)])
         db.add_subscription(1)
+        seed_channel(2, 'D')
+        db.add_subscription(2)
         head = client.get('/api/timeline').json()['head_cursor']
 
-        seed_messages([md(1, 20 + i, 5, grouped_id=777, has_media=True, media_type='photo') for i in range(5)])
+        for cid in (1, 2):
+            seed_messages(
+                [md(cid, 20 + i, 3 + cid, grouped_id=30, has_media=True, media_type='photo') for i in range(5)]
+            )
+            filters.recompute_messages(cid, list(range(20, 25)))
         seed_messages([md(1, 30, 6)])
-        filters.recompute_messages(1, list(range(20, 25)) + [30])
-        _assert_new(client, head, ['tg:1:30', 'tg:1:20'])
+        filters.recompute_messages(1, [30])
+        _assert_new(client, head, ['tg:1:30', 'tg:2:20', 'tg:1:20'])
+        assert keys_of(client.get('/api/timeline').json()['items']) == ['tg:1:30', 'tg:2:20', 'tg:1:20', 'tg:1:10']
+        assert client.get('/api/timeline/days').json()[0]['count'] == 4
+        subs = client.get('/api/subscriptions').json()
+        assert {sub['channel_id']: sub['unread'] for sub in subs} == {1: 3, 2: 1}
 
 
 def test_count_respects_unread_only(env):
