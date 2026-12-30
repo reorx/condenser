@@ -2,7 +2,7 @@
 
 The HN card shows a title, a domain and a score; whether the story is worth
 opening is decided by clicking through — twice, since the article and the
-discussion are two tabs. This writes 2-3 Chinese sentences about the article
+discussion are two tabs. This writes 2-3 sentences about the article
 and 1-2 about what the thread makes of it, so the decision is made on the
 timeline (plan §0: "before opening"; the Vibe Reader link mode is "after").
 
@@ -90,9 +90,9 @@ def available(settings: Settings) -> bool:
     return bool(settings.condenser_hn_summary_enabled and summary.available(settings))
 
 
-def model_tag(settings: Settings) -> str:
+def model_tag(settings: Settings, lang: str = 'zh') -> str:
     """Provenance, not a re-do contract — ``summary.model_tag``'s semantics, its own version."""
-    return f'{settings.condenser_summary_model}@{PROMPT_VERSION}'
+    return f'{settings.condenser_summary_model}@{PROMPT_VERSION}:{lang}'
 
 
 # --- the article --------------------------------------------------------------
@@ -147,7 +147,7 @@ def _default_article_fetcher(settings: Settings) -> ArticleFetcher:
 # --- the discussion -----------------------------------------------------------
 
 
-def discussion_text(tree: dict, max_chars: int) -> Optional[str]:
+def discussion_text(tree: dict, max_chars: int, lang: str = 'zh') -> Optional[str]:
     """Algolia's ``items/{id}`` tree -> a flat, indented transcript, or None.
 
     Top-level comments in the order Algolia returns them (its ranking, which is
@@ -157,6 +157,7 @@ def discussion_text(tree: dict, max_chars: int) -> Optional[str]:
     the mark appended; the walk stops as soon as the budget is spent, so a
     900-comment thread costs a few kilobytes of work, not a megabyte of string.
     """
+    anonymous = 'anonymous' if lang == 'en' else '匿名'
     lines: list[str] = []
     used = 0
 
@@ -166,7 +167,7 @@ def discussion_text(tree: dict, max_chars: int) -> Optional[str]:
             return True
         body = plain_text(node.get('text'))
         if body:
-            line = f'{"  " * depth}- {node.get("author") or "匿名"}: {body}'
+            line = f'{"  " * depth}- {node.get("author") or anonymous}: {body}'
             lines.append(line)
             used += len(line) + 1
             if used > max_chars:
@@ -190,14 +191,23 @@ def discussion_text(tree: dict, max_chars: int) -> Optional[str]:
 # --- the prompt ---------------------------------------------------------------
 
 
-def system_prompt() -> str:
-    """Chinese; the article first, the thread's reaction second; nothing around them.
+def system_prompt(lang: str = 'zh') -> str:
+    """The article first, the thread's reaction second; nothing around them.
 
     The no-article case is spelled out because it is common (paywalls, PDFs, a
     site that blocks fetchers) and the honest answer there is an inference from
     the title and the discussion, said to be one — not a confident paragraph
     about a page nobody read.
     """
+    if lang == 'en':
+        return (
+            'Help a Hacker News reader decide whether to open a story. Always answer in English. '
+            'In 2-3 sentences, explain the subject and main findings or conclusions. '
+            'If the article is missing, infer its subject from the title, description and thread, '
+            'and state explicitly that this is an inference. Then summarize the main reactions '
+            'or disagreements in 1-2 sentences. Omit that part if there is no discussion. '
+            'Return only the summary, without a title, prefix, Markdown, bullets or your opinion.'
+        )
     return (
         '你是一个 Hacker News 阅读器的摘要助手。读者要在时间线上快速判断这条 HN 条目值不值得点开。\n'
         '输入是文章内容（可能缺失，缺失时会给出链接页面的描述）和 HN 上的讨论。\n'
@@ -211,8 +221,13 @@ def system_prompt() -> str:
     )
 
 
-def material(article: Optional[str], description: Optional[str], discussion: Optional[str]) -> str:
+def material(article: Optional[str], description: Optional[str], discussion: Optional[str], lang: str = 'zh') -> str:
     """The user prompt's body: the two sections, each present or explicitly absent."""
+    if lang == 'en':
+        content = article or '(Article unavailable)'
+        if not article and description:
+            content += f'\nPage description: {description}'
+        return f'Article:\n{content}\n\nHN discussion:\n{discussion or "(No comments)"}'
     if article:
         article_part = article
     else:
@@ -222,7 +237,9 @@ def material(article: Optional[str], description: Optional[str], discussion: Opt
     return f'文章内容：\n{article_part}\n\nHN 讨论：\n{discussion or NO_DISCUSSION}'
 
 
-def user_prompt(title: Optional[str], body: str) -> str:
+def user_prompt(title: Optional[str], body: str, lang: str = 'zh') -> str:
+    if lang == 'en':
+        return f'Title: {title or "(untitled)"}\n\n{body}'
     return f'标题：{title or "(无标题)"}\n\n{body}'
 
 
@@ -250,11 +267,13 @@ async def run_round(
     now = now or datetime.now(timezone.utc).replace(tzinfo=None)
     article_of = fetch_article or _default_article_fetcher(settings)
     if summarize is not None:
-        return await _drain(settings, fetch_json, article_of, summarize, stats, now)
+        return await _drain(
+            settings, fetch_json, article_of, lambda title, body, lang: summarize(title, body), stats, now
+        )
     async with httpx.AsyncClient(timeout=summary.REQUEST_TIMEOUT) as client:
 
-        async def call(title: Optional[str], body: str) -> str:
-            return await summary.complete(system_prompt(), user_prompt(title, body), settings, client=client)
+        async def call(title: Optional[str], body: str, lang: str) -> str:
+            return await summary.complete(system_prompt(lang), user_prompt(title, body, lang), settings, client=client)
 
         return await _drain(settings, fetch_json, article_of, call, stats, now)
 
@@ -272,7 +291,7 @@ async def _drain(
     settings: Settings,
     fetch_json: JsonFetcher,
     article_of: ArticleFetcher,
-    call: Summarizer,
+    call: summary.LocalizedSummarizer,
     stats: dict,
     now: datetime,
 ) -> dict:
@@ -287,7 +306,8 @@ async def _drain(
             log.warning('hn summary: discussion fetch failed for %s, skipping this round (%s)', row['id'], e)
             stats['skipped'] += 1
             continue
-        discussion = discussion_text(tree or {}, settings.condenser_hn_summary_max_discussion_chars)
+        lang = db.get_content_language()
+        discussion = discussion_text(tree or {}, settings.condenser_hn_summary_max_discussion_chars, lang)
         article = await _article(row, article_of, settings)
         description = _description(row.get('preview'))
         if not (article or description or discussion):
@@ -295,7 +315,7 @@ async def _drain(
             stats['skipped_empty'] += 1
             continue
         try:
-            answer = await call(row['title'], material(article, description, discussion))
+            answer = await call(row['title'], material(article, description, discussion, lang), lang)
         except ProviderUnavailable as e:
             log.warning('hn summary: provider unavailable, ending the round (%s)', e)
             stats['provider_error'] = str(e)
@@ -305,7 +325,7 @@ async def _drain(
             db.bump_hn_summary_attempts(row['id'])
             stats['failed'] += 1
             continue
-        db.set_hn_summary(row['id'], answer, model_tag(settings))
+        db.set_hn_summary(row['id'], answer, model_tag(settings, lang))
         summarized.append(row['id'])
         stats['summarized'] += 1
     # The summary is part of the story's search document now, and the document
@@ -367,6 +387,6 @@ def counts(settings: Settings, now: Optional[datetime] = None) -> dict:
     )
     return {
         'enabled': available(settings),
-        'model': model_tag(settings) if available(settings) else None,
+        'model': model_tag(settings, db.get_content_language()) if available(settings) else None,
         **numbers,
     }

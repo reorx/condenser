@@ -6,7 +6,8 @@ import { DatedItemRow } from '@/components/timeline/DatedItemRow';
 import { Button } from '@/components/ui/button';
 import { useInfiniteScrollSentinel } from '@/hooks/useInfiniteScrollSentinel';
 import type { SearchQuery } from '@/hooks/useSearch';
-import { ApiError } from '@/lib/api';
+import { ApiError, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 /**
  * The result list: flat and dated, never grouped by day.
@@ -35,10 +36,10 @@ export function SearchResults({ query }: { query: SearchQuery }) {
     const unsearchable = query.error instanceof ApiError && query.error.status === 422;
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
-        <p>{unsearchable ? 'Nothing searchable in that query.' : 'Search failed.'}</p>
+        <p>{unsearchable ? t('search:unsearchable') : errorMessage(query.error, t('search:failed'))}</p>
         {!unsearchable && (
           <Button variant="outline" size="sm" onClick={() => query.refetch()}>
-            Retry
+            {t('retry')}
           </Button>
         )}
       </div>
@@ -49,7 +50,7 @@ export function SearchResults({ query }: { query: SearchQuery }) {
     return (
       <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
         <SearchX className="size-8" />
-        <p className="text-sm">No matches. Try fewer words, or widen the filters.</p>
+        <p className="text-sm">{t('search:noMatch')}</p>
       </div>
     );
   }
@@ -67,7 +68,7 @@ export function SearchResults({ query }: { query: SearchQuery }) {
           <Spinner className="text-muted-foreground" />
         </div>
       )}
-      {!query.hasNextPage && <p className="py-8 text-center text-xs text-muted-foreground">End of results</p>}
+      {!query.hasNextPage && <p className="py-8 text-center text-xs text-muted-foreground">{t('search:end')}</p>}
     </div>
   );
 }

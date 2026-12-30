@@ -1,0 +1,42 @@
+{
+  "title": "关键词过滤",
+  "description": "按关键词过滤 Telegram 消息。规则可用于所有频道或单个频道。",
+  "create": "新建规则",
+  "empty": "暂无过滤规则",
+  "emptyHint": "点击「<b>新建规则</b>」，过滤含有指定关键词的消息。",
+  "global": "所有频道",
+  "keywords_other": "{{count}} 个关键词",
+  "removeKeyword": "移除关键词「{{keyword}}」",
+  "createFailed": "新建规则失败",
+  "removeFailed": "移除规则失败",
+  "dialog": {
+    "description": "含关键词的消息会被过滤。匹配时不区分大小写。中日韩文字可匹配任意位置，英文等按完整单词匹配。可在词首或词尾加 * 放宽匹配，例如 arc* 也能匹配 archive。",
+    "scope": "适用范围",
+    "globalHint": "过滤所有频道的消息",
+    "singleChannel": "单个频道",
+    "singleChannelHint": "只过滤所选频道的消息",
+    "channel": "频道",
+    "keyword": "关键词",
+    "keywordPlaceholder": "例如「广告」或 arc*",
+    "preview": "预览",
+    "previewFailed": "预览失败",
+    "createHiding_other": "新建规则（预览匹配 {{count}} 条）"
+  },
+  "picker": {
+    "select": "选择频道…",
+    "search": "搜索频道…",
+    "noMatch": "没有匹配的频道"
+  },
+  "preview": {
+    "scanning": "正在检查最近的消息…",
+    "nothingToScan": "所选范围内暂无消息可供预览。",
+    "noMatchGlobal_other": "最近 {{count}} 条消息均不匹配（不含已暂停的频道）。",
+    "noMatchChannel_other": "此频道最近 {{count}} 条消息均不匹配。",
+    "willHideGlobal_other": "最近 {{count}} 条消息中，有 {{matched}} 条会被过滤（不含已暂停的频道）。",
+    "willHideChannel_other": "此频道最近 {{count}} 条消息中，有 {{matched}} 条会被过滤。",
+    "showing_other": "共匹配 {{count}} 条消息，此处显示 {{shown}} 条。",
+    "nearMiss_other": "有 {{count}} 条消息不会被过滤，因为「{{keyword}}」只出现在「{{example}}」这样的长单词里。",
+    "nearMissMore_other": "另有 {{count}} 条消息不会被过滤，因为「{{keyword}}」只出现在「{{example}}」这样的长单词里。",
+    "useSuggestion": "改用 <suggestion/>"
+  }
+}

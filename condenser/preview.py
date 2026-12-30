@@ -70,6 +70,10 @@ class LinkPreview(BaseModel):
 class PreviewError(Exception):
     """An expected, non-exceptional fetch failure (bad scheme, blocked host, non-HTML)."""
 
+    def __init__(self, message: str, content_type: str = 'unknown'):
+        super().__init__(message)
+        self.content_type = content_type
+
 
 # --- URL helpers ------------------------------------------------------------
 
@@ -137,7 +141,8 @@ async def _fetch_capped(
             resp.raise_for_status()
             ctype = resp.headers.get('content-type', '')
             if not accept(ctype):
-                raise PreviewError(f'unsupported content-type: {ctype or "unknown"}')
+                ctype = ctype or 'unknown'
+                raise PreviewError(f'unsupported content-type: {ctype}', ctype)
             body = bytearray()
             async for chunk in resp.aiter_bytes():
                 body.extend(chunk)

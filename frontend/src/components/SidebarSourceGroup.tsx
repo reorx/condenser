@@ -6,6 +6,7 @@ import { SidebarHnFeedLink } from '@/components/SidebarHnFeedLink';
 import { SidebarRssFeedLink } from '@/components/SidebarRssFeedLink';
 import { SidebarXFeedLink } from '@/components/SidebarXFeedLink';
 import { UnreadBadge } from '@/components/UnreadBadge';
+import { t } from '@/lib/i18n';
 import { sourceLabel, sourceSubLabel, subRowLabel } from '@/lib/sources';
 import type { Source, SourceGroup, SourceSub } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -31,7 +32,7 @@ function SidebarSubLink({ source, sub, onNavigate }: { source: Source; sub: Sour
   if (source === 'rss') {
     return <SidebarRssFeedLink feed={feed} label={subRowLabel(source, sub)} unread={sub.unread} onNavigate={onNavigate} />;
   }
-  return <SidebarHnFeedLink label={sourceSubLabel(sub)} unread={sub.unread} onNavigate={onNavigate} />;
+  return <SidebarHnFeedLink label={subRowLabel(source, sub)} unread={sub.unread} onNavigate={onNavigate} />;
 }
 
 interface SidebarSourceGroupProps {
@@ -67,7 +68,11 @@ export function SidebarSourceGroup({ group, collapsed, onToggleCollapsed, onNavi
           type="button"
           onClick={onToggleCollapsed}
           aria-expanded={!collapsed}
-          aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${sourceLabel(group.source)}`}
+          aria-label={
+            collapsed
+              ? t('shell:sidebar.expandSource', { source: sourceLabel(group.source) })
+              : t('shell:sidebar.collapseSource', { source: sourceLabel(group.source) })
+          }
           className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground/70 transition-colors hover:bg-accent hover:text-foreground"
         >
           <ChevronDown className={cn('size-4 transition-transform', collapsed && '-rotate-90')} />
@@ -78,7 +83,9 @@ export function SidebarSourceGroup({ group, collapsed, onToggleCollapsed, onNavi
           {enabled.map((s) => (
             <SidebarSubLink key={String(s.channel_id)} source={group.source} sub={s} onNavigate={onNavigate} />
           ))}
-          {enabled.length === 0 && <p className="px-2.5 py-1 text-xs text-muted-foreground/70">Nothing enabled.</p>}
+          {enabled.length === 0 && (
+            <p className="px-2.5 py-1 text-xs text-muted-foreground/70">{t('shell:sidebar.nothingEnabled')}</p>
+          )}
         </div>
       )}
     </div>

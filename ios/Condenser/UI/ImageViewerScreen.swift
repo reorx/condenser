@@ -63,7 +63,7 @@ struct ImageViewerScreen: View {
                     ForEach(item.photos.indices, id: \.self) { i in
                         ZoomableAsyncImage(
                             request: item.photos[i].request(api: reader.api),
-                            label: "第 \(i + 1) 张，共 \(item.photos.count) 张",
+                            label: .mediaImagePosition(i + 1, item.photos.count),
                             onUnauthorized: onUnauthorized ?? { reader.api.reportUnauthorized() },
                             onZoom: { if i == index { zoomed = $0 } },
                             drag: { dragOffset = $0 },
@@ -85,7 +85,7 @@ struct ImageViewerScreen: View {
         .overlay(alignment: .topTrailing) { MediaCloseButton(action: close) }
         .overlay(alignment: .bottom) {
             if let index, item.photos.count > 1 && !zoomed {
-                Text("\(index + 1) / \(item.photos.count)")
+                Text(verbatim: "\(index + 1) / \(item.photos.count)")
                     .readingFont(.subheadline)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12).padding(.vertical, 6)
@@ -114,7 +114,7 @@ struct ImageViewerScreen: View {
 
 private struct ZoomableAsyncImage: View {
     let request: URLRequest
-    let label: String
+    let label: LocalizedStringResource
     let onUnauthorized: () -> Void
     let onZoom: (Bool) -> Void
     let drag: (CGFloat) -> Void
@@ -131,9 +131,9 @@ private struct ZoomableAsyncImage: View {
                     .accessibilityLabel(label)
                     .accessibilityAddTraits(.isImage)
             } else if failed {
-                Text("图片加载失败").readingFont(.body).foregroundStyle(.white)
+                Text(.mediaImageLoadFailed).readingFont(.body).foregroundStyle(.white)
             } else {
-                ProgressView().tint(.white).accessibilityLabel("正在加载图片")
+                ProgressView().tint(.white).accessibilityLabel(.mediaImageLoading)
             }
         }
         .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }

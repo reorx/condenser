@@ -160,7 +160,7 @@ struct ReadingListTests {
     @Test("写入失败不通知，重试成功才通知")
     func feedback() async {
         let sync = RecordSync()
-        var events: [String] = []
+        var events: [LocalizedStringResource] = []
         sync.onCommit = { events.append($0) }
         let api = StubAPI()
         let store = TimelineStore(api: api, recordSync: sync)
@@ -168,10 +168,10 @@ struct ReadingListTests {
         await store.toggleSaved(item)
         api.recordError = APIError.invalidResponse
         await store.toggleSaved(item)
-        #expect(events == ["已收藏"])
+        #expect(events == [.recordSaved])
         api.recordError = nil
         await store.retryWrite()
-        #expect(events == ["已收藏", "已取消收藏"])
+        #expect(events == [.recordSaved, .recordUnsaved])
     }
 
     @Test("只有用户位移可触发判读，栏切换冷却、程序恢复和布局变化不触发")

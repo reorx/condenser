@@ -3,6 +3,7 @@ import { LinkIcon } from 'lucide-react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { mediaUrl, previewImageUrl } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { LinkPreview } from '@/lib/types';
 
@@ -73,7 +74,7 @@ export function LinkPreviewCard({ channelId, preview }: { channelId?: number; pr
         )}
         {!hasText && (
           <div className="mt-0.5 truncate text-xs text-muted-foreground">
-            {preview.error ? "Couldn't load a preview for this link." : preview.url}
+            {preview.error ? t('timeline:card.previewFailed') : preview.url}
           </div>
         )}
       </div>

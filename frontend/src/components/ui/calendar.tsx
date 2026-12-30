@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker';
+import { enUS, zhCN } from 'react-day-picker/locale';
 
+import { uiLanguage, uiLanguageTag } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 
@@ -21,6 +23,7 @@ function Calendar({
 
   return (
     <DayPicker
+      locale={uiLanguage() === 'en' ? enUS : zhCN}
       showOutsideDays={showOutsideDays}
       className={cn(
         'group/calendar bg-background p-3 [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
@@ -30,7 +33,7 @@ function Calendar({
       )}
       captionLayout={captionLayout}
       formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString('default', { month: 'short' }),
+        formatMonthDropdown: (date) => date.toLocaleString(uiLanguageTag(), { month: 'short' }),
         ...formatters,
       }}
       classNames={{

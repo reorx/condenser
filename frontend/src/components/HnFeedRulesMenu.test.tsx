@@ -9,6 +9,7 @@ vi.mock('@/lib/api', () => ({
   errorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
+import { t } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import { hnFeedRules } from '@/hooks/useHnFeedRules';
 
@@ -49,21 +50,21 @@ describe('HnFeedRulesMenu', () => {
 
   beforeEach(() => vi.clearAllMocks());
 
-  const open = () => userEvent.click(screen.getByRole('button', { name: /Top 10/ }));
+  const open = () => userEvent.click(screen.getByRole('button', { name: t('subscriptions:hnRules.mode.top10') }));
 
   it('shows the day quota on the trigger and all three rules inside', async () => {
     wrap(<HnFeedRulesMenu rules={rules} />);
     await open();
 
-    expect(screen.getByText('Let in per day')).toBeInTheDocument();
-    expect(screen.getByText('Minimum score')).toBeInTheDocument();
-    expect(screen.getByText('Front-page peak rank')).toBeInTheDocument();
+    expect(screen.getByText(t('subscriptions:hnRules.dailyLimit'))).toBeInTheDocument();
+    expect(screen.getByText(t('subscriptions:hnRules.minScore'))).toBeInTheDocument();
+    expect(screen.getByText(t('subscriptions:hnRules.maxPeakRank'))).toBeInTheDocument();
   });
 
   it('patches one key at a time so the server merge keeps the other two', async () => {
     wrap(<HnFeedRulesMenu rules={rules} />);
     await open();
-    await userEvent.click(screen.getByRole('menuitem', { name: '≥ 100' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: t('subscriptions:hnRules.scoreAtLeast', { score: 100 }) }));
 
     await waitFor(() => expect(api.hnSetConfig).toHaveBeenCalledWith({ min_score: 100 }));
     expect(api.hnSetConfig).toHaveBeenCalledTimes(1);
@@ -72,7 +73,7 @@ describe('HnFeedRulesMenu', () => {
   it('offers arming the peak-rank gate, which ships off', async () => {
     wrap(<HnFeedRulesMenu rules={rules} />);
     await open();
-    await userEvent.click(screen.getByRole('menuitem', { name: '#20 or better' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: t('subscriptions:hnRules.rankOrBetter', { rank: 20 }) }));
 
     await waitFor(() => expect(api.hnSetConfig).toHaveBeenCalledWith({ max_peak_rank: 20 }));
   });
@@ -80,7 +81,7 @@ describe('HnFeedRulesMenu', () => {
   it('does not write when the already-selected value is picked', async () => {
     wrap(<HnFeedRulesMenu rules={rules} />);
     await open();
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Top 10' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: t('subscriptions:hnRules.mode.top10') }));
 
     expect(api.hnSetConfig).not.toHaveBeenCalled();
   });

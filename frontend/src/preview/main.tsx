@@ -7,7 +7,10 @@ import { queryClient } from '@/lib/queryClient';
 import { ThemeProvider } from '@/lib/theme';
 import { UnreadIndicatorProvider } from '@/lib/unreadIndicator';
 
+import { applyPreviewLanguage } from './language';
 import { PreviewApp } from './PreviewApp';
+
+applyPreviewLanguage();
 
 // Dev-only preview harness. Mirrors the providers MessageCard needs (query client for
 // useSaveToggle, unread-indicator + theme contexts); no router/auth gate.

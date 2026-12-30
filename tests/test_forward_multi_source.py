@@ -292,3 +292,31 @@ def test_forward_503_when_telegram_unauthorized(env):
         r = client.post('/api/forward', json={'key': f'hn:{STORY_ID}'})
         assert r.status_code == 503
         assert r.json()['detail'] == 'telegram not authorized'
+
+
+def test_forward_hn_uses_released_content_language(env, monkeypatch):
+    from condenser import i18n
+
+    with _client() as client:
+        _login(client)
+        seed_story()
+        send, _ = _armed(client)
+        monkeypatch.setitem(
+            i18n.CATALOGS,
+            'en',
+            {
+                'forward.hn': 'HN <{{score}}> / {{comments}}',
+                'forward.points_other': '{{count}}',
+                'forward.comments_other': '{{count}}',
+            },
+        )
+        monkeypatch.setattr(i18n, 'RELEASED', {'zh'})
+        client.patch('/api/app/meta', json={'content_language': 'en'})
+        client.post('/api/forward', json={'key': f'hn:{STORY_ID}'})
+        assert '342 分 · 128 评论' in _sent_text(send)
+        monkeypatch.setattr(i18n, 'RELEASED', {'zh', 'en'})
+        client.post('/api/forward', json={'key': f'hn:{STORY_ID}'})
+        assert 'HN &lt;342&gt; / 128' in _sent_text(send)
+        monkeypatch.delitem(i18n.CATALOGS['en'], 'forward.points_other')
+        client.post('/api/forward', json={'key': f'hn:{STORY_ID}'})
+        assert '342 分 · 128 评论' in _sent_text(send)

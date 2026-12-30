@@ -141,7 +141,7 @@ struct RssEntryDisplayTests {
         let linkless = try #require(shapes["linkless"]?.rss)
         #expect(titled.displayTitle == "tweet")
         #expect(linkless.title == nil && linkless.link == nil)
-        #expect(linkless.displayTitle == "(untitled)")
+        #expect(linkless.displayTitle == String(localized: .itemUntitled))
     }
 
     @Test("articleURL：有链接才有原文入口")

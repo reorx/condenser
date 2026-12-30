@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { useCreateFilter } from '@/hooks/useAllFilters';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import type { FilterPreviewResult as FilterPreviewResultData } from '@/lib/types';
 
 import { ChannelPicker } from './ChannelPicker';
@@ -69,56 +70,57 @@ export function CreateFilterDialog({ open, onOpenChange }: CreateFilterDialogPro
     create.mutate({ pattern: pattern.trim(), channelId: effectiveChannelId }, { onSuccess: () => onOpenChange(false) });
   }
 
-  const submitLabel = preview && preview.matched > 0 ? `Create filter (hides ${preview.matched})` : 'Create filter';
+  const submitLabel =
+    preview && preview.matched > 0
+      ? t('filters:dialog.createHiding', { count: preview.matched })
+      : t('filters:create');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create filter</DialogTitle>
-          <DialogDescription>
-            Hide messages that mention the keyword (case-insensitive). English and other spaced words match
-            whole words only; Chinese, Japanese and Korean match anywhere. Add * to match inside words: arc* also
-            hides archive.
-          </DialogDescription>
+          <DialogTitle>{t('filters:create')}</DialogTitle>
+          <DialogDescription>{t('filters:dialog.description')}</DialogDescription>
         </DialogHeader>
 
         {/* min-w-0 keeps long unbreakable text in preview samples (URLs, etc.) from stretching the dialog past max-w-lg. */}
         <div className="min-w-0 space-y-4">
           <div>
-            <div className="mb-1.5 text-xs font-medium text-muted-foreground">Scope</div>
+            <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t('filters:dialog.scope')}</div>
             <div className="grid grid-cols-2 gap-2">
               <ScopeOption
                 active={scope === 'global'}
                 onClick={() => setScope('global')}
                 icon={<Globe className="size-4" />}
-                title="Global"
-                hint="Applies to every channel"
+                title={t('filters:global')}
+                hint={t('filters:dialog.globalHint')}
               />
               <ScopeOption
                 active={scope === 'channel'}
                 onClick={() => setScope('channel')}
                 icon={<Radio className="size-4" />}
-                title="Single channel"
-                hint="Applies to one channel"
+                title={t('filters:dialog.singleChannel')}
+                hint={t('filters:dialog.singleChannelHint')}
               />
             </div>
           </div>
 
           {scope === 'channel' && (
             <div>
-              <div className="mb-1.5 text-xs font-medium text-muted-foreground">Channel</div>
+              <div className="mb-1.5 text-xs font-medium text-muted-foreground">
+                {t('filters:dialog.channel')}
+              </div>
               <ChannelPicker subs={subs ?? []} selected={channelId} onSelect={setChannelId} />
             </div>
           )}
 
           <div>
-            <div className="mb-1.5 text-xs font-medium text-muted-foreground">Keyword</div>
+            <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t('filters:dialog.keyword')}</div>
             <div className="flex gap-2">
               <Input
                 value={pattern}
                 onChange={(e) => setPattern(e.target.value)}
-                placeholder="e.g. promo, arc*, 广告"
+                placeholder={t('filters:dialog.keywordPlaceholder')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
@@ -132,7 +134,7 @@ export function CreateFilterDialog({ open, onOpenChange }: CreateFilterDialogPro
                 disabled={!pattern.trim() || previewMut.isPending || (scope === 'channel' && channelId === null)}
                 onClick={() => previewMut.mutate()}
               >
-                {previewMut.isPending ? <Spinner /> : 'Preview'}
+                {previewMut.isPending ? <Spinner /> : t('filters:dialog.preview')}
               </Button>
             </div>
           </div>
@@ -140,7 +142,7 @@ export function CreateFilterDialog({ open, onOpenChange }: CreateFilterDialogPro
           <FilterPreviewResult
             scope={scope}
             isPending={previewMut.isPending}
-            error={previewMut.error ? errorMessage(previewMut.error, 'Preview failed') : null}
+            error={previewMut.error ? errorMessage(previewMut.error, t('filters:dialog.previewFailed')) : null}
             result={preview}
             onUseSuggestion={setPattern}
           />
@@ -148,7 +150,7 @@ export function CreateFilterDialog({ open, onOpenChange }: CreateFilterDialogPro
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button onClick={submit} disabled={!canSubmit}>
             {create.isPending ? <Spinner /> : submitLabel}

@@ -17,6 +17,7 @@ from telethon.errors import FloodWaitError, UnauthorizedError
 
 from .. import forward
 from ..auth import get_tg, require_auth
+from ..errors import api_error
 from ..items import ItemKey
 from ..tg import MessageStats, TelegramMessageNotFound, TgManager
 from ..types import ForwardItemBody, ForwardMessageBody
@@ -24,7 +25,7 @@ from .common import parse_key_or_422
 
 router = APIRouter(prefix='/api', tags=['messages'], dependencies=[Depends(require_auth)])
 
-_UNAUTHORIZED = HTTPException(status_code=503, detail='telegram not authorized')
+_UNAUTHORIZED = api_error(503, 'telegram_unauthorized', 'telegram not authorized')
 
 
 def _require_authorized(tg: TgManager) -> None:
@@ -33,7 +34,9 @@ def _require_authorized(tg: TgManager) -> None:
 
 
 def _flood(exc: FloodWaitError) -> HTTPException:
-    return HTTPException(status_code=429, detail='rate limited by telegram', headers={'Retry-After': str(exc.seconds)})
+    return api_error(
+        429, 'telegram_rate_limited', 'rate limited by telegram', headers={'Retry-After': str(exc.seconds)}
+    )
 
 
 async def _forward(tg: TgManager, key: ItemKey, comment: Optional[str]) -> dict:
@@ -42,11 +45,11 @@ async def _forward(tg: TgManager, key: ItemKey, comment: Optional[str]) -> dict:
     try:
         return await tg.forward_item(key, comment)
     except LookupError:
-        raise HTTPException(status_code=422, detail='forward target channel not configured')
+        raise api_error(422, 'forward_target_missing', 'forward target channel not configured')
     except forward.ItemNotFound:
-        raise HTTPException(status_code=404, detail='item not found')
+        raise api_error(404, 'item_not_found', 'item not found')
     except TelegramMessageNotFound:
-        raise HTTPException(status_code=404, detail='message not found')
+        raise api_error(404, 'item_not_found', 'message not found')
     except FloodWaitError as e:
         raise _flood(e)
     except UnauthorizedError:
@@ -60,7 +63,7 @@ async def message_stats(channel_id: int, message_id: int, tg: TgManager = Depend
     try:
         return await tg.get_message_stats(channel_id, message_id)
     except TelegramMessageNotFound:
-        raise HTTPException(status_code=404, detail='message not found')
+        raise api_error(404, 'item_not_found', 'message not found')
     except FloodWaitError as e:
         raise _flood(e)
     except UnauthorizedError:

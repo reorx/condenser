@@ -1,5 +1,6 @@
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
+import { t } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 function Toaster(props: ToasterProps) {
@@ -7,6 +8,7 @@ function Toaster(props: ToasterProps) {
   return (
     <Sonner
       theme={resolvedTheme}
+      containerAriaLabel={t('notifications')}
       className="toaster group"
       position="bottom-right"
       toastOptions={{

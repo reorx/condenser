@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
+import { t } from '@/lib/i18n';
 import type { MessageStats } from '@/lib/types';
 
 vi.mock('@/lib/api', () => ({
@@ -40,14 +41,14 @@ describe('MessageStatsRow', () => {
     messageStats.mockResolvedValue(makeStats());
     wrap(<MessageStatsRow msgRef={{ channel_id: 1, message_id: 2 }} />);
 
-    expect(await screen.findByText('1.2k')).toBeInTheDocument();
+    expect(await screen.findByText('1234')).toBeInTheDocument();
     expect(messageStats).toHaveBeenCalledWith(1, 2);
     expect(screen.getByText('56')).toBeInTheDocument();
     // emoji reaction shows its glyph + count
     expect(screen.getByText('👍')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     // custom emoji degrades to a generic icon + count
-    expect(screen.getByLabelText('custom reaction')).toBeInTheDocument();
+    expect(screen.getByLabelText(t('timeline:stats.customReaction'))).toBeInTheDocument();
     expect(screen.getByText('3')).toBeInTheDocument();
   });
 

@@ -12,6 +12,7 @@
 // the reason the card exists.
 import { Sparkles } from 'lucide-react';
 
+import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 interface Props {
@@ -42,7 +43,7 @@ export function AiSummaryBlock({ summary, className }: Props) {
     >
       <div className="flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
         <Sparkles className="size-3.5" aria-hidden />
-        AI 摘要
+        {t('timeline:card.aiSummary')}
       </div>
       <p className="mt-1.5 text-sm leading-relaxed break-words text-foreground/90">{text}</p>
     </div>

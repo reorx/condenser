@@ -1,0 +1,66 @@
+{
+  "title": "设置",
+  "description": "管理账号、阅读偏好和设备授权。",
+  "telegram": {
+    "connected": "已连接",
+    "notConnected": "未连接",
+    "connect": "连接 Telegram",
+    "disconnect": "断开 Telegram",
+    "disconnectTitle": "断开 Telegram？",
+    "disconnectDescription": "断开后，需用验证码重新连接才能继续接收频道消息。已有收藏不受影响。",
+    "disconnectConfirm": "断开连接"
+  },
+  "displayLanguage": {
+    "title": "界面语言",
+    "system": "跟随系统"
+  },
+  "contentLanguage": {
+    "title": "摘要与转发语言",
+    "hint": "所有设备共用。只影响新生成的 AI 摘要和之后转发到频道时附带的说明。",
+    "saveFailed": "摘要与转发语言保存失败"
+  },
+  "tweetLanguage": {
+    "title": "推文过滤语言",
+    "hint": "在 X 的 For You 订阅中开启语言过滤后，只保留所选语言的新推文。未选择语言或无法识别语言时不过滤。",
+    "saveFailed": "推文过滤语言保存失败"
+  },
+  "appearance": {
+    "title": "外观",
+    "light": "浅色",
+    "dark": "深色",
+    "system": "跟随系统"
+  },
+  "unreadMarker": {
+    "title": "未读标记",
+    "divider": "分隔线",
+    "dot": "圆点"
+  },
+  "forwardChannel": {
+    "title": "转发频道",
+    "placeholder": "@频道用户名或 t.me 链接",
+    "hint": "转发的条目会发布到这个 Telegram 频道。清空后保存即可移除设置。",
+    "saved": "转发频道已保存",
+    "saveFailed": "转发频道保存失败"
+  },
+  "vibeReader": {
+    "linked": "已连接 · 联动开启",
+    "unlinked": "已连接 · 联动关闭",
+    "versionMismatch": "已连接 · 协议版本不匹配（v{{version}}）",
+    "notDetected": "未检测到扩展",
+    "switchLabel": "Vibe Reader 联动",
+    "hint": "开启联动后，在这里打开的链接会自动在 Vibe Reader 侧栏生成摘要。扩展会记住此设置。"
+  },
+  "devices": {
+    "title": "已授权设备",
+    "lastActive": "上次使用 {{when}}",
+    "neverUsed": "尚未使用",
+    "revoke": "撤销授权",
+    "revokeFailed": "撤销授权失败",
+    "empty": "暂无已授权设备",
+    "revokeTitle": "撤销对「{{name}}」的授权？",
+    "genericName": "此设备",
+    "revokeDescription": "这台设备会立即失去访问权限。下次登录时需要重新授权。",
+    "revokeConfirm": "撤销授权"
+  },
+  "lockApp": "锁定应用"
+}

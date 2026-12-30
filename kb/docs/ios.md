@@ -1,6 +1,6 @@
 ---
 created: 2026-08-21
-updated: 2026-12-27
+updated: 2026-12-30
 tags:
   - ios
   - swiftui
@@ -609,3 +609,39 @@ Plan `kb/plans/2026-09-16-x-article-full-content.md` §5.2。长文推的列表�
 - `XCard` 依据 `hasContent` 给出查看全文或「暂未获取全文」提示。旧载荷缺字段时不推断状态。
 - `XDetailSheet` 和 `RssDetailSheet` 共用 `DetailArticle`。快照有正文时直接使用，否则按需取详情。加载中保留预览，失败可重试，没有全文时明确提示。
 - `ArticleDocument` 在原有 `articleBlocks` 文本和图片之上附加标题、段落、代码和图注样式。样式对不齐就显示普通文本，保持高亮底本和文本块编号。HN 预览实体只解一次，X 短链只替换原输入中的匹配。
+
+## 界面文字与语言（2026-12-30）
+
+所有界面文字在三份 String Catalog 里，源语言中文：`Condenser/Localizable.xcstrings`（界面）、
+`CondenserKit/Sources/CondenserKit/Localizable.xcstrings`（错误、状态、分享图）、
+`Condenser/InfoPlist.xcstrings`（权限说明）。Xcode 按键名生成符号，`login.server` 写作
+`.loginServer`，写错键名编译失败。新增文字的写法见 `ios/AGENTS.md`。
+
+- **Kit 返回资源，界面负责显示**：错误和提示是 `LocalizedStringResource`，切换语言后重新解析。
+  分享图的副标题和文件标记可能是数据也可能是文案，用 `DisplayText` 区分。
+- **服务端错误按 code 显示**（`APIError.message`）。没有 code 或不认识的 code 只显示状态码，
+  不把服务端的英文 `detail` 直接给读者。
+- 打开阅读代理的票据带上当前界面语言（`interfaceLanguage()`），代理页面跟着显示。
+- 日期与相对时间跟随界面语言。此前 app 只声明英文，中文系统上也显示
+  `Jul 24, 2026`、`5 minutes ago`，现在是 `2026年7月24日`、`5分钟前`。
+
+### 英文开放前的临时设置
+
+现在只有中文资源。开发语言若声明为英文，英文系统会选中没有资源的英文，界面直接显示键名。
+所以暂时声明成中文，英文系统看到的是中文。英文资源齐了**一起改三处**：
+
+1. `project.yml` 删掉 `CFBundleDevelopmentRegion: zh-Hans`，回到 `developmentLanguage: en`。
+2. `CondenserKit/Package.swift` 的 `defaultLocalization` 改成 `"en"`。
+3. `SettingsScreen.swift` 的 `InterfaceLanguageRow.isAvailable` 改成 `true`，设置页出现「界面语言」。
+
+用英文占位资源试过这三处：中文系统显示中文，英文和法语系统显示英文，日期同步。
+
+### 从设置页跳去改语言
+
+app 内不做切换，语言由系统的单 app 语言设置决定。
+
+- **Mac**：`UIApplication.openSettingsURLString` 的 `open` 返回 `true`，但什么都不打开
+  （实测，`canOpenURL` 为 `false`）。所以 Mac 显示路径文字。
+  `x-apple.systempreferences:com.apple.Localization-Settings.extension` 能打开「语言与地区」，
+  但不是公开文档里的地址，没有采用。
+- **iPhone**：模拟器（iOS 26.5）上同一接口只到「设置」首页，没有进 app 自己那页。真机未验证。

@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
+import { t } from '@/lib/i18n';
 import { UnreadIndicatorProvider } from '@/lib/unreadIndicator';
 import type { ForwardRecordEntry, HnStory, TimelineItem } from '@/lib/types';
 
@@ -71,7 +72,7 @@ describe('ForwardRecordRow', () => {
     wrap(<ForwardRecordRow entry={makeEntry()} />);
     expect(screen.getByText('值得一读')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'A story' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '在 Telegram 里打开这条消息' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: t('timeline:forwardLog.openInTelegram') })).toHaveAttribute(
       'href',
       'https://t.me/mychannel/999',
     );
@@ -79,7 +80,7 @@ describe('ForwardRecordRow', () => {
 
   it('says so when there was no comment, rather than showing an empty line', () => {
     wrap(<ForwardRecordRow entry={makeEntry({ comment: null, mode: 'forward' })} />);
-    expect(screen.getByText('原样转发，没有写评论')).toBeInTheDocument();
+    expect(screen.getByText(t('timeline:forwardLog.noCaption'))).toBeInTheDocument();
   });
 
   it('still renders the record when the item has no snapshot', () => {
@@ -87,12 +88,12 @@ describe('ForwardRecordRow', () => {
     // never stored. The comment and the link are the record's real body anyway.
     wrap(<ForwardRecordRow entry={makeEntry({ comment: 'hi' }, null)} />);
     expect(screen.getByText('hi')).toBeInTheDocument();
-    expect(screen.getByText('转发时没有留下条目快照，只保留了这条记录。')).toBeInTheDocument();
+    expect(screen.getByText(t('timeline:forwardLog.noSnapshot'))).toBeInTheDocument();
   });
 
   it('warns that deleting the record leaves the published message alone', async () => {
     wrap(<ForwardRecordRow entry={makeEntry()} />);
-    await userEvent.click(screen.getByRole('button', { name: '删除这条记录' }));
-    expect(screen.getByText(/频道里已经发出去的那条消息不会被撤回/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t('timeline:forwardLog.delete') }));
+    expect(screen.getByText(t('timeline:forwardLog.deleteDescription'))).toBeInTheDocument();
   });
 });

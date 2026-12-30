@@ -74,12 +74,12 @@ struct SubscriptionsScreen: View {
             .refreshable { await refresh() }
             .overlay {
                 if groups.isEmpty {
-                    ContentUnavailableView(query.isEmpty ? "暂无订阅" : "没有匹配的订阅",
+                    ContentUnavailableView(query.isEmpty ? .subscriptionsEmpty : .subscriptionsNoMatch,
                                            systemImage: query.isEmpty ? "square.stack" : "magnifyingglass")
                 }
             }
         }
-        .readerNavigationTitle("订阅")
+        .readerNavigationTitle(.navSubscriptions)
         .macSidebarToggleToolbar()
         .navigationDestination(for: SubDestination.self) { dest in
             switch dest {
@@ -107,7 +107,7 @@ struct SubscriptionsScreen: View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").accessibilityHidden(true)
-                TextField("查找名称或账号", text: Binding(get: { query }, set: changeQuery))
+                TextField(text: Binding(get: { query }, set: changeQuery)) { Text(.subscriptionsSearch) }
                     .focused($searching)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -117,7 +117,7 @@ struct SubscriptionsScreen: View {
             .frame(minHeight: 44)
             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
             if searching || !query.isEmpty {
-                Button("取消") {
+                Button(.commonCancel) {
                     changeQuery("")
                     searching = false
                 }
@@ -172,18 +172,20 @@ struct SubscriptionsScreen: View {
                 if open { expanded.remove(status.url) } else { expanded.insert(status.url) }
             } label: {
                 HStack(spacing: 8) {
-                    Label("更新异常", systemImage: "exclamationmark.triangle")
+                    Label(.subscriptionsFailing, systemImage: "exclamationmark.triangle")
                     Image(systemName: open ? "chevron.up" : "chevron.down")
                 }
                 .font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44)
             }
-            .accessibilityValue(open ? "已展开" : "已收起")
-            .accessibilityHint(open ? "收起原因和下次检查时间" : "展开原因和下次检查时间")
-            .help(open ? "收起异常详情" : "查看原因和下次检查时间")
+            .accessibilityValue(open ? .subscriptionsFailingExpanded : .subscriptionsFailingCollapsed)
+            .accessibilityHint(open ? .subscriptionsFailingCollapseHint : .subscriptionsFailingExpandHint)
+            .help(open ? .subscriptionsFailingCollapseHelp : .subscriptionsFailingExpandHelp)
             if open {
                 Text(status.reason)
-                Text("下次检查　\(status.nextAttemptAt?.formatted(date: .abbreviated, time: .shortened) ?? "下一轮更新时")")
+                Text(status.nextAttemptAt.map {
+                    .subscriptionsNextCheck($0.formatted(date: .abbreviated, time: .shortened))
+                } ?? .subscriptionsNextCheckSoon)
                     .padding(.bottom, 12)
             }
         }
@@ -208,8 +210,8 @@ struct SubscriptionsScreen: View {
             case SourceID.hn:
                 HnGlyph(size: 40)
             case SourceID.x:
-                // For You 没有作者可言，用信源标记；关注人用他自己的头像
-                if sub.channelID.description == XFeed.foryou {
+                // For You、Following 没有作者可言，用信源标记；关注人用他自己的头像
+                if XFeed.isSynthetic(sub.channelID.description) {
                     XGlyph(size: 40)
                 } else {
                     XAvatarView(handle: sub.username, name: sub.name, size: 40)
@@ -226,17 +228,17 @@ struct SubscriptionsScreen: View {
                     .readingFont(.body, weight: .semibold)
                     .lineLimit(size.isAccessibilitySize ? nil : 2)
                 if let username = sub.username {
-                    Text("@\(username)")
+                    Text(verbatim: "@\(username)")
                         .readingFont(.footnote)
                         .foregroundStyle(Color.primary.opacity(0.73))
                 }
             }
             if !size.isAccessibilitySize { Spacer() }
             if sub.unread > 0 {
-                Text(size.isAccessibilitySize ? "\(sub.unread) 条未读" : "\(sub.unread)")
+                (size.isAccessibilitySize ? Text(.subscriptionsUnreadCount(sub.unread)) : Text(sub.unread, format: .number))
                     .readingFont(.footnote, weight: .semibold)
                     .foregroundStyle(.tint)
-                    .accessibilityLabel("\(sub.unread) 条未读")
+                    .accessibilityLabel(.subscriptionsUnreadCount(sub.unread))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -247,12 +249,14 @@ struct SubscriptionsScreen: View {
     /// 名称缺失时，X 回落到账号，RSS 仅显示主机名，避免泄露订阅地址里的凭据。
     private func rowTitle(_ source: String, _ sub: SourceSub) -> String {
         switch source {
+        case SourceID.hn:
+            return HnFeed.shortLabel(name: sub.name)
         case SourceID.x:
             return XFeed.label(sub.channelID.description, name: sub.name)
         case SourceID.rss:
             return sub.name ?? URL(string: sub.id)?.host ?? "RSS"
         default:
-            return sub.name ?? "频道 \(sub.channelID.description)"
+            return sub.name ?? String(localized: .commonChannelFallback(sub.channelID.description))
         }
     }
 
@@ -268,12 +272,13 @@ struct ChannelTimelineScreen: View {
     var body: some View {
         Group {
             if let store {
-                MessageListView(store: store, emptyLabel: "该频道暂无消息")
+                MessageListView(store: store, emptyLabel: .subscriptionsChannelEmpty)
             } else {
                 Color.clear
             }
         }
-        .readerNavigationTitle(subscription.name ?? "频道 \(subscription.channelID.description)")
+        .readerNavigationTitle(subscription.name
+            ?? String(localized: .commonChannelFallback(subscription.channelID.description)))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if store == nil, let channelID = subscription.channelID.intValue {
@@ -294,12 +299,12 @@ struct HnFeedTimelineScreen: View {
     var body: some View {
         Group {
             if let store {
-                MessageListView(store: store, emptyLabel: "还没有归档的 story")
+                MessageListView(store: store, emptyLabel: .subscriptionsHnEmpty)
             } else {
                 Color.clear
             }
         }
-        .readerNavigationTitle(subscription.name ?? "Hacker News")
+        .readerNavigationTitle(HnFeed.label(name: subscription.name))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if store == nil {
@@ -323,7 +328,7 @@ struct XFeedTimelineScreen: View {
     var body: some View {
         Group {
             if let store {
-                MessageListView(store: store, emptyLabel: "还没有归档的推文")
+                MessageListView(store: store, emptyLabel: .subscriptionsXEmpty)
             } else {
                 Color.clear
             }
@@ -352,7 +357,7 @@ struct RssFeedTimelineScreen: View {
     var body: some View {
         Group {
             if let store {
-                MessageListView(store: store, emptyLabel: "这个 feed 还没有归档条目")
+                MessageListView(store: store, emptyLabel: .subscriptionsRssEmpty)
             } else {
                 Color.clear
             }

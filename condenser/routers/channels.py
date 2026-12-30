@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ..auth import get_tg, require_auth
+from ..errors import api_error
 from ..tg import TgManager
 
 router = APIRouter(prefix='/api/channels', tags=['channels'], dependencies=[Depends(require_auth)])
@@ -12,7 +13,7 @@ router = APIRouter(prefix='/api/channels', tags=['channels'], dependencies=[Depe
 async def get_channel_avatar(channel_id: int, tg: TgManager = Depends(get_tg)):
     service = tg.service
     if service is None or not service.is_authorized:
-        raise HTTPException(status_code=503, detail='telegram not authorized')
+        raise api_error(503, 'telegram_unauthorized', 'telegram not authorized')
     # Resolve via @username when available — a bare id fails after a restart because
     # Telethon's StringSession doesn't persist its entity cache (see tg._channel_handle).
     # Unresolvable peers (e.g. a forward-source channel we never met) degrade to 404 so

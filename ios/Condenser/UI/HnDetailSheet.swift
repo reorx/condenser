@@ -37,8 +37,8 @@ struct HnDetailSheet: View {
                 if let url = story.externalURL {
                     Link(destination: url) { previewCard(preview) }
                         .buttonStyle(FeedButtonStyle())
-                        .accessibilityHint("打开原文")
-                        .help("打开原文")
+                        .accessibilityHint(.itemOpenOriginal)
+                        .help(.itemOpenOriginal)
                 } else {
                     previewCard(preview)
                 }
@@ -53,20 +53,20 @@ struct HnDetailSheet: View {
 
     private var discussion: some View {
         Link(destination: story.commentsURL) {
-            Label("\(story.commentsCount) 条评论", systemImage: "bubble.right")
+            Label(.hnCommentCount(story.commentsCount), systemImage: "bubble.right")
                 .labelStyle(CompactMetaLabelStyle())
                 .foregroundStyle(Color.feedAction)
         }
         .buttonStyle(FeedButtonStyle())
-        .accessibilityHint("打开 HN 评论")
-        .help("打开 HN 评论")
+        .accessibilityHint(.hnOpenComments)
+        .help(.hnOpenComments)
     }
 
     private var stats: some View {
         HStack(spacing: 8) {
-            Text("\(story.score) 分")
+            Text(.hnScore(story.score))
             if let domain = story.domain { Text(domain).lineLimit(1) }
-            if let rank = story.dayRank { Text("当日 #\(rank)") }
+            if let rank = story.dayRank { Text(.hnDayRank(rank)) }
         }
     }
 

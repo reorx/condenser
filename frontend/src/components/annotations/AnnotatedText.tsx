@@ -6,6 +6,7 @@ import type { HighlightContext } from '@/hooks/useItemAnnotations';
 import { locateAnnotation, selectionContext } from '@/lib/annotate';
 import { errorMessage } from '@/lib/api';
 import { buildTextIndex, offsetFromPoint, rangeFromOffsets, selectionOffsets, type TextIndex } from '@/lib/domText';
+import { t } from '@/lib/i18n';
 import type { ItemAnnotation } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -159,7 +160,7 @@ export function AnnotatedText({ annotations, onCreate, onSetComment, onDelete, c
     try {
       await onCreate(context);
     } catch (e) {
-      toast.error(errorMessage(e, '高亮失败，请重试'));
+      toast.error(errorMessage(e, t('detail:highlight.createFailed')));
     }
   };
 
@@ -168,7 +169,7 @@ export function AnnotatedText({ annotations, onCreate, onSetComment, onDelete, c
     try {
       await onDelete(id);
     } catch (e) {
-      toast.error(errorMessage(e, '删除失败，请重试'));
+      toast.error(errorMessage(e, t('detail:highlight.deleteFailed')));
     }
   };
 
@@ -218,7 +219,7 @@ export function AnnotatedText({ annotations, onCreate, onSetComment, onDelete, c
           style={{ top: toolbar.below ? toolbar.top + 6 : toolbar.top - 6, left: toolbar.left }}
         >
           <Highlighter className="size-3.5" />
-          高亮
+          {t('detail:highlight.create')}
         </button>
       )}
 
@@ -237,7 +238,7 @@ export function AnnotatedText({ annotations, onCreate, onSetComment, onDelete, c
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 transition-colors hover:bg-accent"
           >
             <MessageSquareText className="size-3.5" />
-            评论
+            {t('detail:highlightNote.action')}
           </button>
           <button
             type="button"
@@ -245,7 +246,7 @@ export function AnnotatedText({ annotations, onCreate, onSetComment, onDelete, c
             className="inline-flex items-center gap-1.5 border-l px-2.5 py-1.5 text-destructive transition-colors hover:bg-accent"
           >
             <Trash2 className="size-3.5" />
-            删除
+            {t('detail:highlight.delete')}
           </button>
         </div>
       )}

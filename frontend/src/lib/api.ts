@@ -33,6 +33,7 @@ import type {
   XStatus,
   XSubscription,
 } from './types';
+import { i18next, t, type TextKey } from './i18n';
 
 /** Result of a batch subscribe (POST /api/subscriptions/batch). */
 export interface BatchSubscribeResult {
@@ -42,16 +43,21 @@ export interface BatchSubscribeResult {
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** The server's stable name for this failure, when it has one; `errors.json` holds the copy. */
+  code: string | null;
+  constructor(status: number, message: string, code: string | null = null) {
     super(message);
     this.status = status;
+    this.code = code;
     this.name = 'ApiError';
   }
 }
 
-/** Human-readable message for a caught error, falling back when it isn't an ApiError. */
+/** Copy for a caught error: the text for its `code`, else the caller's fallback. The
+ *  server's own `detail` is English written for logs, so it only reaches the console. */
 export function errorMessage(e: unknown, fallback: string): string {
-  return e instanceof ApiError ? e.message : fallback;
+  const key = e instanceof ApiError && e.code ? `errors:${e.code}` : null;
+  return key && i18next.exists(key) ? t(key as TextKey) : fallback;
 }
 
 type Json = unknown;
@@ -64,13 +70,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok) {
     let detail = res.statusText;
+    let code: string | null = null;
     try {
       const body = await res.json();
       if (body && typeof body.detail === 'string') detail = body.detail;
+      if (body && typeof body.code === 'string') code = body.code;
     } catch {
       // non-JSON error body; keep statusText
     }
-    throw new ApiError(res.status, detail);
+    // eslint-disable-next-line no-console
+    console.warn(`${init?.method ?? 'GET'} ${path} -> ${res.status} ${code ?? ''}: ${detail}`);
+    throw new ApiError(res.status, detail, code);
   }
   if (res.status === 204) return undefined as T;
   const ct = res.headers.get('content-type') ?? '';
@@ -291,7 +301,7 @@ export const api = {
 
   // ---- app meta (runtime settings) ----
   getAppMeta: () => request<AppMeta>('/api/app/meta'),
-  patchAppMeta: (patch: Partial<Pick<AppMeta, 'backfill_days' | 'forward_channel' | 'languages'>>) =>
+  patchAppMeta: (patch: Partial<Pick<AppMeta, 'backfill_days' | 'forward_channel' | 'languages' | 'content_language'>>) =>
     request<AppMeta>('/api/app/meta', { method: 'PATCH', body: JSON.stringify(patch) }),
 
   // ---- link previews ----

@@ -272,7 +272,7 @@ struct RecordSyncTests {
         #expect(store.items.map(\.isSaved) == [true, true])
         #expect(records.items.map(\.key) == [other.key, detail.key])
         #expect(records.canRetryWrite)
-        #expect(records.error == "retry")
+        #expect(records.error == .errorHttpStatus("503"))
         #expect(store.error == nil)
         #expect(await api.calls == [.star(detail.key, true), .star(other.key, true), .star(detail.key, false)])
     }

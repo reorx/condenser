@@ -35,12 +35,12 @@ struct DetailArticle<Preview: View>: View {
                 case .loading:
                     HStack {
                         ProgressView().controlSize(.small)
-                        Text("正在加载全文…")
+                        Text(.articleLoading)
                     }
                 case .failed:
                     HStack {
-                        Text("正文加载失败")
-                        Button("重试") {
+                        Text(.articleLoadFailed)
+                        Button(.commonRetry) {
                             state = .loading
                             attempt += 1
                         }
@@ -48,7 +48,7 @@ struct DetailArticle<Preview: View>: View {
                         .foregroundStyle(Color.feedAction)
                     }
                 case .empty:
-                    Text("暂未获取全文")
+                    Text(.articleUnavailable)
                 }
             }
             .readingFont(.footnote)
@@ -145,8 +145,8 @@ struct ArticleBlocksView: View {
                             }
                         }
                     }
-                    .accessibilityHint("打开大图，可左右翻看其他配图")
-                    .accessibilityLabel("正文配图，第 \(index + 1) 张，共 \(document.imageURLs.count) 张")
+                    .accessibilityHint(.articleImageHint)
+                    .accessibilityLabel(.articleImageLabel(index + 1, document.imageURLs.count))
                 default:
                     EmptyView()
                 }

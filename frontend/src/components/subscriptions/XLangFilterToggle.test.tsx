@@ -12,6 +12,7 @@ vi.mock('@/lib/api', () => ({
   errorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
+import { t } from '@/lib/i18n';
 import { api } from '@/lib/api';
 
 import { XLangFilterToggle } from './XLangFilterToggle';
@@ -37,16 +38,25 @@ describe('XLangFilterToggle', () => {
   it('turns the filter on through the subscription config', async () => {
     wrap(<XLangFilterToggle feed="foryou" enabled={false} />);
 
-    await userEvent.click(screen.getByText('语言过滤关'));
+    await userEvent.click(screen.getByText(t('subscriptions:xLangFilter.off')));
 
     await waitFor(() => expect(api.xSetConfig).toHaveBeenCalledWith('foryou', { lang_filter: true }));
+  });
+
+  it('names the languages instead of printing their codes', async () => {
+    wrap(<XLangFilterToggle feed="foryou" enabled={true} />);
+    await screen.findByText(t('subscriptions:xLangFilter.on'));
+    const title = screen.getByRole('button').title;
+    expect(title).toContain(t('languageName.zh'));
+    expect(title).toContain(t('languageName.en'));
+    expect(title).not.toMatch(/\bzh\b/);
   });
 
   it('turns the filter off the same way', async () => {
     wrap(<XLangFilterToggle feed="foryou" enabled={true} />);
 
     // findBy: until app-meta resolves the button shows the pick-languages hint
-    await userEvent.click(await screen.findByText('按语言过滤'));
+    await userEvent.click(await screen.findByText(t('subscriptions:xLangFilter.on')));
 
     await waitFor(() => expect(api.xSetConfig).toHaveBeenCalledWith('foryou', { lang_filter: false }));
   });
@@ -58,6 +68,6 @@ describe('XLangFilterToggle', () => {
 
     wrap(<XLangFilterToggle feed="foryou" enabled={true} />);
 
-    expect(await screen.findByText('先在设置中选择语言')).toBeInTheDocument();
+    expect(await screen.findByText(t('subscriptions:xLangFilter.needsLanguages'))).toBeInTheDocument();
   });
 });

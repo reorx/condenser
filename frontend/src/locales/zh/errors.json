@@ -1,0 +1,20 @@
+{
+  "telegram_unauthorized": "请先在设置中连接 Telegram",
+  "telegram_rate_limited": "Telegram 操作过于频繁，请稍后再试",
+  "forward_target_missing": "请先在设置中填写转发频道",
+  "item_not_found": "找不到该条目，可能已被删除",
+  "device_not_found": "找不到该设备",
+  "filter_not_found": "找不到该过滤规则",
+  "forward_record_not_found": "找不到该转发记录",
+  "annotation_not_found": "找不到该高亮",
+  "invalid_preview_url": "链接地址无效，无法预览",
+  "source_disabled": "服务器已禁用此来源",
+  "subscription_not_found": "找不到该订阅",
+  "invalid_password": "应用密码不正确",
+  "keyword_empty": "请输入关键词，不能只填 *",
+  "query_empty": "请输入可搜索的文字或数字",
+  "search_unavailable": "当前服务器不支持搜索",
+  "invalid_feed_url": "订阅源地址无效，请输入以 http:// 或 https:// 开头的网址",
+  "invalid_opml": "无法解析 OPML 文件，请检查文件格式",
+  "invalid_handle": "X 用户名格式不正确"
+}

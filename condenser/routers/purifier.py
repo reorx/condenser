@@ -11,19 +11,32 @@ broad-catch boundary: the module raises typed errors, this file maps them to
 """
 
 import logging
+from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 
 from .. import db, purifier, purifier_html, purifier_x
-from ..auth import READER_COOKIE_MAX_AGE, READER_COOKIE_NAME, reader_authenticated, require_device
+from ..auth import READER_COOKIE_MAX_AGE, READER_COOKIE_NAME, READER_LANG_COOKIE, reader_authenticated, require_device
 from ..config import Settings, get_settings
-from ..crypto import PURIFIER_TICKET_MAX_AGE, sign_purifier_ticket, sign_reader_cookie, verify_purifier_ticket
+from ..crypto import PURIFIER_TICKET_MAX_AGE, read_purifier_ticket, sign_purifier_ticket, sign_reader_cookie
+from ..i18n import preferred_language, reader_language, t
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(tags=['purifier'])
+
+async def _reader_locale(request: Request):
+    lang = preferred_language(request.cookies.get(READER_LANG_COOKIE), request.headers.get('accept-language', ''))
+    token = reader_language.set(lang)
+    try:
+        yield
+    finally:
+        reader_language.reset(token)
+
+
+_VARY = {'Vary': 'Cookie, Accept-Language'}
+router = APIRouter(tags=['purifier'], dependencies=[Depends(_reader_locale)])
 api_router = APIRouter(prefix='/api/purifier', tags=['purifier'])
 
 # Injection seams (tests replace these; production never does).
@@ -47,10 +60,17 @@ ASSET_HEADERS = {
 
 
 @api_router.get('/ticket')
-def purifier_ticket(device: db.Device = Depends(require_device), settings: Settings = Depends(get_settings)) -> dict:
+def purifier_ticket(
+    lang: Literal['zh', 'en'] = 'zh',
+    device: db.Device = Depends(require_device),
+    settings: Settings = Depends(get_settings),
+) -> dict:
     """A 5-minute ticket the client appends as ``_pt=`` to its first /p URL. Bound to
     the device that asked; device Bearer only (a web session has no device)."""
-    return {'ticket': sign_purifier_ticket(settings.condenser_secret_key, device.id), 'ttl': PURIFIER_TICKET_MAX_AGE}
+    return {
+        'ticket': sign_purifier_ticket(settings.condenser_secret_key, device.id, lang),
+        'ttl': PURIFIER_TICKET_MAX_AGE,
+    }
 
 
 def _raw_path(request: Request) -> str:
@@ -77,7 +97,9 @@ def _target(request: Request, prefix: str) -> purifier.Target:
 
 def _bad_target(request: Request, exc: Exception) -> HTMLResponse:
     guess = 'https://' + _raw_path(request).split('/', 2)[-1]
-    return HTMLResponse(purifier_html.error_page('无法代理这个地址', str(exc), guess), status_code=400)
+    return HTMLResponse(
+        purifier_html.error_page(t('reader.badTarget'), str(exc), guess), status_code=400, headers=_VARY
+    )
 
 
 @router.get('/p/{host}/{path:path}')
@@ -89,15 +111,15 @@ async def purified_document(request: Request, host: str, settings: Settings = De
         return _bad_target(request, exc)
 
     if target.ticket:
-        device_id = verify_purifier_ticket(settings.condenser_secret_key, target.ticket)
-        if device_id is not None and db.get_device(device_id) is not None:
-            return _exchange_ticket(request, settings, device_id)
+        ticket = read_purifier_ticket(settings.condenser_secret_key, target.ticket)
+        if ticket and db.get_device(ticket[0]) is not None:
+            return _exchange_ticket(request, settings, *ticket)
     if not reader_authenticated(request, settings):
-        return HTMLResponse(purifier_html.unauthorized_page(target.url), status_code=401)
+        return HTMLResponse(purifier_html.unauthorized_page(target.url), status_code=401, headers=_VARY)
 
     passthrough = purifier.passthrough_url(target, settings)
     if passthrough is not None:
-        return RedirectResponse(passthrough, status_code=302)
+        return RedirectResponse(passthrough, status_code=302, headers=_VARY)
     # An X status has no whole page to offer: the error page's "full page" link would
     # just render the same conversation again.
     full_page_url = None if purifier.x_status_id(target) else target.own_path('p', '_mode=proxy')
@@ -111,30 +133,35 @@ async def purified_document(request: Request, host: str, settings: Settings = De
             fetch_x=_fetch_x,
         )
     except (purifier.PurifierError, httpx.HTTPError) as exc:
-        logger.info('purifier failed %s: %s', target.url, exc)
-        page = purifier_html.error_page('无法获取这个页面', f'{exc}', target.url, full_page_url)
-        return HTMLResponse(page, status_code=502)
+        # The page names the kind of failure; the exception behind it is only logged.
+        logger.info('purifier failed %s: %r', target.url, exc.__cause__ or exc)
+        page = purifier_html.error_page(t('reader.fetchFailed'), purifier.failure_reason(exc), target.url, full_page_url)
+        return HTMLResponse(page, status_code=502, headers=_VARY)
     logger.info('purifier %s %s', result.mode, target.url)
-    headers = {'Cache-Control': 'private, max-age=60'}
+    headers = {**_VARY, 'Cache-Control': 'private, max-age=60'}
     if settings.condenser_purifier_allow_js:
         headers['Content-Security-Policy'] = _ALLOW_JS_CSP
     return HTMLResponse(result.html, headers=headers)
 
 
-def _exchange_ticket(request: Request, settings: Settings, device_id: int) -> RedirectResponse:
+def _exchange_ticket(request: Request, settings: Settings, device_id: int, lang: str) -> RedirectResponse:
     """A valid ticket → the reader cookie for its device + a 302 to the same URL minus ``_pt`` only."""
     query, _ = purifier.strip_params(request.url.query, ('_pt',))
     location = _raw_path(request) + (f'?{query}' if query else '')
-    response = RedirectResponse(location, status_code=302)
-    response.set_cookie(
-        READER_COOKIE_NAME,
-        sign_reader_cookie(settings.condenser_secret_key, device_id),
-        max_age=READER_COOKIE_MAX_AGE,
-        httponly=True,
-        samesite='lax',
-        secure=_is_https(request),
-        path='/',
-    )
+    response = RedirectResponse(location, status_code=302, headers=_VARY)
+    for name, value in (
+        (READER_COOKIE_NAME, sign_reader_cookie(settings.condenser_secret_key, device_id)),
+        (READER_LANG_COOKIE, lang),
+    ):
+        response.set_cookie(
+            name,
+            value,
+            max_age=READER_COOKIE_MAX_AGE,
+            httponly=True,
+            samesite='lax',
+            secure=_is_https(request),
+            path='/',
+        )
     return response
 
 
@@ -143,17 +170,22 @@ async def purified_asset(request: Request, host: str, settings: Settings = Depen
     try:
         target = _target(request, '/pa/')
     except purifier.BadTargetError as exc:
-        return PlainTextResponse(str(exc), status_code=400)
+        return PlainTextResponse(str(exc), status_code=400, headers=_VARY)
     if not reader_authenticated(request, settings):
-        return HTMLResponse(purifier_html.unauthorized_page(target.url), status_code=401)
+        return HTMLResponse(purifier_html.unauthorized_page(target.url), status_code=401, headers=_VARY)
     try:
         asset = await purifier.render_asset(target, settings, own_origin=_own_origin(request), fetch_page=_fetch_page)
     except purifier.UnsupportedAssetError as exc:
-        return PlainTextResponse(str(exc), status_code=415)
+        return PlainTextResponse(str(exc), status_code=415, headers=_VARY)
     except (purifier.PurifierError, httpx.HTTPError) as exc:
-        return PlainTextResponse(f'could not fetch asset: {exc}', status_code=502)
+        logger.info('purifier asset failed %s: %r', target.url, exc.__cause__ or exc)
+        reason = purifier.failure_reason(exc)
+        return PlainTextResponse(t('reader.assetError', reason=reason), status_code=502, headers=_VARY)
     return Response(
         content=asset.body,
         media_type=asset.content_type,
-        headers={'Cache-Control': f'private, max-age={settings.condenser_purifier_asset_cache_seconds}', **ASSET_HEADERS},
+        headers={
+            'Cache-Control': f'private, max-age={settings.condenser_purifier_asset_cache_seconds}',
+            **ASSET_HEADERS,
+        },
     )

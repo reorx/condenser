@@ -166,6 +166,18 @@ struct SessionIsolationTests {
         #expect(SubscriptionSearch.filter(groups, query: "") == all)
     }
 
+    @Test("HN 默认名按界面上看到的字能搜到，英文原名也行；Following 不当账号搜")
+    func searchLocalizedNames() {
+        let sub = { SourceSub(channelID: .string($0), name: $1, username: nil, enabled: true, unread: 0) }
+        let groups = [SourceGroup(source: "hn", subscriptions: [sub("front", "Hacker News Front Page")]),
+                      SourceGroup(source: "x", subscriptions: [sub("following", nil)])]
+        for query in [String(localized: .hnFrontPageShort), "Front Page"] {
+            #expect(SubscriptionSearch.filter(groups, query: query).map(\.source) == ["hn"])
+        }
+        #expect(SubscriptionSearch.filter(groups, query: "Following").map(\.source) == ["x"])
+        #expect(SubscriptionSearch.filter(groups, query: "@following").isEmpty)
+    }
+
     @Test("RSS 异常按完整 URL 关联，解码服务端时间，原因不外泄凭据或参数")
     func rssStatus() throws {
         let json = #"""
@@ -176,9 +188,9 @@ struct SessionIsolationTests {
         let rows = try JSONDecoder.condenserAPI.decode([RSSSubscriptionStatus].self, from: Data(json.utf8))
         #expect(rows[0].nextAttemptAt != nil)
         #expect(rows[0].url == "https://a/?id=2")
-        #expect(rows[0].reason.contains("403"))
+        #expect(rows[0].reason == .rssErrorHttp("403"))
         for sensitive in ["secret", "private", "hidden", "?token"] {
-            #expect(!rows[0].reason.contains(sensitive))
+            #expect(!String(localized: rows[0].reason).contains(sensitive))
         }
         #expect(!rows[1].abnormal && !rows[2].abnormal)
     }

@@ -7,6 +7,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 import App from './App';
 import './index.css';
+import { t } from './lib/i18n';
 import { Toaster } from './components/ui/sonner';
 import { initPwaWindow } from './lib/pwa';
 import { setupUpdatePrompt } from './lib/swUpdate';
@@ -29,10 +30,10 @@ initPwaWindow();
 setupUpdatePrompt({
   registerSW,
   showUpdateToast: (confirm) => {
-    toast('发现新版本', {
-      description: '点击更新以加载最新版本',
+    toast(t('appUpdate.title'), {
+      description: t('appUpdate.description'),
       duration: Infinity,
-      action: { label: '更新', onClick: confirm },
+      action: { label: t('appUpdate.action'), onClick: confirm },
     });
   },
 });

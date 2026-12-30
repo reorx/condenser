@@ -1,5 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { uiLanguageTag } from '@/lib/i18n';
+
 export interface ChannelSummary {
   id: number;
   name: string;
@@ -41,7 +43,7 @@ export function useChannelFilter<T>(
       if (existing) existing.count += 1;
       else byId.set(cid, { id: cid, name: nameOf(item), count: 1 });
     }
-    return [...byId.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    return [...byId.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, uiLanguageTag()));
   }, [items, channelOf, nameOf]);
 
   const visible = useMemo(() => {

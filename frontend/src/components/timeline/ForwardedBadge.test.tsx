@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
+import { t } from '@/lib/i18n';
 import type { TimelineItem } from '@/lib/types';
 
 import { ForwardedBadge } from './ForwardedBadge';
@@ -22,7 +23,7 @@ describe('ForwardedBadge', () => {
     expect(container).toBeEmptyDOMElement();
 
     rerender(<ForwardedBadge item={item({ forwarded_by_me: true })} />);
-    expect(screen.getByLabelText('已转发到我的频道')).toBeInTheDocument();
+    expect(screen.getByLabelText(t('timeline:card.forwardedByMe'))).toBeInTheDocument();
   });
 
   it('ignores telegram.is_forwarded, which points the other way', () => {

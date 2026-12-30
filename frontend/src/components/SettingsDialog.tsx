@@ -12,44 +12,90 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { useAppMeta, useSetForwardChannel, useSetLanguages } from '@/hooks/useAppMeta';
+import { useAppMeta, useSetContentLanguage, useSetForwardChannel, useSetLanguages } from '@/hooks/useAppMeta';
 import { useTgStatus } from '@/hooks/useTgStatus';
 import { useVibeReader } from '@/hooks/useVibeReader';
 import { api } from '@/lib/api';
+import { t, type TextKey } from '@/lib/i18n';
+import { readLanguagePreference, setLanguagePreference } from '@/lib/language';
+import { VIBE_READER_NAME } from '@/lib/names';
+import { OPEN_LANGUAGES } from '@/lib/openLanguages';
 import { queryClient, TG_STATUS_KEY } from '@/lib/queryClient';
+import { sourceLabel } from '@/lib/sources';
 import { type Theme, useTheme } from '@/lib/theme';
 import { type UnreadIndicatorMode, useUnreadIndicator } from '@/lib/unreadIndicator';
 
-const THEME_OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
+const THEME_OPTIONS: { value: Theme; labelKey: TextKey; icon: typeof Sun }[] = [
+  { value: 'light', labelKey: 'settings:appearance.light', icon: Sun },
+  { value: 'dark', labelKey: 'settings:appearance.dark', icon: Moon },
+  { value: 'system', labelKey: 'settings:appearance.system', icon: Monitor },
 ];
 
-const UNREAD_OPTIONS: { value: UnreadIndicatorMode; label: string; icon: typeof Circle }[] = [
-  { value: 'divider', label: 'Divider', icon: Minus },
-  { value: 'dot', label: 'Dot', icon: Circle },
+const UNREAD_OPTIONS: { value: UnreadIndicatorMode; labelKey: TextKey; icon: typeof Circle }[] = [
+  { value: 'divider', labelKey: 'settings:unreadMarker.divider', icon: Minus },
+  { value: 'dot', labelKey: 'settings:unreadMarker.dot', icon: Circle },
 ];
 
-/** Offered languages (primary subtags). The backend accepts any 2-3 letter code,
- *  so growing this list is a constant edit, not a schema change. */
-const LANGUAGE_OPTIONS: { value: string; label: string }[] = [
-  { value: 'zh', label: '中文' },
-  { value: 'en', label: 'English' },
-  { value: 'ja', label: '日本語' },
-  { value: 'ko', label: '한국어' },
-];
+/** Languages For You can be filtered to (primary subtags). The backend accepts any 2-3
+ *  letter code, so growing this list is a constant edit, not a schema change. */
+const TWEET_LANGUAGES = ['zh', 'en', 'ja', 'ko'] as const;
 
 /** The one line that tells "no extension" from "extension, link off" from
  *  "extension at a protocol version we don't speak". */
 function vibeReaderStatusText(s: { available: boolean; linked: boolean; version: number | null }): string {
-  if (s.available) return s.linked ? '已连接 · 联动开启' : '已连接 · 联动关闭';
-  if (s.version != null) return `已连接 · 协议版本不匹配 (v${s.version})`;
-  return '未检测到扩展';
+  if (s.available) return s.linked ? t('settings:vibeReader.linked') : t('settings:vibeReader.unlinked');
+  if (s.version != null) return t('settings:vibeReader.versionMismatch', { version: s.version });
+  return t('settings:vibeReader.notDetected');
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return <div className="text-xs font-medium tracking-wide text-muted-foreground/70 uppercase">{children}</div>;
+}
+
+/** The device's UI language and the server's writing language. Only worth showing once
+ *  there is a second language to pick, so `SettingsDialog` gates it on `OPEN_LANGUAGES`. */
+function LanguageSettings() {
+  const preference = readLanguagePreference();
+  const meta = useAppMeta();
+  const setContentLanguage = useSetContentLanguage();
+
+  return (
+    <>
+      <div className="space-y-2">
+        <SectionLabel>{t('settings:displayLanguage.title')}</SectionLabel>
+        <div className="grid grid-cols-3 gap-1.5">
+          <SegmentedOption
+            label={t('settings:displayLanguage.system')}
+            active={preference === 'system'}
+            onClick={() => setLanguagePreference('system')}
+          />
+          {OPEN_LANGUAGES.map((language) => (
+            <SegmentedOption
+              key={language}
+              label={t(`languageName.${language}`)}
+              active={preference === language}
+              onClick={() => setLanguagePreference(language)}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <SectionLabel>{t('settings:contentLanguage.title')}</SectionLabel>
+        <div className="grid grid-cols-2 gap-1.5">
+          {OPEN_LANGUAGES.map((language) => (
+            <SegmentedOption
+              key={language}
+              label={t(`languageName.${language}`)}
+              active={(meta.data?.content_language ?? 'zh') === language}
+              onClick={() => setContentLanguage.mutate(language)}
+            />
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">{t('settings:contentLanguage.hint')}</p>
+      </div>
+    </>
+  );
 }
 
 export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -93,17 +139,17 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Settings</DialogTitle>
-          <DialogDescription>Telegram account and appearance.</DialogDescription>
+          <DialogTitle>{t('settings:title')}</DialogTitle>
+          <DialogDescription>{t('settings:description')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-2.5">
-          <SectionLabel>Telegram</SectionLabel>
+          <SectionLabel>{sourceLabel('telegram')}</SectionLabel>
           <div className="flex items-center gap-2 text-sm">
             <Phone className="size-4 text-muted-foreground" />
-            <span>{tgConnected ? (status?.phone ?? 'Connected') : 'Not connected'}</span>
+            <span>{tgConnected ? (status?.phone ?? t('settings:telegram.connected')) : t('settings:telegram.notConnected')}</span>
           </div>
           {/* Reachable only on a multi-source install: the gate no longer walls
               those off, so this is the one entry left to the Telegram login. */}
@@ -115,26 +161,26 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
               onClick={() => setConfirmTgLogout(true)}
             >
               <LogOut className="size-4" />
-              Disconnect Telegram
+              {t('settings:telegram.disconnect')}
             </Button>
           ) : (
             <Button variant="outline" size="sm" className="w-full justify-start" asChild>
               <Link to="/connect-telegram" onClick={() => onOpenChange(false)}>
                 <LogIn className="size-4" />
-                Connect Telegram
+                {t('settings:telegram.connect')}
               </Link>
             </Button>
           )}
         </div>
 
         <div className="space-y-2">
-          <SectionLabel>Appearance</SectionLabel>
+          <SectionLabel>{t('settings:appearance.title')}</SectionLabel>
           <div className="grid grid-cols-3 gap-1.5">
             {THEME_OPTIONS.map((opt) => (
               <SegmentedOption
                 key={opt.value}
                 icon={opt.icon}
-                label={opt.label}
+                label={t(opt.labelKey)}
                 active={theme === opt.value}
                 onClick={() => setTheme(opt.value)}
               />
@@ -143,13 +189,13 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
         </div>
 
         <div className="space-y-2">
-          <SectionLabel>Unread</SectionLabel>
+          <SectionLabel>{t('settings:unreadMarker.title')}</SectionLabel>
           <div className="grid grid-cols-2 gap-1.5">
             {UNREAD_OPTIONS.map((opt) => (
               <SegmentedOption
                 key={opt.value}
                 icon={opt.icon}
-                label={opt.label}
+                label={t(opt.labelKey)}
                 active={unreadMode === opt.value}
                 onClick={() => setUnreadMode(opt.value)}
               />
@@ -157,46 +203,48 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </div>
         </div>
 
+        {OPEN_LANGUAGES.length > 1 && <LanguageSettings />}
+
         <div className="space-y-2">
-          <SectionLabel>语言</SectionLabel>
+          <SectionLabel>{t('settings:tweetLanguage.title')}</SectionLabel>
           <div className="grid grid-cols-4 gap-1.5">
-            {LANGUAGE_OPTIONS.map((opt) => (
+            {TWEET_LANGUAGES.map((code) => (
               <LanguageOption
-                key={opt.value}
-                label={opt.label}
-                selected={languages.includes(opt.value)}
-                onToggle={() => toggleLanguage(opt.value)}
+                key={code}
+                label={t(`languageName.${code}`)}
+                selected={languages.includes(code)}
+                onToggle={() => toggleLanguage(code)}
               />
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">全局语言偏好；X For You 开启「按语言过滤」后只保留所选语言。</p>
+          <p className="text-xs text-muted-foreground">{t('settings:tweetLanguage.hint')}</p>
         </div>
 
         <div className="space-y-2">
-          <SectionLabel>Forward</SectionLabel>
+          <SectionLabel>{t('settings:forwardChannel.title')}</SectionLabel>
           <form
             className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               setForward.mutate(forwardChannel.trim(), {
-                onSuccess: () => toast.success('Forward channel saved'),
+                onSuccess: () => toast.success(t('settings:forwardChannel.saved')),
               });
             }}
           >
             <Input
               value={forwardChannel}
               onChange={(e) => setForwardChannel(e.target.value)}
-              placeholder="@channel or t.me/… (empty to clear)"
+              placeholder={t('settings:forwardChannel.placeholder')}
             />
             <Button type="submit" variant="outline" disabled={!forwardDirty || setForward.isPending}>
-              Save
+              {t('save')}
             </Button>
           </form>
-          <p className="text-xs text-muted-foreground">Target channel for "forward to my channel".</p>
+          <p className="text-xs text-muted-foreground">{t('settings:forwardChannel.hint')}</p>
         </div>
 
         <div className="space-y-2">
-          <SectionLabel>Vibe Reader</SectionLabel>
+          <SectionLabel>{VIBE_READER_NAME}</SectionLabel>
           {/* The switch mirrors the extension's own; flipping it only *asks* (the
               answer comes back as vibe-reader:link), so no optimistic state here.
               Disabled without a bridge: there is nobody to ask. */}
@@ -204,19 +252,17 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             <Puzzle className="size-4 text-muted-foreground" />
             <span className="flex-1">{vibeReaderStatusText(vibe)}</span>
             <Switch
-              aria-label="Vibe Reader 联动"
+              aria-label={t('settings:vibeReader.switchLabel')}
               checked={vibe.linked}
               disabled={!vibe.available}
               onCheckedChange={(v) => vibe.setLink(v)}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            开启后，从这里点开的链接会在 Vibe Reader 侧栏自动生成摘要。开关的状态由扩展保存。
-          </p>
+          <p className="text-xs text-muted-foreground">{t('settings:vibeReader.hint')}</p>
         </div>
 
         <div className="space-y-2">
-          <SectionLabel>Devices</SectionLabel>
+          <SectionLabel>{t('settings:devices.title')}</SectionLabel>
           <DeviceList />
         </div>
 
@@ -227,16 +273,16 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           onClick={() => appLock.mutate()}
         >
           <Lock className="size-4" />
-          Lock app
+          {t('settings:lockApp')}
         </Button>
 
         <ConfirmDialog
           open={confirmTgLogout}
           onOpenChange={setConfirmTgLogout}
-          title="Disconnect Telegram?"
-          description="This logs out your Telegram session — you'll sign in again with a code to read channels. Saved items remain."
+          title={t('settings:telegram.disconnectTitle')}
+          description={t('settings:telegram.disconnectDescription')}
           destructive
-          confirmLabel="Disconnect"
+          confirmLabel={t('settings:telegram.disconnectConfirm')}
           pending={tgLogout.isPending}
           onConfirm={() => tgLogout.mutate()}
         />

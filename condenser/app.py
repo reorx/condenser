@@ -5,7 +5,8 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -15,6 +16,7 @@ from starlette.types import Message, Receive, Scope, Send
 from . import db, playback, x_playback
 from .cleanup import CleanupManager
 from .config import get_settings
+from .errors import APIError
 from .hn import HNManager
 from .logconf import configure_logging
 from .routers import (
@@ -149,6 +151,11 @@ def create_app() -> FastAPI:
         db.close_db()
 
     app = FastAPI(title='Condenser', version='0.1.0', lifespan=lifespan)
+
+    @app.exception_handler(APIError)
+    async def handle_api_error(request: Request, exc: APIError):
+        return JSONResponse({'detail': exc.detail, 'code': exc.code}, status_code=exc.status_code, headers=exc.headers)
+
     # Production Caddy has no `encode` block (compression was Cloudflare's job alone);
     # the purifier's proxy pages are up to 1MB of HTML on a bad connection, so the
     # app compresses itself. Global: API JSON benefits too; binary proxies are skipped.

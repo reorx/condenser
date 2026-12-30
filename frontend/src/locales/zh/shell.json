@@ -1,0 +1,29 @@
+{
+  "serverUnreachable": "无法连接服务器",
+  "openMenu": "打开菜单",
+  "closeMenu": "关闭菜单",
+  "nav": {
+    "unread": "未读",
+    "all": "全部",
+    "saved": "收藏",
+    "forwardLog": "转发记录",
+    "search": "搜索",
+    "filters": "过滤",
+    "subscriptions": "订阅",
+    "settings": "设置"
+  },
+  "sidebar": {
+    "noSubscriptions": "暂无订阅",
+    "nothingEnabled": "订阅均已暂停",
+    "expandSource": "展开 {{source}}",
+    "collapseSource": "收起 {{source}}"
+  },
+  "vibeReader": {
+    "linked": "Vibe Reader 联动已开启",
+    "unlinked": "Vibe Reader 已连接，联动未开启",
+    "promptTitle": "检测到 Vibe Reader",
+    "promptDescription": "开启联动后，在这里打开的链接会自动在 Vibe Reader 侧栏生成摘要。",
+    "promptEnable": "开启联动",
+    "promptDismiss": "不再提示"
+  }
+}

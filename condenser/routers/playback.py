@@ -9,6 +9,7 @@ from telethon import errors
 
 from .. import db, telegram_playback, x_playback
 from ..auth import get_tg, require_auth
+from ..errors import api_error
 from ..playback import serve_playback
 from ..tg import TgManager
 
@@ -55,7 +56,7 @@ async def play_telegram(
         raise HTTPException(404, 'telegram attachment not found')
     service = tg.service
     if service is None or not service.is_authorized:
-        raise HTTPException(503, 'telegram not authorized')
+        raise api_error(503, 'telegram_unauthorized', 'telegram not authorized')
     fetch = partial(telegram_playback.fetch, service.client, tg._channel_handle(channel_id), channel_id, message_id)
     try:
         return await serve_playback(request, fetch)
@@ -64,7 +65,7 @@ async def play_telegram(
     except errors.UnauthorizedError:
         if tg.service is service:
             await tg._demote_session()
-        raise HTTPException(503, 'telegram not authorized') from None
+        raise api_error(503, 'telegram_unauthorized', 'telegram not authorized') from None
     except (errors.ChannelPrivateError, errors.ChannelInvalidError, errors.MessageIdInvalidError, ValueError):
         raise HTTPException(404, 'telegram attachment unavailable') from None
     except (TimeoutError, errors.TimedOutError):

@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "i18n:lint": "i18next-cli lint"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.6",
@@ -24,10 +25,12 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "dompurify": "^3.4.12",
+    "i18next": "^27.2.17",
     "lucide-react": "^0.474.0",
     "react": "^19.0.0",
     "react-day-picker": "^9.5.1",
     "react-dom": "^19.0.0",
+    "react-i18next": "^18.0.5",
     "react-router-dom": "^7.1.5",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.0.1"
@@ -47,6 +50,7 @@
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
     "@vitejs/plugin-react": "^4.3.4",
+    "i18next-cli": "^1.100.1",
     "jsdom": "^29.1.1",
     "react-grab": "^0.1.47",
     "tailwindcss": "^4.0.5",

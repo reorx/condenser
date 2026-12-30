@@ -8,6 +8,8 @@ import { SearchResults } from '@/components/search/SearchResults';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type SearchScope, useSearch } from '@/hooks/useSearch';
+import { fullNumber } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { isSource } from '@/lib/sources';
 import type { SearchSort, SearchStatus } from '@/lib/types';
 
@@ -80,8 +82,8 @@ export function SearchView() {
     <>
       <PageHeader
         icon={<IconBadge icon={<Search className="size-5" />} />}
-        title="Search"
-        meta={committed && query.isSuccess ? `${total.toLocaleString()} result${total === 1 ? '' : 's'}` : undefined}
+        title={t('search:title')}
+        meta={committed && query.isSuccess ? t('search:results', { count: total, value: fullNumber(total) }) : undefined}
       />
 
       <div className="relative border-b px-3 py-2 sm:px-4">
@@ -90,8 +92,8 @@ export function SearchView() {
           autoFocus
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Search everything you've archived…"
-          aria-label="Search"
+          placeholder={t('search:placeholder')}
+          aria-label={t('search:title')}
           className="h-10 pr-9 pl-9"
         />
         {draft && (
@@ -100,7 +102,7 @@ export function SearchView() {
             size="icon"
             className="absolute top-1/2 right-5 size-7 -translate-y-1/2 text-muted-foreground sm:right-6"
             onClick={() => setDraft('')}
-            aria-label="Clear search"
+            aria-label={t('search:clear')}
           >
             <X className="size-4" />
           </Button>
@@ -121,9 +123,7 @@ export function SearchView() {
       ) : (
         <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
           <Search className="size-8" />
-          <p className="text-sm">
-            Search across Telegram, Hacker News and X — including what the timeline no longer shows.
-          </p>
+          <p className="text-sm">{t('search:intro')}</p>
         </div>
       )}
     </>

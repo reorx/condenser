@@ -7,7 +7,7 @@ import Observation
 public final class RecordsStore: RecordConsumer {
     public private(set) var items: [TimelineItem] = []
     public private(set) var isLoading = false
-    public var error: String?
+    public var error: LocalizedStringResource?
     public var onUnauthorized: (@MainActor () -> Void)?
 
     let api: CondenserAPI
@@ -126,10 +126,6 @@ public final class RecordsStore: RecordConsumer {
             onUnauthorized?()
             return
         }
-        if case let APIError.http(status, detail) = error {
-            self.error = detail ?? "请求失败（\(status)）"
-        } else {
-            self.error = error.localizedDescription
-        }
+        self.error = (error as? APIError)?.message ?? .errorRequestFailed
     }
 }

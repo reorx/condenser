@@ -15,10 +15,10 @@ struct FontScaleTests {
 
     @Test("显示名：小/正常/略大/大")
     func displayNames() {
-        #expect(FontScale.small.displayName == "小")
-        #expect(FontScale.normal.displayName == "正常")
-        #expect(FontScale.large.displayName == "略大")
-        #expect(FontScale.xLarge.displayName == "大")
+        #expect(FontScale.small.displayName == .fontScaleSmall)
+        #expect(FontScale.normal.displayName == .fontScaleNormal)
+        #expect(FontScale.large.displayName == .fontScaleLarge)
+        #expect(FontScale.xLarge.displayName == .fontScaleXLarge)
     }
 
     @Test("rawValue 往返，可持久化")

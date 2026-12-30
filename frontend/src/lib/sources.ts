@@ -1,4 +1,5 @@
 import { extractUrls } from './extractUrls';
+import { t, type TextKey } from './i18n';
 import { stripTrailingMediaTco, urlEntityMap } from './xUrls';
 import type { ItemFeedbackReason, Source, SourceSub, XTweet } from './types';
 
@@ -11,20 +12,21 @@ const LABELS: Record<Source, string> = {
 
 /** The down-reason chips, in the order they are offered. Shared by the card that asks
  *  and the detail pane that reports the answer back, so the two can never drift. */
-export const FEEDBACK_REASONS: { value: ItemFeedbackReason; label: string }[] = [
-  { value: 'topic', label: '不感兴趣' },
-  { value: 'promo', label: '广告营销' },
-  { value: 'ai_slop', label: 'AI Slop' },
+export const FEEDBACK_REASONS: { value: ItemFeedbackReason; labelKey: TextKey }[] = [
+  { value: 'topic', labelKey: 'timeline:feedback.reason.topic' },
+  { value: 'promo', labelKey: 'timeline:feedback.reason.promo' },
+  { value: 'ai_slop', labelKey: 'timeline:feedback.reason.ai_slop' },
   // 钩子 + FOMO + 「save this 🔖」+ 正文钓在评论区。和「广告营销」分开：那个是卖东西，
   // 这个是钓互动，喂的通道也不同（话术是词汇级的，广告更接近意图）。标签取「博眼球」
   // 而不是直译，读者按的时候不用先在心里翻译一遍；值本身仍是那个超集。
-  { value: 'engagement_farming', label: '博眼球' },
-  { value: 'author', label: '不喜欢作者' },
+  { value: 'engagement_farming', labelKey: 'timeline:feedback.reason.engagement_farming' },
+  { value: 'author', labelKey: 'timeline:feedback.reason.author' },
 ];
 
-export const FEEDBACK_REASON_LABELS: Record<ItemFeedbackReason, string> = Object.fromEntries(
-  FEEDBACK_REASONS.map((r) => [r.value, r.label]),
-) as Record<ItemFeedbackReason, string>;
+export function feedbackReasonLabel(reason: ItemFeedbackReason): string {
+  const known = FEEDBACK_REASONS.find((r) => r.value === reason);
+  return known ? t(known.labelKey) : reason;
+}
 
 /** The X feed keys that are not account handles: the algorithmic For You timeline
  *  and the chronological "accounts you follow" one. */
@@ -112,15 +114,25 @@ export function xPreviewUrls(tweet: XTweet): string[] {
 export function sourceSubLabel(sub: SourceSub): string {
   if (sub.name) return sub.name;
   if (sub.username) return `@${sub.username}`;
-  return typeof sub.channel_id === 'number' ? `Channel ${sub.channel_id}` : String(sub.channel_id);
+  return typeof sub.channel_id === 'number' ? t('channel.numbered', { id: sub.channel_id }) : String(sub.channel_id);
 }
 
-/** Display name for a subscription row, source-aware. RSS is the exception the
- *  source-blind version cannot serve: its key is a full URL, so the generic
- *  fallback would print `https://…/feed.xml` where every other source prints a
- *  name. Used by the sidebar, the search scope menu and the feed view's header, so
- *  one feed is called the same thing in all three. */
+/** What the server names the HN subscription when it is created (`hn.py`). English and
+ *  stored, so it is swapped for localized copy here; a name the reader chose is not. */
+const HN_DEFAULT_NAME = 'Hacker News Front Page';
+
+/** Display name for a subscription row under its source's heading (sidebar, search
+ *  scope menu). RSS needs its own rule: its key is a full URL, so the generic
+ *  fallback would print `https://…/feed.xml` where every other source prints a name. */
 export function subRowLabel(source: Source, sub: SourceSub): string {
+  if (source === 'hn' && sub.name === HN_DEFAULT_NAME) return t('subscriptions:hn.frontPage');
   if (source === 'rss') return rssFeedLabel(String(sub.channel_id), sub.name);
   return sourceSubLabel(sub);
+}
+
+/** The same subscription named on its own (a menu trigger, a page title), where
+ *  "Front page" alone would not say whose. */
+export function subTitleLabel(source: Source, sub: SourceSub): string {
+  if (source === 'hn' && sub.name === HN_DEFAULT_NAME) return t('subscriptions:hn.frontPageFull');
+  return subRowLabel(source, sub);
 }

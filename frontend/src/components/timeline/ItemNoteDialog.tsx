@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Textarea } from '@/components/ui/textarea';
 import { useNote } from '@/hooks/useNote';
 import { errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import type { TimelineItem } from '@/lib/types';
 
 interface Props {
@@ -49,7 +50,7 @@ export function ItemNoteDialog({ open, onOpenChange, item, note, onSaved, onForw
           else onOpenChange(false);
         },
         // 错误按语义分：清空保存是在删除。
-        onError: (e) => toast.error(errorMessage(e, value ? '保存失败，请重试' : '删除失败，请重试')),
+        onError: (e) => toast.error(errorMessage(e, value ? t('detail:note.saveFailed') : t('detail:note.deleteFailed'))),
       },
     );
   };
@@ -64,33 +65,33 @@ export function ItemNoteDialog({ open, onOpenChange, item, note, onSaved, onForw
     >
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>条目评论</DialogTitle>
-          <DialogDescription>写给自己的看法，保存在这条内容上。</DialogDescription>
+          <DialogTitle>{t('detail:note.title')}</DialogTitle>
+          <DialogDescription>{t('detail:note.description')}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={note ? '清空保存 = 删除评论' : '对这条内容写点什么…'}
+            placeholder={note ? t('detail:note.placeholderExisting') : t('detail:note.placeholder')}
             autoFocus
             className="min-h-28"
           />
           <div className="flex items-center justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={save.isPending}>
-              取消
+              {t('cancel')}
             </Button>
             <Button
               variant="outline"
               onClick={() => submit(true)}
               // 空评论没有可预填的东西 —— 直接用转发按钮即可。
               disabled={save.isPending || !text.trim()}
-              title="先保存评论，再带着它打开转发"
+              title={t('detail:note.saveAndForwardTooltip')}
             >
               <Forward className="size-4" />
-              保存并转发
+              {t('detail:note.saveAndForward')}
             </Button>
             <Button onClick={() => submit(false)} disabled={save.isPending}>
-              {save.isPending ? <Spinner /> : '保存'}
+              {save.isPending ? <Spinner /> : t('save')}
             </Button>
           </div>
         </div>

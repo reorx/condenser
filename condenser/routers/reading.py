@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import db, records, timeline
 from ..auth import require_auth
+from ..errors import api_error
 from ..types import (
     AnnotationCreateBody,
     AnnotationPatch,
@@ -136,7 +137,7 @@ def get_records():
 @router.post('/records')
 def post_record(body: RecordBody):
     if not records.save_item(parse_key_or_422(body.key)):
-        raise HTTPException(status_code=404, detail='item not found')
+        raise api_error(404, 'item_not_found', 'item not found')
     return {'ok': True}
 
 
@@ -153,7 +154,7 @@ def post_note(body: NoteBody):
     """Set/overwrite an item's note; '' clears it. Creates the record row (with
     its snapshot, unsaved) when this is the first thing the reader wrote."""
     if not records.set_note(parse_key_or_422(body.key), body.note):
-        raise HTTPException(status_code=404, detail='item not found')
+        raise api_error(404, 'item_not_found', 'item not found')
     return {'ok': True}
 
 
@@ -165,14 +166,14 @@ def post_annotation(body: AnnotationCreateBody):
         parse_key_or_422(body.key), body.quote, body.prefix, body.suffix, body.block, body.comment
     )
     if annotation is None:
-        raise HTTPException(status_code=404, detail='item not found')
+        raise api_error(404, 'item_not_found', 'item not found')
     return {'ok': True, 'annotation': annotation}
 
 
 @router.patch('/annotations/{key}/{annotation_id}')
 def patch_annotation(key: str, annotation_id: int, body: AnnotationPatch):
     if not db.update_annotation_comment(parse_key_or_422(key), annotation_id, body.comment or None):
-        raise HTTPException(status_code=404, detail='annotation not found')
+        raise api_error(404, 'annotation_not_found', 'annotation not found')
     return {'ok': True}
 
 

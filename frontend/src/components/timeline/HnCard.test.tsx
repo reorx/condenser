@@ -4,6 +4,8 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
+import { fullDateLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { UnreadIndicatorProvider } from '@/lib/unreadIndicator';
 import { BRIDGE_NS, PROTOCOL_VERSION, listenToBridge, resetForTests } from '@/lib/vibeReader';
 import type { HnStory, LinkPreview, TimelineItem } from '@/lib/types';
@@ -92,8 +94,8 @@ describe('HnCard', () => {
     const title = screen.getByRole('link', { name: 'A story' });
     expect(title).toHaveAttribute('href', 'https://example.com/post');
     expect(screen.getByText('#3')).toBeInTheDocument();
-    expect(screen.getByText('120 points')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '45 comments' })).toHaveAttribute(
+    expect(screen.getByText(t('timeline:card.points', { count: 120 }))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t('timeline:card.comments', { count: 45 }) })).toHaveAttribute(
       'href',
       'https://news.ycombinator.com/item?id=101',
     );
@@ -101,7 +103,7 @@ describe('HnCard', () => {
 
   it('marks job posts and mutes their meta', () => {
     wrap(<HnCard item={makeItem({ type: 'job', comments_count: 0, score: 1 })} />);
-    expect(screen.getByText('Job')).toBeInTheDocument();
+    expect(screen.getByText(t('timeline:card.job'))).toBeInTheDocument();
   });
 
   it('points a self-post title at the comments page and renders its text', () => {
@@ -116,9 +118,9 @@ describe('HnCard', () => {
   it('collapses long self-post text behind a more toggle', async () => {
     const long = `<p>${'word '.repeat(200)}</p>`;
     wrap(<HnCard item={makeItem({ url: null, text: long })} />);
-    const toggle = screen.getByRole('button', { name: 'more' });
+    const toggle = screen.getByRole('button', { name: t('timeline:card.showMore') });
     await userEvent.setup().click(toggle);
-    expect(screen.getByRole('button', { name: 'less' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('timeline:card.showLess') })).toBeInTheDocument();
   });
 
   it('sanitizes self-post HTML', () => {
@@ -129,9 +131,16 @@ describe('HnCard', () => {
     expect(screen.getByText('safe')).toBeInTheDocument();
   });
 
+  it('leaves the submission out of the tooltip when it is unknown', () => {
+    const item = makeItem({ submitted_at: null });
+    wrap(<HnCard item={item} />);
+    const title = t('timeline:card.hnTimeTooltipNoSubmit', { position: fullDateLabel(item.datetime) });
+    expect(screen.getByTitle(title)).toBeInTheDocument();
+  });
+
   it('shows the submitted time and opens story details from it', () => {
     wrap(<HnCard item={makeItem()} />);
-    expect(screen.getByRole('button', { name: 'Open story details' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('timeline:card.openStoryDetails') })).toBeInTheDocument();
   });
 
   it('embeds the prefetched link preview card', () => {
@@ -154,28 +163,28 @@ describe('HnCard', () => {
   it('shows the AI summary under the title, and says that it is one', () => {
     wrap(<HnCard item={makeItem({ summary: '这篇文章讲了三件事。讨论主要在争论第二件。' })} />);
     expect(screen.getByText('这篇文章讲了三件事。讨论主要在争论第二件。')).toBeInTheDocument();
-    expect(screen.getByText('AI 摘要')).toBeInTheDocument();
+    expect(screen.getByText(t('timeline:card.aiSummary'))).toBeInTheDocument();
     // Under the title, above the meta line: the reader decides from it whether to open.
     const title = screen.getByRole('link', { name: 'A story' });
     const summary = screen.getByText('这篇文章讲了三件事。讨论主要在争论第二件。');
-    const meta = screen.getByText('120 points');
+    const meta = screen.getByText(t('timeline:card.points', { count: 120 }));
     expect(title.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(summary.compareDocumentPosition(meta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The label leads the block (iOS `AiSummaryBlock`): "a machine wrote this"
     // is met before the words, not discovered under them.
-    const label = screen.getByText('AI 摘要');
+    const label = screen.getByText(t('timeline:card.aiSummary'));
     expect(title.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(label.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows no summary block without one', () => {
     wrap(<HnCard item={makeItem()} />);
-    expect(screen.queryByText('AI 摘要')).toBeNull();
+    expect(screen.queryByText(t('timeline:card.aiSummary'))).toBeNull();
   });
 
   it('treats a whitespace-only summary as none — no block, and the preview keeps its description', () => {
     wrap(<HnCard item={makeItem({ summary: '  \n', preview: makePreview() })} />);
-    expect(screen.queryByText('AI 摘要')).toBeNull();
+    expect(screen.queryByText(t('timeline:card.aiSummary'))).toBeNull();
     expect(screen.getByText('Og description')).toBeInTheDocument();
   });
 
@@ -198,7 +207,7 @@ describe('HnCard', () => {
     wrap(<HnCard item={makeItem()} />);
     for (const link of [
       screen.getByRole('link', { name: 'A story' }),
-      screen.getByRole('link', { name: '45 comments' }),
+      screen.getByRole('link', { name: t('timeline:card.comments', { count: 45 }) }),
     ]) {
       expect(link).toHaveAttribute('data-vr-hn-id', '101');
       expect(link).toHaveAttribute('data-vr-title', 'A story');
@@ -233,10 +242,10 @@ describe('HnCard', () => {
         expect(screen.queryByLabelText(/^Vibe Reader/)).toBeNull();
 
         fromBridge({ type: 'vibe-reader:status', url: 'https://example.com/post', state: 'generating' });
-        expect(screen.getByLabelText('Vibe Reader 正在生成')).toBeInTheDocument();
+        expect(screen.getByLabelText(t('timeline:vibeReader.generating'))).toBeInTheDocument();
 
         fromBridge({ type: 'vibe-reader:status', url: 'https://news.ycombinator.com/item?id=101', state: 'done' });
-        expect(screen.getByLabelText('Vibe Reader 已就绪')).toBeInTheDocument();
+        expect(screen.getByLabelText(t('timeline:vibeReader.done'))).toBeInTheDocument();
       } finally {
         off();
       }

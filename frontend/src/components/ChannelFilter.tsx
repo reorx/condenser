@@ -4,6 +4,7 @@ import { ChannelFilterOption } from '@/components/ChannelFilterOption';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { ChannelSummary } from '@/hooks/useChannelFilter';
+import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 interface ChannelFilterProps {
@@ -30,7 +31,11 @@ export function ChannelFilter({ channels, hidden, onToggle, onClear, className }
         <Button
           variant="ghost"
           size="sm"
-          aria-label={active ? `Filter channels, ${hiddenCount} hidden` : 'Filter channels'}
+          aria-label={
+            active
+              ? t('timeline:channelFilter.labelHidden', { count: hiddenCount })
+              : t('timeline:channelFilter.label')
+          }
           className={cn(
             'h-6 gap-1 px-1.5 text-xs font-medium',
             active ? 'text-foreground' : 'text-muted-foreground',
@@ -50,7 +55,7 @@ export function ChannelFilter({ channels, hidden, onToggle, onClear, className }
         {active && (
           <div className="mt-1 border-t pt-1">
             <Button variant="ghost" size="sm" className="h-7 w-full justify-center text-xs" onClick={onClear}>
-              Show all
+              {t('showAll')}
             </Button>
           </div>
         )}
@@ -65,9 +70,9 @@ export function AllChannelsHidden({ icon: Icon, onClear }: { icon: LucideIcon; o
     <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
       <Icon className="size-8" />
       <p className="text-sm">
-        All channels are hidden by the filter.{' '}
+        {t('timeline:channelFilter.allHidden')}{' '}
         <button type="button" className="underline" onClick={onClear}>
-          Show all
+          {t('showAll')}
         </button>
       </p>
     </div>

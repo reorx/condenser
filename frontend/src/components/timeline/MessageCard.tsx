@@ -5,6 +5,7 @@ import { ChannelAvatar } from '@/components/ChannelAvatar';
 import { useSaveToggle } from '@/hooks/useSaveToggle';
 import { fullDateLabel, timeLabel } from '@/lib/format';
 import { extractUrls } from '@/lib/extractUrls';
+import { t } from '@/lib/i18n';
 import { linkify } from '@/lib/linkify';
 import { useItemDetailPane } from '@/lib/itemDetailPane';
 import { useUnreadIndicator } from '@/lib/unreadIndicator';
@@ -109,7 +110,7 @@ function MessageCardImpl({ item, channelLabel, observe, pendingKeys }: Props) {
           type="button"
           onClick={() => openPane(item)}
           title={fullDateLabel(msg.date)}
-          aria-label="Open message details"
+          aria-label={t('timeline:card.openMessageDetails')}
           className="cursor-pointer rounded underline-offset-2 transition-colors hover:text-foreground hover:underline"
         >
           <time>{timeLabel(msg.date)}</time>
@@ -120,7 +121,7 @@ function MessageCardImpl({ item, channelLabel, observe, pendingKeys }: Props) {
         <button
           type="button"
           onClick={() => save.mutate({ key: item.key, saved: !item.is_saved })}
-          aria-label={item.is_saved ? 'Remove from saved' : 'Save'}
+          aria-label={item.is_saved ? t('timeline:card.unsave') : t('timeline:card.save')}
           aria-pressed={item.is_saved}
           className={cn(
             'ml-auto rounded p-1 transition-colors hover:bg-accent hover:text-accent-foreground',
@@ -135,7 +136,7 @@ function MessageCardImpl({ item, channelLabel, observe, pendingKeys }: Props) {
         <>
           <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground/80">
             <Forward className="size-3" />
-            Forwarded
+            {t('timeline:card.forwardedMessage')}
           </div>
           <div className="mt-1 rounded-lg border bg-muted/30 p-3">
             {fwdName && <div className="text-xs font-medium text-foreground/80">{fwdName}</div>}

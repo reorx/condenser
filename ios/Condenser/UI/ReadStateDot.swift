@@ -19,11 +19,11 @@ struct ReadStateDot: View {
             if reader.readReporter.unsyncedKeys.contains(item.key) {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .foregroundStyle(Color.feedMetadata)
-                    .accessibilityLabel("已读，等待同步")
+                    .accessibilityLabel(.itemReadPending)
             } else if !item.isRead, !reader.readReporter.readKeys.contains(item.key) {
                 Circle().fill(Color.feedAction).frame(width: 7, height: 7)
                     .accessibilityElement()
-                    .accessibilityLabel("未读")
+                    .accessibilityLabel(.itemUnread)
             }
         }
     }

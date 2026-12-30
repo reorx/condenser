@@ -6,6 +6,7 @@ import { FilterGroupSection, type FilterGroup } from '@/components/filters/Filte
 import { Spinner } from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
 import { useAllFilters, useDeleteFilter } from '@/hooks/useAllFilters';
+import { t, uiLanguageTag, Trans } from '@/lib/i18n';
 import type { KeywordFilter } from '@/lib/types';
 
 function groupFilters(filters: KeywordFilter[]): FilterGroup[] {
@@ -17,7 +18,7 @@ function groupFilters(filters: KeywordFilter[]): FilterGroup[] {
       group = {
         key,
         channelId: f.channel_id,
-        title: f.channel_id === null ? 'Global' : (f.channel_title ?? 'Unknown channel'),
+        title: f.channel_id === null ? t('filters:global') : (f.channel_title ?? t('channel.unknown')),
         filters: [],
       };
       buckets.set(key, group);
@@ -29,7 +30,7 @@ function groupFilters(filters: KeywordFilter[]): FilterGroup[] {
   groups.sort((a, b) => {
     if (a.channelId === null) return -1;
     if (b.channelId === null) return 1;
-    return a.title.localeCompare(b.title);
+    return a.title.localeCompare(b.title, uiLanguageTag());
   });
   return groups;
 }
@@ -55,14 +56,12 @@ export function FiltersView() {
     <>
       <div className="flex items-start justify-between gap-3 border-b px-4 py-3 sm:px-5">
         <div>
-          <h1 className="text-base font-semibold tracking-tight">Filters</h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Exclude messages by keyword — globally or per channel (whole words; * to widen).
-          </p>
+          <h1 className="text-base font-semibold tracking-tight">{t('filters:title')}</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t('filters:description')}</p>
         </div>
         <Button size="sm" className="shrink-0" onClick={() => setCreateOpen(true)}>
           <Plus className="size-4" />
-          Create filter
+          {t('filters:create')}
         </Button>
       </div>
 
@@ -72,9 +71,9 @@ export function FiltersView() {
         </div>
       ) : groups.length === 0 ? (
         <div className="px-4 py-16 text-center text-sm text-muted-foreground">
-          <p>No filters yet.</p>
+          <p>{t('filters:empty')}</p>
           <p className="mt-1 text-xs">
-            Click <span className="font-medium">Create filter</span> to hide messages matching a keyword.
+            <Trans i18nKey="filters:emptyHint" components={{ b: <span className="font-medium" /> }} />
           </p>
         </div>
       ) : (

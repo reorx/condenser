@@ -690,3 +690,23 @@ def test_an_empty_answer_is_a_failure_not_a_summary(summary_env, monkeypatch):
 
     with pytest.raises(summary_mod.SummaryError):
         asyncio.run(summary_mod.summarize_entry('T', 'body', settings, client=_mock_client(handler)))
+
+
+async def test_language_switch_only_changes_new_summaries(summary_env, monkeypatch):
+    settings = configure(monkeypatch)
+    seen = []
+
+    async def capture(system, user, settings, client):
+        seen.append((system, user))
+        return 'English' if 'English' in system else '中文'
+
+    monkeypatch.setattr(summary_mod, 'complete', capture)
+    old = seed_entry('old')
+    await summary_mod.run_round(settings)
+    db.set_meta('content_language', 'en')
+    new = seed_entry('new')
+    await summary_mod.run_round(settings)
+    assert len(seen) == 2
+    assert '用中文' in seen[0][0] and 'English' in seen[1][0] and 'Entry new' in seen[1][1]
+    assert reload_entry(old).summary == '中文' and reload_entry(old).summary_model.endswith(':zh')
+    assert reload_entry(new).summary == 'English' and reload_entry(new).summary_model.endswith(':en')

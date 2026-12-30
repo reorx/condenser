@@ -44,7 +44,7 @@ struct ForwardComposer: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let target = draft.target {
-                Text("转发到 \(target)")
+                Text(.forwardToTarget(target))
                     .readingFont(.headline)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -52,9 +52,9 @@ struct ForwardComposer: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .navigationTitle("转发到频道")
+        .navigationTitle(.forwardTitle)
         .navigationBarTitleDisplayMode(.inline)
-        .editorExit(draft.exit, discard: "放弃附言修改", pushed: back != nil, leave: back ?? finish)
+        .editorExit(draft.exit, discard: .forwardDiscard, pushed: back != nil, leave: back ?? finish)
         .task {
             await loadTarget()
             #if DEBUG
@@ -70,43 +70,47 @@ struct ForwardComposer: View {
     @ViewBuilder private var content: some View {
         switch draft.phase {
         case .loading:
-            ProgressView("正在读取转发频道…")
+            ProgressView(.forwardLoadingChannel)
         case .notConfigured, .loadFailed:
-            Text(draft.message).readingFont(.body)
+            message.readingFont(.body)
             if draft.phase == .loadFailed {
-                Button("重试") { Task { await loadTarget() } }.buttonStyle(.bordered)
+                Button(.commonRetry) { Task { await loadTarget() } }.buttonStyle(.bordered)
             }
         case .ready, .sending:
             composer
         case .sent, .unknown:
-            Text(draft.message).readingFont(.headline)
+            message.readingFont(.headline)
             if case let .sent(result) = draft.phase, let url = URL(string: result.link) {
-                Button("在 Telegram 打开") {
+                Button(.commonOpenInTelegram) {
                     openExternalURL(url) { safari = SafariItem(url: $0) }
                 }
                 .buttonStyle(.bordered)
             }
-            Button("完成", action: finish).buttonStyle(.borderedProminent)
+            Button(.commonDone, action: finish).buttonStyle(.borderedProminent)
         }
+    }
+
+    @ViewBuilder private var message: some View {
+        if let message = draft.message { Text(message) }
     }
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(isTelegram ? "附言会与原消息链接一起发布。留空则原样转发。" : "附言会与标题和链接一起发布。留空则只发标题和链接。")
+            Text(isTelegram ? .forwardCaptionHelpTelegram : .forwardCaptionHelpLink)
                 .readingFont(.footnote)
                 .foregroundStyle(.secondary)
             if back != nil {
-                Text("笔记已保存，修改附言不会改动笔记。")
+                Text(.forwardNoteKept)
                     .readingFont(.footnote)
                     .foregroundStyle(.secondary)
             }
             TextEditor(text: $draft.comment)
                 .editorStyle()
                 .focused($focused)
-                .accessibilityLabel("附言（选填）")
+                .accessibilityLabel(.forwardCaption)
                 .overlay(alignment: .topLeading) {
                     if draft.comment.isEmpty {
-                        Text("附言（选填）")
+                        Text(.forwardCaption)
                             .readingFont(.body)
                             .foregroundStyle(.secondary)
                             .padding(.top, 14).padding(.leading, 11)
@@ -118,7 +122,7 @@ struct ForwardComposer: View {
                 Text(error).readingFont(.footnote).foregroundStyle(.red)
             }
             if draft.phase == .sending {
-                ProgressView("正在转发…").frame(maxWidth: .infinity)
+                ProgressView(.forwardSending).frame(maxWidth: .infinity)
             } else {
                 Button {
                     focused = false
@@ -126,7 +130,7 @@ struct ForwardComposer: View {
                         await draft.send { try await reader.api.forwardItem(key: itemKey, comment: $0) }
                     }
                 } label: {
-                    Text("确认转发").frame(maxWidth: .infinity)
+                    Text(.forwardConfirm).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
             }

@@ -37,6 +37,7 @@ SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=tab/saved \
 
 - 样本只监听回环，300 条内容，写入只留在进程内，拒绝转发。可用 `--offline` 配合全新隔离容器测首次离线。样本仅提供占位图片，没有可拖动的 MP4。不要把样本错误页当作播放成功。
 - 从 `tab/timeline` 或 `tab/saved` 点进详情验证回写。直跳详情有空操作回调，只适合看布局。点空星再去星，核对有笔记的行仍在。直接转发和保存并转发都停在确认页。关闭详情后检查位置。
+- 换语言看界面：在 launch 命令末尾加 `-AppleLanguages "(en-US)" -AppleLocale en_US`，中文用 `zh-Hans-CN` 和 `zh_CN`，只影响这一次启动。界面上出现 `settings.title` 这样的键名，说明当前语言没有资源。
 - 停止服务用 Ctrl+C。卸载本次安装的 `xcrun simctl uninstall "$SIM_ID" com.reorx.condenser.samples`，确认无其他会话占用后执行 `mac-dev-cleanup --only sim`。截图放本任务临时目录的 screenshots 子目录。
 - 按修改选一组串行运行。播放服务端用 `uv run pytest tests/test_playback.py tests/test_playback_telegram.py`，客户端用 `make -C ios test FILTER='MediaTargetTests|PlaybackTests'`，阅读更新用 `make -C ios test FILTER='ReadingListTests|RecordSyncTests'`，图片与隔离用 `make -C ios test FILTER='ImageLoadingTests|SessionIsolationTests'`。
 
@@ -182,7 +183,6 @@ xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --bat
 别落盘）拿 cookie → `POST /api/auth/device` 拿 token → 用 `CONDENSER_DEBUG_SERVER` /
 `_TOKEN` / `_ROUTE=settings` 启动 → 截图 → `DELETE /api/auth/devices/{id}`。
 
-2026-08-16 的定稿是四张：浅色时间线、深色时间线、收藏页、设置页。设置页截图里有两处
-已知但没修的东西，重拍前先看一眼是不是已经解决：tab 栏 `Timeline` 是英文而另外三个是
-中文（2026-11-15 仍如此）；半透明 tab 栏下面会透出「设备」区的红色删除按钮残影（iOS 原生
+2026-08-16 的定稿是四张：浅色时间线、深色时间线、收藏页、设置页。设置页截图里有一处
+已知但没修的东西，重拍前先看一眼是不是已经解决：半透明 tab 栏下面会透出「设备」区的红色删除按钮残影（iOS 原生
 半透明栏的正常表现，不是渲染 bug，但静态图里看着像）。

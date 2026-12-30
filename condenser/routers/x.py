@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from .. import db, forwards, preview, records, x
 from ..auth import require_auth
+from ..errors import api_error
 from ..config import Settings, get_settings
 from ..items import x_envelope
 from ..sources import x as x_source
@@ -33,14 +34,14 @@ def _require_source_enabled(settings: Settings) -> None:
     """With the master switch off nothing should be archived — accepting a subscribe
     or a push would report success while the source is meant to be inert."""
     if not settings.condenser_x_enabled:
-        raise HTTPException(status_code=503, detail='x source is disabled by server config (CONDENSER_X_ENABLED)')
+        raise api_error(503, 'source_disabled', 'x source is disabled by server config (CONDENSER_X_ENABLED)')
 
 
 def _normalize_or_422(channel_id: str) -> str:
     try:
         return x.normalize_channel_id(channel_id)
     except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise api_error(422, 'invalid_handle', str(e))
 
 
 @router.get('/sources/x/subscriptions')
@@ -65,7 +66,7 @@ def patch_x_subscription(channel_id: str, body: XSubscriptionPatch, settings: Se
     channel_id = _normalize_or_422(channel_id)
     sub = db.get_x_subscription(channel_id)
     if sub is None:
-        raise HTTPException(status_code=404, detail='x subscription not found')
+        raise api_error(404, 'subscription_not_found', 'x subscription not found')
     if body.enabled:
         _require_source_enabled(settings)
     config = None
@@ -80,7 +81,7 @@ def patch_x_subscription(channel_id: str, body: XSubscriptionPatch, settings: Se
 def delete_x_subscription(channel_id: str):
     channel_id = _normalize_or_422(channel_id)
     if db.get_x_subscription(channel_id) is None:
-        raise HTTPException(status_code=404, detail='x subscription not found')
+        raise api_error(404, 'subscription_not_found', 'x subscription not found')
     # unsubscribe stops the probe fetching it; archived tweets are kept (TG/HN semantics)
     db.delete_x_subscription(channel_id)
     return {'ok': True}
@@ -159,7 +160,7 @@ def get_x_tweet(tweet_id: int):
         return records.stamp_notes(forwards.stamp([envelope]))[0]
     saved = records.x_article(tweet_id)
     if saved is None:
-        raise HTTPException(status_code=404, detail='x tweet not found')
+        raise api_error(404, 'item_not_found', 'x tweet not found')
     return forwards.stamp([saved])[0]
 
 

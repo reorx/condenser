@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { t } from '@/lib/i18n';
+import { suggestionName } from '@/test/filterCopy';
 import type { FilterPreviewResult as FilterPreviewResultData } from '@/lib/types';
 
 import { FilterPreviewResult } from './FilterPreviewResult';
@@ -30,35 +32,38 @@ describe('FilterPreviewResult', () => {
     renderResult(result({ matched: 2, near_misses: NEAR_MISS }));
     expect(
       screen.getByText(
-        /76 more messages only contain "arc" inside a longer word, like "archives"\. They stay visible\./,
+        t('filters:preview.nearMissMore', { count: 76, keyword: 'arc', example: 'archives' }),
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Use arc*' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: suggestionName('arc*') })).toBeInTheDocument();
   });
 
   it('hands the suggestion to onUseSuggestion when clicked', async () => {
     const { onUseSuggestion } = renderResult(result({ matched: 2, near_misses: NEAR_MISS }));
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Use arc*' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: suggestionName('arc*') }));
     expect(onUseSuggestion).toHaveBeenCalledWith('arc*');
   });
 
   it('still shows the near-miss line when nothing matches strictly', () => {
     renderResult(result({ near_misses: { count: 10, core: 'arc', example: 'research', suggestion: '*arc*' } }));
-    expect(screen.getByText(/No matches in the last 1000 messages/)).toBeInTheDocument();
+    expect(screen.getByText(t('filters:preview.noMatchGlobal', { count: 1000 }))).toBeInTheDocument();
     // "more" only makes sense on top of real matches.
-    expect(screen.getByText(/^10 messages only contain "arc"/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Use *arc*' })).toBeInTheDocument();
+    expect(screen.getByText(t('filters:preview.nearMiss', { count: 10, keyword: 'arc', example: 'research' }))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: suggestionName('*arc*') })).toBeInTheDocument();
   });
 
-  it('uses the singular for a single near miss', () => {
+  it('says "more" when there are matches too', () => {
     renderResult(result({ matched: 3, near_misses: { ...NEAR_MISS, count: 1 } }));
-    expect(screen.getByText(/^1 more message only contains "arc"/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        t('filters:preview.nearMissMore', { count: 1, keyword: NEAR_MISS.core, example: NEAR_MISS.example }),
+      ),
+    ).toBeInTheDocument();
   });
 
   it('omits the near-miss line when the server returns null', () => {
     renderResult(result({ matched: 2 }));
-    expect(screen.queryByText(/inside a longer word/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Use / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('highlights each sample from its server ranges', () => {

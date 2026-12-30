@@ -1,0 +1,170 @@
+{
+  "title": "条目详情",
+  "subtitle": {
+    "hn": "查看这篇 Hacker News 帖子的详细信息。",
+    "x": "查看这条推文的详细信息。",
+    "rss": "查看这篇文章的详细信息。",
+    "telegram": "查看这条消息的详细信息。"
+  },
+  "actions": {
+    "save": "收藏",
+    "saved": "已收藏",
+    "saveFailed": "收藏失败",
+    "unsaveFailed": "取消收藏失败",
+    "note": "笔记",
+    "forward": "转发",
+    "hide": "隐藏",
+    "hideTooltip": "在所有设备的时间线中永久隐藏此条目",
+    "hidden": "已隐藏",
+    "hiddenDescription": "此条目将从所有设备的时间线中移除。",
+    "undoHide": "撤销",
+    "hideFailed": "隐藏失败",
+    "openHn": "打开 HN 评论",
+    "openX": "打开原推",
+    "openRss": "打开原文",
+    "openTelegram": "在 Telegram 中打开原消息"
+  },
+  "linkPreview": {
+    "title": "链接预览",
+    "loadFailed": "链接预览加载失败。",
+    "emptyHn": "这篇帖子没有外部链接，可在 Hacker News 查看讨论。",
+    "emptyX": "该推文没有外部链接。",
+    "emptyRss": "这篇文章没有原文链接。",
+    "emptyTelegram": "消息中没有链接。"
+  },
+  "body": {
+    "loading": "正在加载全文…",
+    "loadFailed": "正文加载失败",
+    "xArticleMissing": "暂无长文正文"
+  },
+  "label": {
+    "channel": "频道",
+    "author": "作者",
+    "publishedAt": "发布时间",
+    "editedAt": "编辑时间",
+    "forwardedFrom": "转发自",
+    "media": "媒体",
+    "itemId": "条目 ID",
+    "xSource": "来源",
+    "fetchedAt": "抓取时间",
+    "engagement": "互动",
+    "retweetedFrom": "转推自",
+    "quotedTweet": "引用推文",
+    "reply": "回复",
+    "feedback": "我的反馈",
+    "verdict": "判定",
+    "feed": "订阅源",
+    "feedUrl": "订阅地址",
+    "sortedAt": "排序时间",
+    "source": "来源",
+    "submittedAt": "提交时间",
+    "frontPageAt": "上榜时间",
+    "includedAt": "入选时间",
+    "popularity": "热度",
+    "rank": "排名",
+    "domain": "域名"
+  },
+  "value": {
+    "unknownSource": "未知来源",
+    "unknownAuthor": "未知作者",
+    "mediaCount_other": "{{count}} 项",
+    "xForYouSource": "X · For You（算法推荐）",
+    "xLikes_other": "{{value}} 喜欢",
+    "xRetweets_other": "{{value}} 转推",
+    "xReplies_other": "{{value}} 回复",
+    "isReply": "该推文是一条回复",
+    "feedbackMore": "多看这类",
+    "feedbackLess": "少看这类",
+    "untrustedTime": "发布时间不可靠，已按抓取时间排序",
+    "job": "（招聘）",
+    "hnPoints_other": "{{count}} 分",
+    "hnComments_other": "{{count}} 条评论",
+    "dailyRank": "当日 #{{rank}}",
+    "peakRank": "首页最高 #{{rank}}"
+  },
+  "verdict": {
+    "overall": {
+      "positive": "推荐",
+      "neutral": "中性",
+      "negative": "可能不感兴趣"
+    },
+    "vote": {
+      "positive": "正向",
+      "neutral": "中性",
+      "negative": "负向"
+    },
+    "signal": {
+      "author": "作者记录",
+      "topic": "话题相似",
+      "attributes": "内容属性",
+      "words": "词面特征"
+    },
+    "attribute": {
+      "promo_cta": "推销引流",
+      "engagement_bait": "诱导互动",
+      "thread_bait": "推文串引流",
+      "ai_slop": "AI 讲解腔",
+      "listicle": "清单盘点",
+      "emoji_spam": "滥用表情",
+      "humblebrag": "炫耀成就",
+      "outrage": "煽动愤怒",
+      "poll_bait": "诱导投票",
+      "giveaway": "互动抽奖",
+      "crypto_shill": "币圈推广",
+      "dropshipping": "电商带货"
+    },
+    "reason": {
+      "outOfDomain": "与已反馈或收藏的推文差异较大，暂不判定",
+      "noText": "没有可供判定的文字"
+    },
+    "score": "得分 {{score}}",
+    "neighborTooltip": "{{id}} · 距离 {{distance}}",
+    "neighborsTitle": "判定参考的相似推文",
+    "signalsTitle": "各信号投票",
+    "authorHistory": "@{{handle}} · 正向 {{more}} 分，负向 {{less}} 分",
+    "observing": "观察中（不参与投票）"
+  },
+  "note": {
+    "title": "我的笔记",
+    "description": "笔记仅自己可见。选择「保存并转发」会把笔记填入附言，发布前可以修改。",
+    "placeholder": "写下你的笔记…",
+    "placeholderExisting": "清空后保存即可删除笔记",
+    "saveAndForward": "保存并转发",
+    "saveAndForwardTooltip": "先保存笔记，再将笔记作为附言填入转发窗口",
+    "saveFailed": "保存失败，请重试",
+    "deleteFailed": "删除失败，请重试",
+    "savedNeedsForwardChannel": "笔记已保存。请先在设置中填写转发频道。"
+  },
+  "highlight": {
+    "create": "高亮",
+    "createFailed": "高亮失败，请重试",
+    "delete": "删除",
+    "deleteFailed": "删除失败，请重试",
+    "deleteNamed": "删除高亮",
+    "unmatchedTitle": "失效的高亮",
+    "unmatchedHint": "原文已变，引文保留"
+  },
+  "highlightNote": {
+    "action": "批注",
+    "title": "高亮批注",
+    "description": "批注仅自己可见。",
+    "placeholder": "为这段高亮添加批注…",
+    "placeholderExisting": "清空后保存会删除批注，保留高亮",
+    "saveFailed": "批注保存失败，请重试",
+    "confirm": "保存批注"
+  },
+  "forward": {
+    "title": "转发到频道",
+    "descriptionTelegram": "附言会与原消息链接一起发布。留空则原样转发。",
+    "descriptionOther": "附言会显示在转发内容之前，频道读者都能看到。",
+    "captionPlaceholderTelegram": "附言（选填）",
+    "captionPlaceholderOther": "附言（选填）",
+    "confirm": "确认转发",
+    "sentWithCaption": "已将条目和附言转发到频道",
+    "sent": "已转发到频道",
+    "sentNotRecorded": "已发送，但未能保存转发记录",
+    "open": "打开",
+    "failed": "转发失败",
+    "needsForwardChannel": "请先在设置中填写转发频道"
+  }
+}

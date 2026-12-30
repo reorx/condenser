@@ -66,7 +66,7 @@ struct MacSidebarToggleButton: View {
         Button {
             hidden.toggle()
         } label: {
-            Label(hidden ? "显示侧栏" : "隐藏侧栏", systemImage: "sidebar.leading")
+            Label(hidden ? .sidebarShow : .sidebarHide, systemImage: "sidebar.leading")
         }
         .keyboardShortcut(withShortcut ? KeyboardShortcut("s", modifiers: [.command, .option]) : nil)
     }
@@ -89,7 +89,7 @@ private struct MacSidebarToolbar: ViewModifier {
             content.toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     MacSidebarToggleButton()
-                        .help("显示/隐藏侧栏（⌥⌘S）")
+                        .help(.sidebarToggleHelp)
                 }
             }
         } else {

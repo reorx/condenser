@@ -21,46 +21,47 @@ struct SettingsScreen: View {
             Section {
                 fontScaleSlider
                 FontScalePreviewCard(scale: fontScale)
-                LabeledContent("主题", value: "跟随系统")
-                Toggle("阅读代理", isOn: $purifierEnabled)
+                LabeledContent { Text(.settingsAppearanceSystem) } label: { Text(.settingsAppearance) }
+                if InterfaceLanguageRow.isAvailable { InterfaceLanguageRow() }
+                Toggle(.settingsReaderProxy, isOn: $purifierEnabled)
                     .frame(minHeight: 44)
                     .onChange(of: purifierEnabled) { _, on in
                         if on { Purifier.shared.prefetchIfNeeded() }
                     }
             } header: {
-                Text("阅读")
+                Text(.settingsReading)
             } footer: {
-                Text("网页和 X 帖子可用阅读代理。X 主页、Telegram 链接和底栏的 X 图标直达原站。")
+                Text(.settingsReadingHelp)
                     .foregroundStyle(Color(uiColor: .label))
             }
             forwardSection
-            Section("服务器和设备") {
-                LabeledContent("地址", value: auth.serverURL?.absoluteString ?? "—")
-                LabeledContent("设备名", value: auth.deviceName ?? Platform.deviceName)
+            Section(.settingsServerAndDevice) {
+                LabeledContent { Text(auth.serverURL?.absoluteString ?? "—") } label: { Text(.settingsServerAddress) }
+                LabeledContent { Text(auth.deviceName ?? Platform.deviceName) } label: { Text(.commonDeviceName) }
             }
             Section {
-                LabeledContent("版本", value: appVersion)
-                Button("退出登录", role: .destructive) { confirmSignOut = true }
+                LabeledContent { Text(appVersion) } label: { Text(.settingsVersion) }
+                Button(.settingsSignOut, role: .destructive) { confirmSignOut = true }
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .disabled(signingOut || draft.saving)
-                    .alert("退出登录？", isPresented: $confirmSignOut) {
-                        Button("退出登录", role: .destructive) {
+                    .alert(.settingsSignOutConfirm, isPresented: $confirmSignOut) {
+                        Button(.settingsSignOut, role: .destructive) {
                             signingOut = true
                             Task {
                                 await reader.readReporter.flushNow()
                                 if auth.reader === reader { auth.signOut() }
                             }
                         }
-                        Button("取消", role: .cancel) {}
+                        Button(.commonCancel, role: .cancel) {}
                     } message: {
-                        Text("将清除本机的登录凭据、阅读位置和缓存，保留服务器地址和字号。服务器上的收藏和笔记不受影响。")
+                        Text(.settingsSignOutWarning)
                     }
             } footer: {
-                Text("如需撤销设备授权，请在网页版设置中操作。")
+                Text(.settingsRevokeHelp)
                     .foregroundStyle(Color(uiColor: .label))
             }
         }
-        .readerNavigationTitle("设置")
+        .readerNavigationTitle(.navSettings)
         .macSidebarToggleToolbar()
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -72,8 +73,8 @@ struct SettingsScreen: View {
 
     private var forwardSection: some View {
         Section {
-            TextField("@channel 或 t.me 链接", text: Binding(get: { draft.text }, set: { draft.edit($0) }))
-                .accessibilityLabel("转发目标")
+            TextField(text: Binding(get: { draft.text }, set: { draft.edit($0) })) { Text(.settingsForwardChannelPlaceholder) }
+                .accessibilityLabel(.settingsForwardChannel)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .frame(minHeight: 44)
@@ -81,26 +82,27 @@ struct SettingsScreen: View {
             Button {
                 requestSave()
             } label: {
-                Text(draft.saving ? "正在保存" : (draft.requiresClearConfirmation ? "清空转发目标" : "保存"))
+                Text(draft.saving ? .settingsForwardChannelSaving
+                    : draft.requiresClearConfirmation ? .settingsForwardChannelClear : .commonSave)
                     .frame(minHeight: 44)
             }
-            .alert("清空转发目标？", isPresented: $confirmClear) {
-                Button("清空转发目标", role: .destructive) { save(confirmClear: true) }
-                Button("取消", role: .cancel) {}
+            .alert(.settingsForwardChannelClearConfirm, isPresented: $confirmClear) {
+                Button(.settingsForwardChannelClear, role: .destructive) { save(confirmClear: true) }
+                Button(.commonCancel, role: .cancel) {}
             } message: {
-                Text("所有设备都将无法转发到频道，直到重新设置目标。已发送的消息不会删除。")
+                Text(.settingsForwardChannelClearWarning)
             }
         } header: {
-            Text("转发目标")
+            Text(.settingsForwardChannel)
         } footer: {
             if let error = draft.error {
                 Label(error, systemImage: "exclamationmark.circle")
                     .accessibilityFocused($statusFocused)
             } else if draft.saved {
-                Label(draft.text.isEmpty ? "已清空转发目标" : "已保存", systemImage: "checkmark")
+                Label(draft.text.isEmpty ? .settingsForwardChannelCleared : .settingsForwardChannelSaved, systemImage: "checkmark")
                     .accessibilityFocused($statusFocused)
             } else {
-                Text("设置转发到的频道。删除内容后可清空转发目标。")
+                Text(.settingsForwardChannelHelp)
                     .foregroundStyle(Color(uiColor: .label))
             }
         }
@@ -134,7 +136,7 @@ struct SettingsScreen: View {
     /// 离散滑块（4 档）+ 档位标签；标签可直接点选
     private var fontScaleSlider: some View {
         VStack(spacing: 4) {
-            LabeledContent("阅读字号", value: fontScale.displayName)
+            LabeledContent { Text(fontScale.displayName) } label: { Text(.settingsFontSize) }
             Slider(
                 value: Binding(
                     get: { Double(fontScale.sliderIndex) },
@@ -142,7 +144,7 @@ struct SettingsScreen: View {
                 in: 0...Double(FontScale.allCases.count - 1),
                 step: 1)
             .frame(minHeight: 44)
-            .accessibilityLabel("阅读字号")
+            .accessibilityLabel(.settingsFontSize)
             .accessibilityValue(fontScale.displayName)
             let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
             layout {
@@ -164,6 +166,25 @@ struct SettingsScreen: View {
     }
 }
 
+/// 界面语言由系统的单 app 语言设置决定，这里只负责带路，app 内不做切换。
+private struct InterfaceLanguageRow: View {
+    /// 英文资源写好之前不显示这一行：只有一种语言时系统设置里没有可选项
+    static let isAvailable = false
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if Platform.isMac {
+            LabeledContent { Text(.settingsDisplayLanguagePath) } label: { Text(.settingsDisplayLanguage) }
+        } else {
+            Button(.settingsDisplayLanguage) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            }
+            .frame(minHeight: 44)
+        }
+    }
+}
+
 /// 与时间线共用字号档位和文字样式，静态预览无需频道数据。
 private struct FontScalePreviewCard: View {
     let scale: FontScale
@@ -177,15 +198,15 @@ private struct FontScalePreviewCard: View {
                     .fill(Color.feedAction.opacity(0.12))
                     .frame(width: 36, height: 36)
                     .overlay {
-                        Text("凝")
+                        Text(.settingsPreviewAvatar)
                             .font(.system(size: 36 * 0.45, weight: .semibold))
                             .foregroundStyle(Color.feedAction)
                     }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Condenser 精选")
+                    Text(.settingsPreviewChannel)
                         .readingFont(.feedBody, weight: contrast == .increased ? .bold : .semibold)
-                    Text("5 分钟前")
+                    Text(.settingsPreviewTime)
                         .readingFont(.footnote)
                         .foregroundStyle(Color.feedMetadata)
                 }
@@ -194,7 +215,7 @@ private struct FontScalePreviewCard: View {
                     .frame(width: 44, height: 44)
                     .accessibilityHidden(true)
             }
-            Text("这是消息卡片的字号预览。滑动上方滑块，正文会像这样实时缩放，方便找到最舒适的阅读大小。")
+            Text(.settingsPreviewBody)
                 .readingFont(.feedBody)
         }
         .padding(.vertical, 4)

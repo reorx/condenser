@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { api, errorMessage } from '@/lib/api';
 import { fullDateLabel } from '@/lib/format';
+import { t, Trans } from '@/lib/i18n';
 import type { RssStatus, RssSubscription } from '@/lib/types';
 
 import { RssSubscriptionRow } from './RssSubscriptionRow';
@@ -81,23 +82,25 @@ export function RssSection() {
     mutationFn: api.rssSubscribe,
     onSuccess: (sub) => {
       setUrl('');
-      toast.success(`已订阅 ${sub.name ?? sub.url} —— 马上抓一轮`);
+      toast.success(t('subscriptions:rss.subscribed', { name: sub.name ?? sub.url }));
       invalidate();
     },
-    onError: (e) => toast.error(errorMessage(e, '订阅失败')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:rss.subscribeFailed'))),
   });
   const importOpml = useMutation({
     mutationFn: api.rssImportOpml,
     onSuccess: (r) => {
       // All three counts, always: "added 40" alone hides that 12 were unusable.
-      toast.success(`导入完成：新增 ${r.added} 个，已有 ${r.skipped_existing} 个，无法识别 ${r.invalid} 个`);
+      toast.success(
+        t('subscriptions:rss.imported', { added: r.added, existing: r.skipped_existing, invalid: r.invalid }),
+      );
       invalidate();
     },
-    onError: (e) => toast.error(errorMessage(e, 'OPML 导入失败')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:rss.importFailed'))),
   });
   const setEnabled = useMutation({
     mutationFn: ({ url: feedUrl, enabled }: { url: string; enabled: boolean }) => api.rssSetEnabled(feedUrl, enabled),
-    onError: (e) => toast.error(errorMessage(e, '更新失败')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:rss.updateFailed'))),
     onSettled: invalidate,
   });
   const refresh = useMutation({
@@ -105,17 +108,20 @@ export function RssSection() {
     onSuccess: (r) => {
       // The outcome in words, because the click was a question ("is it back?"):
       // the error verbatim on failure, the count on success.
-      const label = r.subscription.name ?? r.subscription.url;
-      if (r.ok) toast.success(`${label} 抓取成功${r.new > 0 ? `，新增 ${r.new} 条` : '，无新内容'}`);
-      else toast.error(`${label} 仍然失败：${r.subscription.last_error ?? '未知错误'}`);
+      const name = r.subscription.name ?? r.subscription.url;
+      if (!r.ok) {
+        const error = r.subscription.last_error ?? t('subscriptions:rss.unknownError');
+        toast.error(t('subscriptions:rss.stillFailing', { name, error }));
+      } else if (r.new > 0) toast.success(t('subscriptions:rss.fetchedNew', { name, count: r.new }));
+      else toast.success(t('subscriptions:rss.fetchedNothing', { name }));
     },
-    onError: (e) => toast.error(errorMessage(e, '抓取失败')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:rss.fetchFailed'))),
     onSettled: invalidate,
   });
   const unsubscribe = useMutation({
     mutationFn: api.rssUnsubscribe,
-    onSuccess: () => toast.success('已退订 —— 已存档的条目保留'),
-    onError: (e) => toast.error(errorMessage(e, '退订失败')),
+    onSuccess: () => toast.success(t('subscriptions:rss.unsubscribed')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:rss.unsubscribeFailed'))),
     onSettled: invalidate,
   });
 
@@ -133,14 +139,10 @@ export function RssSection() {
     <section>
       <div className="space-y-3 border-b px-4 py-3 sm:px-5">
         <p className="text-xs text-muted-foreground">
-          标准 RSS / Atom 订阅，服务端按 <span className="font-medium">条件请求</span> 定时轮询（多数轮次是
-          304，所以上百个 feed 也很便宜）。 首次订阅时超过一周的旧文章直接归档为已读，只有一周内的进未读。
-          连续失败的 feed 会指数退避（最长一周一次）并标为「异常」，不会自动退订或暂停。
+          <Trans i18nKey="subscriptions:rss.description" components={{ b: <span className="font-medium" /> }} />
         </p>
         {disabled && (
-          <p className="text-xs text-destructive">
-            服务端已禁用 RSS 信源（CONDENSER_RSS_ENABLED=false），订阅与轮询都不会运行。
-          </p>
+          <p className="text-xs text-destructive">{t('subscriptions:rss.disabled')}</p>
         )}
         <div className="flex flex-wrap items-center gap-2">
           <form
@@ -153,14 +155,14 @@ export function RssSection() {
             <Input
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://example.com/feed.xml"
+              placeholder={t('subscriptions:rss.urlPlaceholder')}
               className="h-8 w-64"
               disabled={disabled}
-              aria-label="Feed URL"
+              aria-label={t('subscriptions:rss.urlLabel')}
             />
             <Button type="submit" variant="outline" size="sm" disabled={!url.trim() || disabled}>
               {subscribe.isPending ? <Spinner className="size-4" /> : <Plus className="size-4" />}
-              Add feed
+              {t('subscriptions:rss.add')}
             </Button>
           </form>
           <Button
@@ -170,7 +172,7 @@ export function RssSection() {
             onClick={() => fileInput.current?.click()}
           >
             {importOpml.isPending ? <Spinner className="size-4" /> : <Upload className="size-4" />}
-            Import OPML
+            {t('subscriptions:rss.importOpml')}
           </Button>
           <input
             ref={fileInput}
@@ -187,7 +189,7 @@ export function RssSection() {
           <Spinner className="size-5 text-muted-foreground" />
         </div>
       ) : rows.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-muted-foreground sm:px-5">还没有 RSS 订阅。</p>
+        <p className="px-4 py-8 text-center text-sm text-muted-foreground sm:px-5">{t('subscriptions:rss.empty')}</p>
       ) : (
         <div className="divide-y">
           {rows.map((sub) => (
@@ -209,10 +211,10 @@ export function RssSection() {
       <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Unsubscribe from this feed?"
-        description="停止轮询，已存档的条目保留。重新订阅会从上次的位置续抓，不会重下已有的窗口。"
+        title={t('subscriptions:unsubscribeFeedTitle')}
+        description={t('subscriptions:rss.unsubscribeDescription')}
         destructive
-        confirmLabel="Unsubscribe"
+        confirmLabel={t('subscriptions:unsubscribe')}
         pending={unsubscribe.isPending}
         onConfirm={() =>
           pendingDelete && unsubscribe.mutate(pendingDelete.url, { onSuccess: () => setPendingDelete(null) })
@@ -227,22 +229,34 @@ export function RssSection() {
  *  it is. The second line is the only place a reader can tell "the server never had
  *  a summary key" apart from "these entries are too short to need one". */
 function RssStatusLine({ status }: { status: RssStatus }) {
-  const parts: string[] = [`${status.feeds_enabled}/${status.feeds_total} feeds`, `${status.entries_total} archived`];
-  if (status.last_poll_at) parts.push(`polled ${fullDateLabel(status.last_poll_at)}`);
-  else parts.push('not polled yet');
+  const parts: string[] = [
+    t('subscriptions:rss.feeds', { enabled: status.feeds_enabled, count: status.feeds_total }),
+    t('subscriptions:archived', { count: status.entries_total }),
+  ];
+  if (status.last_poll_at) parts.push(t('subscriptions:rss.lastPolled', { when: fullDateLabel(status.last_poll_at) }));
+  else parts.push(t('subscriptions:rss.notPolled'));
   if (status.last_round) {
-    parts.push(`+${status.last_round.new_entries} last round`);
+    parts.push(t('subscriptions:rss.newLastRound', { count: status.last_round.new_entries }));
     // How many requests the backoff saved this round — the number that says the
     // dead feeds have stopped costing anything.
-    if (status.last_round.deferred > 0) parts.push(`${status.last_round.deferred} deferred`);
+    if (status.last_round.deferred > 0)
+      parts.push(t('subscriptions:rss.deferred', { count: status.last_round.deferred }));
   }
   return (
     <div className="space-y-1 border-t px-4 py-3 text-xs text-muted-foreground sm:px-5">
       <div>
         {parts.join(' · ')}
-        {status.feeds_error > 0 && <span className="text-destructive"> · {status.feeds_error} feeds failing</span>}
+        {status.feeds_error > 0 && (
+          <span className="text-destructive">
+            {' · '}
+            {t('subscriptions:rss.failingFeeds', { count: status.feeds_error })}
+          </span>
+        )}
         {status.feeds_abnormal > 0 && (
-          <span className="text-amber-600 dark:text-amber-500"> · {status.feeds_abnormal} 个异常 feed 已退避</span>
+          <span className="text-amber-600 dark:text-amber-500">
+            {' · '}
+            {t('subscriptions:rss.abnormalFeeds', { count: status.feeds_abnormal })}
+          </span>
         )}
         {status.last_error && <span className="text-destructive"> · {status.last_error}</span>}
       </div>
@@ -254,18 +268,21 @@ function RssStatusLine({ status }: { status: RssStatus }) {
 /** The summary pipeline's line: off (and what it would do), or on with its backlog. */
 function RssSummaryLine({ summary }: { summary: RssStatus['summary'] }) {
   if (!summary.enabled) {
-    return (
-      <div>
-        AI 摘要未开启（服务端未配置 CONDENSER_SUMMARY_API_KEY）
-        {summary.pending > 0 && ` · ${summary.pending} 条未读文章可摘要`}
-      </div>
-    );
+    const parts: string[] = [t('subscriptions:rss.summaryOff')];
+    if (summary.pending > 0) parts.push(t('subscriptions:rss.summaryPossible', { count: summary.pending }));
+    return <div>{parts.join(' · ')}</div>;
   }
+  const parts: string[] = [t('subscriptions:rss.summaryDone', { model: summary.model, count: summary.done })];
+  if (summary.pending > 0) parts.push(t('subscriptions:rss.summaryPending', { count: summary.pending }));
   return (
     <div>
-      {`AI 摘要 ${summary.model} · 已生成 ${summary.done} 条`}
-      {summary.pending > 0 && ` · 待处理 ${summary.pending} 条`}
-      {summary.failed > 0 && <span className="text-amber-600 dark:text-amber-500"> · {summary.failed} 条已放弃</span>}
+      {parts.join(' · ')}
+      {summary.failed > 0 && (
+        <span className="text-amber-600 dark:text-amber-500">
+          {' · '}
+          {t('subscriptions:rss.summaryGivenUp', { count: summary.failed })}
+        </span>
+      )}
     </div>
   );
 }

@@ -769,6 +769,9 @@ export interface AppMeta {
   /** Global language whitelist (primary subtags, e.g. ['zh','en']); [] = not set.
    *  Today only the X For You ingest filter reads it. */
   languages: string[];
+  /** Language the server writes AI summaries and forward captions in; a server older
+   *  than the setting omits it and writes Chinese. */
+  content_language?: 'zh' | 'en';
 }
 
 /** An authorized client device (bearer token holder); the token itself is never listed. */

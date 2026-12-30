@@ -162,6 +162,28 @@ struct APIClientTests {
         }
     }
 
+    @Test("报错代号和 detail 分开解码，detail 不是字符串时仍能拿到代号")
+    func httpErrorCode() async throws {
+        _ = MockURLProtocol.respond(
+            status: 503, json: #"{"detail": "telegram not authorized", "code": "telegram_unauthorized"}"#)
+        await #expect(throws: APIError.http(
+            status: 503, detail: "telegram not authorized", code: "telegram_unauthorized")) {
+            _ = try await makeClient().sources()
+        }
+        _ = MockURLProtocol.respond(status: 422, json: #"{"detail": [{"msg": "x"}], "code": "query_empty"}"#)
+        await #expect(throws: APIError.http(status: 422, detail: nil, code: "query_empty")) {
+            _ = try await makeClient().sources()
+        }
+    }
+
+    @Test("换阅读代理票据带上界面语言")
+    func purifierTicketLanguage() async throws {
+        let captured = MockURLProtocol.respond(status: 200, json: #"{"ticket": "T", "ttl": 300}"#)
+        _ = try await makeClient().purifierTicket(lang: "zh")
+        #expect(captured.request?.url?.path == "/api/purifier/ticket")
+        #expect(captured.request?.url?.query == "lang=zh")
+    }
+
     @Test("fetchOlder：POST /api/tg/fetch-older/{id}?count=，解析 fetched")
     func fetchOlderRequest() async throws {
         let captured = MockURLProtocol.respond(

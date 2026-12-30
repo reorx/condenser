@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { t } from '@/lib/i18n';
+import { suggestionName } from '@/test/filterCopy';
 import type { FilterPreviewResult } from '@/lib/types';
 
 vi.mock('@/lib/api', async (importOriginal) => {
@@ -51,9 +53,8 @@ describe('CreateFilterDialog', () => {
 
   it('describes whole-word matching and the * widener', () => {
     renderDialog();
-    expect(screen.getByText(/match whole words only/)).toBeInTheDocument();
-    expect(screen.getByText(/arc\* also hides archive/)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('e.g. promo, arc*, 广告')).toBeInTheDocument();
+    expect(screen.getByText(t('filters:dialog.description'))).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(t('filters:dialog.keywordPlaceholder'))).toBeInTheDocument();
   });
 
   it('swaps the keyword for the suggestion and waits for a fresh preview', async () => {
@@ -61,36 +62,36 @@ describe('CreateFilterDialog', () => {
     const { user, keyword } = renderDialog();
 
     await user.type(keyword, 'arc');
-    await user.click(screen.getByRole('button', { name: 'Preview' }));
-    await user.click(await screen.findByRole('button', { name: 'Use arc*' }));
+    await user.click(screen.getByRole('button', { name: t('filters:dialog.preview') }));
+    await user.click(await screen.findByRole('button', { name: suggestionName('arc*') }));
 
     expect(keyword).toHaveValue('arc*');
     // The old preview described `arc`; it must not linger next to `arc*`.
-    expect(screen.queryByText(/inside a longer word/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/research/)).not.toBeInTheDocument();
     expect(previewFilter).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    await user.click(screen.getByRole('button', { name: t('filters:dialog.preview') }));
     expect(previewFilter).toHaveBeenLastCalledWith('arc*', null);
   });
 
   it('shows the empty-keyword error when previewing a bare *', async () => {
-    previewFilter.mockRejectedValue(new ApiError(422, 'Keyword is empty — * alone matches nothing'));
+    previewFilter.mockRejectedValue(new ApiError(422, 'Keyword is empty — * alone matches nothing', 'keyword_empty'));
     const { user, keyword } = renderDialog();
 
     await user.type(keyword, '*');
-    await user.click(screen.getByRole('button', { name: 'Preview' }));
+    await user.click(screen.getByRole('button', { name: t('filters:dialog.preview') }));
 
-    expect(await screen.findByText('Keyword is empty — * alone matches nothing')).toBeInTheDocument();
+    expect(await screen.findByText(t('errors:keyword_empty'))).toBeInTheDocument();
   });
 
   it('keeps the dialog open and reports the empty keyword when creating a bare *', async () => {
-    createFilter.mockRejectedValue(new ApiError(422, 'Keyword is empty — * alone matches nothing'));
+    createFilter.mockRejectedValue(new ApiError(422, 'Keyword is empty — * alone matches nothing', 'keyword_empty'));
     const { user, keyword, onOpenChange } = renderDialog();
 
     await user.type(keyword, '*');
-    await user.click(screen.getByRole('button', { name: 'Create filter' }));
+    await user.click(screen.getByRole('button', { name: t('filters:create') }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Keyword is empty — * alone matches nothing'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(t('errors:keyword_empty')));
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 });

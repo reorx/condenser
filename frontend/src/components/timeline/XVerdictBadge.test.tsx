@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { t } from '@/lib/i18n';
 import type { XVerdictMeta } from '@/lib/types';
 
 import { XVerdictBadge } from './XVerdictBadge';
@@ -35,13 +36,13 @@ describe('XVerdictBadge', () => {
   it('labels a negative verdict without acting on it', () => {
     render(<XVerdictBadge verdict="negative" meta={meta} />);
 
-    expect(screen.getByText('Likely not for you')).toBeInTheDocument();
+    expect(screen.getByText(t('timeline:verdictBadge.notForYou'))).toBeInTheDocument();
   });
 
   it('labels a positive verdict', () => {
     render(<XVerdictBadge verdict="positive" meta={{ score: 0.8, neighbors: [] }} />);
 
-    expect(screen.getByText('Recommended')).toBeInTheDocument();
+    expect(screen.getByText(t('timeline:verdictBadge.recommended'))).toBeInTheDocument();
   });
 
   it('summarizes the evidence in its tooltip', () => {
@@ -49,7 +50,7 @@ describe('XVerdictBadge', () => {
 
     expect(screen.getByRole('button')).toHaveAttribute(
       'title',
-      'Closest labeled tweets: 1 you liked or saved, 2 you marked down · score -0.72',
+      `${t('timeline:verdictBadge.closestBoth', { ups: 1, downs: 2 })} · ${t('timeline:verdictBadge.score', { score: '-0.72' })}`,
     );
   });
 

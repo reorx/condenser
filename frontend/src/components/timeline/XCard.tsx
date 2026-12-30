@@ -8,6 +8,7 @@ import { Bookmark, Heart, MessageCircle, Repeat2 } from 'lucide-react';
 import { XAvatar } from '@/components/XAvatar';
 import { useSaveToggle } from '@/hooks/useSaveToggle';
 import { compactNumber, fullDateLabel, timeLabel } from '@/lib/format';
+import { t, Trans } from '@/lib/i18n';
 import { useItemDetailPane } from '@/lib/itemDetailPane';
 import { linkify } from '@/lib/linkify';
 import { xProfileUrl } from '@/lib/sources';
@@ -65,13 +66,16 @@ function XCardImpl({ item, observe, pendingKeys }: Props) {
   const isActive = open?.key === item.key;
   // Three read states: pending (judged read, sync unconfirmed) > unread > read.
   const isPending = pendingKeys?.has(item.key) ?? false;
-  const name = tweet.author_name || (tweet.author_handle ? `@${tweet.author_handle}` : 'Unknown');
+  const name = tweet.author_name || (tweet.author_handle ? `@${tweet.author_handle}` : t('timeline:card.unknownAuthor'));
   const shownAt = tweet.created_at ?? item.datetime;
   // For You sorts by the sighting, not the tweet time — say so in the tooltip so a
   // days-old tweet sitting at the top of the feed isn't confusing.
   const timeTitle =
     tweet.feed_kind === 'home'
-      ? `${fullDateLabel(shownAt)} · seen ${fullDateLabel(tweet.first_seen_at)}`
+      ? t('timeline:card.xTimeTooltip', {
+          posted: fullDateLabel(shownAt),
+          fetched: fullDateLabel(tweet.first_seen_at),
+        })
       : fullDateLabel(shownAt);
   const body = xBodyText(tweet);
   const metrics = tweet.metrics;
@@ -121,7 +125,7 @@ function XCardImpl({ item, observe, pendingKeys }: Props) {
           type="button"
           onClick={() => openPane(item)}
           title={timeTitle}
-          aria-label="Open tweet details"
+          aria-label={t('timeline:card.openTweetDetails')}
           className="shrink-0 cursor-pointer rounded underline-offset-2 transition-colors hover:text-foreground hover:underline"
         >
           <time>{timeLabel(shownAt)}</time>
@@ -132,7 +136,7 @@ function XCardImpl({ item, observe, pendingKeys }: Props) {
         <button
           type="button"
           onClick={() => save.mutate({ key: item.key, saved: !item.is_saved })}
-          aria-label={item.is_saved ? 'Remove from saved' : 'Save'}
+          aria-label={item.is_saved ? t('timeline:card.unsave') : t('timeline:card.save')}
           aria-pressed={item.is_saved}
           className={cn(
             'ml-auto shrink-0 rounded p-1 transition-colors hover:bg-accent hover:text-accent-foreground',
@@ -146,10 +150,12 @@ function XCardImpl({ item, observe, pendingKeys }: Props) {
       {tweet.rt_of_handle && (
         <div className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground/80">
           <Repeat2 className="size-3" />
-          Retweeted{' '}
-          <a href={xProfileUrl(tweet.rt_of_handle)} target="_blank" rel="noreferrer" className="hover:underline">
-            @{tweet.rt_of_handle}
-          </a>
+          <span>
+            <Trans
+              i18nKey="timeline:card.retweetedFrom"
+              components={{ handle: <RetweetedHandle handle={tweet.rt_of_handle} /> }}
+            />
+          </span>
         </div>
       )}
 
@@ -176,10 +182,12 @@ function XCardImpl({ item, observe, pendingKeys }: Props) {
               onClick={() => openPane(item)}
               className="mt-1 text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
             >
-              查看全文
+              {t('timeline:card.readFullText')}
             </button>
           ) : (
-            tweet.article.has_content === false && <p className="mt-1 text-xs text-muted-foreground">未获取到正文</p>
+            tweet.article.has_content === false && (
+              <p className="mt-1 text-xs text-muted-foreground">{t('timeline:card.fullTextMissing')}</p>
+            )
           )}
         </div>
       )}
@@ -202,6 +210,14 @@ function XCardImpl({ item, observe, pendingKeys }: Props) {
         <XFeedbackButtons itemKey={item.key} feedback={item.feedback} className="ml-auto" />
       </div>
     </article>
+  );
+}
+
+function RetweetedHandle({ handle }: { handle: string }) {
+  return (
+    <a href={xProfileUrl(handle)} target="_blank" rel="noreferrer" className="hover:underline">
+      @{handle}
+    </a>
   );
 }
 

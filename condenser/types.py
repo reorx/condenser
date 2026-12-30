@@ -217,3 +217,5 @@ class AppMetaPatch(BaseModel):
     forward_channel: Optional[str] = None
     # global language whitelist (primary subtags like 'zh'/'en'); [] clears it
     languages: Optional[list[str]] = None
+    # Check model_fields_set on PATCH: omission preserves the current value, null is invalid.
+    content_language: Literal['zh', 'en'] = 'zh'

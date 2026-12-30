@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -18,6 +18,26 @@
           var t = localStorage.getItem('condenser-theme') || 'system';
           var dark = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.classList.toggle('dark', dark);
+        } catch (e) {}
+      })();
+      // Same for the language: `resolveLanguage` in src/lib/language.ts, repeated here so
+      // <html lang> is right before the bundle loads (src/lib/language.test.ts compares them).
+      (function () {
+        try {
+          var open = __OPEN_LANGUAGES__; // filled in by vite.config.ts
+          var has = function (code) {
+            return open.indexOf(code) !== -1;
+          };
+          var language = open.length === 1 ? open[0] : localStorage.getItem('condenser-language');
+          if (!has(language)) {
+            language =
+              navigator.languages
+                .map(function (tag) {
+                  return tag.toLowerCase().split('-')[0];
+                })
+                .filter(has)[0] || 'en';
+          }
+          document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
         } catch (e) {}
       })();
     </script>

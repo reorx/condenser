@@ -3,13 +3,13 @@ import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface SegmentedOptionProps {
-  icon: LucideIcon;
+  icon?: LucideIcon;
   label: string;
   active: boolean;
   onClick: () => void;
 }
 
-/** A single button in a segmented control (icon over label); `active` highlights it. */
+/** A single button in a segmented control (label, optionally under an icon); `active` highlights it. */
 export function SegmentedOption({ icon: Icon, label, active, onClick }: SegmentedOptionProps) {
   return (
     <button
@@ -21,7 +21,7 @@ export function SegmentedOption({ icon: Icon, label, active, onClick }: Segmente
         active ? 'border-primary bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-accent/50',
       )}
     >
-      <Icon className="size-4" />
+      {Icon && <Icon className="size-4" />}
       {label}
     </button>
   );

@@ -93,9 +93,9 @@ struct ReadingDetail<Avatar: View, Story: View>: View {
                     .background(Color(.secondarySystemBackground), in: Circle())
             }
             .buttonStyle(FeedButtonStyle())
-            .accessibilityLabel("关闭详情")
-            .accessibilityHint("返回列表")
-            .help("关闭详情")
+            .accessibilityLabel(.detailClose)
+            .accessibilityHint(.detailCloseHint)
+            .help(.detailClose)
             .keyboardShortcut(.cancelAction)
             .focused($closeFocused)
             .disabled(childPresented)

@@ -2,6 +2,7 @@ import { Eye, Repeat2 } from 'lucide-react';
 
 import { useMessageStats } from '@/hooks/useMessageStats';
 import { compactNumber } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import type { MsgRef } from '@/lib/types';
 
 import { ReactionChip } from './ReactionChip';
@@ -17,13 +18,13 @@ export function MessageStatsRow({ msgRef }: { msgRef: MsgRef }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
       {data.views != null && (
-        <span className="inline-flex items-center gap-1" title="Views">
+        <span className="inline-flex items-center gap-1" title={t('timeline:stats.views')}>
           <Eye className="size-3.5" />
           {compactNumber(data.views)}
         </span>
       )}
       {data.forwards != null && (
-        <span className="inline-flex items-center gap-1" title="Forwards">
+        <span className="inline-flex items-center gap-1" title={t('timeline:stats.shares')}>
           <Repeat2 className="size-3.5" />
           {compactNumber(data.forwards)}
         </span>

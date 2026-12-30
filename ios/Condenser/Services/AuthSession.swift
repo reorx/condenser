@@ -13,7 +13,7 @@ final class AuthSession {
     private(set) var token: String?
     private(set) var deviceName: String?
     private(set) var reader: ReaderSession?
-    var notice: String?
+    var notice: LocalizedStringResource?
 
     var isAuthenticated: Bool { reader != nil }
 
@@ -73,6 +73,6 @@ final class AuthSession {
     func handleUnauthorized() {
         guard isAuthenticated else { return }
         signOut()
-        notice = "会话已失效，请重新登录"
+        notice = .loginSessionExpired
     }
 }

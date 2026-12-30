@@ -1,0 +1,133 @@
+{
+  "unreadCount_other": "{{value}} 条未读",
+  "markAllRead": "全部标为已读",
+  "showAll": "查看全部",
+  "showUnreadOnly": "只看未读",
+  "loadFailed": "时间线加载失败",
+  "empty": "暂无内容",
+  "emptyUnread": "没有未读内容",
+  "newItems_other": "{{count}} 条新内容",
+  "end": "已到时间线末尾",
+  "calendar": {
+    "filter": "按日期筛选",
+    "filtered": "只看 {{date}} 的内容",
+    "clear": "清除日期筛选"
+  },
+  "channelFilter": {
+    "label": "筛选频道",
+    "labelHidden_other": "筛选频道，已排除 {{count}} 个频道",
+    "allHidden": "当前筛选条件排除了所有频道。"
+  },
+  "markRead": {
+    "done": "已标为已读",
+    "failed": "标为已读失败"
+  },
+  "refresh": {
+    "channelTooltip": "立即更新此频道",
+    "allTooltip": "立即更新所有 Telegram 频道",
+    "fetched_other": "已抓取 {{count}} 条新消息",
+    "upToDate": "已是最新",
+    "failed": "频道更新失败",
+    "fetchedOlder_other": "已抓取 {{count}} 条更早的消息",
+    "noOlder": "没有更早的消息了",
+    "olderFailed": "抓取更早消息失败",
+    "resetDone_other": "重置完成，已重新抓取 {{count}} 条消息",
+    "resetFailed": "频道数据重置失败",
+    "allStarted_other": "正在后台更新 {{count}} 个频道，新消息稍后显示",
+    "allFailed": "无法开始更新频道"
+  },
+  "saved": {
+    "title": "收藏",
+    "loadFailed": "收藏加载失败",
+    "empty": "还没有收藏。点击条目上的书签图标即可收藏。"
+  },
+  "forwardLog": {
+    "title": "转发记录",
+    "loadFailed": "转发记录加载失败",
+    "empty": "暂无转发记录。在条目详情中点击「转发」，发送后即可在这里查看记录。",
+    "end": "已显示全部转发记录",
+    "noCaption": "未添加附言",
+    "openInTelegram": "在 Telegram 中打开这条消息",
+    "delete": "删除这条记录",
+    "noSnapshot": "只保留了转发记录，无法查看原条目。",
+    "deleteTitle": "删除转发记录？",
+    "deleteDescription": "删除记录后，频道里已发送的消息仍会保留。",
+    "deleteConfirm": "删除记录",
+    "deleted": "已删除转发记录，频道消息仍保留",
+    "deleteFailed": "删除失败"
+  },
+  "card": {
+    "save": "收藏",
+    "unsave": "取消收藏",
+    "readFullText": "查看全文",
+    "fullTextMissing": "暂无正文",
+    "hasNotes": "有笔记或高亮",
+    "forwardedByMe": "已转发到频道",
+    "aiSummary": "AI 摘要",
+    "showMore": "展开",
+    "showLess": "收起",
+    "untitled": "无标题",
+    "openMessageDetails": "查看消息详情",
+    "openStoryDetails": "查看帖子详情",
+    "openTweetDetails": "查看推文详情",
+    "openArticleDetails": "查看文章详情",
+    "forwardedMessage": "转发消息",
+    "retweetedFrom": "转推自 <handle/>",
+    "unknownAuthor": "未知作者",
+    "job": "招聘",
+    "dailyRankTooltip": "当日入选顺序",
+    "points_other": "{{count}} 分",
+    "comments_other": "{{count}} 条评论",
+    "hnTimeTooltip": "提交于 {{submitted}} · 时间线位置 {{position}}",
+    "hnTimeTooltipNoSubmit": "时间线位置 {{position}}",
+    "rssTimeTooltip": "发布于 {{published}} · 时间线位置 {{position}}",
+    "xTimeTooltip": "发布于 {{posted}} · 抓取于 {{fetched}}",
+    "previewFailed": "链接预览加载失败。"
+  },
+  "media": {
+    "openVideo": "打开视频",
+    "type": {
+      "photo": "图片",
+      "document": "文档",
+      "poll": "投票",
+      "geo": "位置",
+      "contact": "联系人",
+      "file": "文件"
+    }
+  },
+  "stats": {
+    "views": "浏览",
+    "shares": "被转发",
+    "customReaction": "自定义表情"
+  },
+  "feedback": {
+    "moreLikeThis": "多看这类",
+    "lessLikeThis": "少看这类",
+    "askReason": "为什么少看这类？",
+    "skip": "跳过",
+    "reason": {
+      "topic": "不感兴趣",
+      "promo": "广告营销",
+      "ai_slop": "AI Slop",
+      "engagement_farming": "博眼球",
+      "author": "不喜欢作者"
+    }
+  },
+  "verdictBadge": {
+    "label": "判定为「{{verdict}}」",
+    "recommended": "推荐",
+    "notForYou": "可能不感兴趣",
+    "closestBoth": "相似推文中，你对 {{ups}} 条选择了「多看这类」或收藏，对 {{downs}} 条选择了「少看这类」",
+    "closestUps": "相似推文中，你对 {{ups}} 条选择了「多看这类」或收藏",
+    "closestDowns": "相似推文中，你对 {{downs}} 条选择了「少看这类」",
+    "score": "得分 {{score}}"
+  },
+  "vibeReader": {
+    "queued": "Vibe Reader 排队中",
+    "extracting": "Vibe Reader 正在提取正文",
+    "generating": "Vibe Reader 正在生成",
+    "done": "Vibe Reader 已就绪",
+    "doneWithModes": "Vibe Reader 已就绪 · {{modes}}",
+    "error": "Vibe Reader 生成失败"
+  }
+}

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Toaster } from 'sonner';
 
+import { t } from '@/lib/i18n';
 import { BRIDGE_NS, PAGE_NS, PROTOCOL_VERSION, listenToBridge, resetForTests } from '@/lib/vibeReader';
 
 import { VIBE_READER_PROMPT_KEY, VibeReaderPrompt } from './VibeReaderPrompt';
@@ -54,21 +55,21 @@ function renderPrompt() {
 describe('VibeReaderPrompt', () => {
   it('shows nothing until the bridge says hello', () => {
     renderPrompt();
-    expect(screen.queryByText('检测到 Vibe Reader')).toBeNull();
+    expect(screen.queryByText(t('shell:vibeReader.promptTitle'))).toBeNull();
   });
 
   it('prompts on the first hello when the link is off', async () => {
     renderPrompt();
     await fromBridge({ type: 'vibe-reader:hello', linked: false });
-    expect(screen.getByText('检测到 Vibe Reader')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '开启' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '不再提示' })).toBeInTheDocument();
+    expect(screen.getByText(t('shell:vibeReader.promptTitle'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('shell:vibeReader.promptEnable') })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('shell:vibeReader.promptDismiss') })).toBeInTheDocument();
   });
 
   it('开启 asks the extension to link — the toast does not flip the state itself', async () => {
     renderPrompt();
     await fromBridge({ type: 'vibe-reader:hello', linked: false });
-    fireEvent.click(screen.getByRole('button', { name: '开启' }));
+    fireEvent.click(screen.getByRole('button', { name: t('shell:vibeReader.promptEnable') }));
     expect(posted).toContainEqual({ ns: PAGE_NS, v: PROTOCOL_VERSION, type: 'condenser:set-link', linked: true });
     expect(localStorage.getItem(VIBE_READER_PROMPT_KEY)).toBeNull();
   });
@@ -76,7 +77,7 @@ describe('VibeReaderPrompt', () => {
   it('不再提示 remembers the dismissal, and a fresh mount no longer prompts', async () => {
     const first = renderPrompt();
     await fromBridge({ type: 'vibe-reader:hello', linked: false });
-    fireEvent.click(screen.getByRole('button', { name: '不再提示' }));
+    fireEvent.click(screen.getByRole('button', { name: t('shell:vibeReader.promptDismiss') }));
     expect(localStorage.getItem(VIBE_READER_PROMPT_KEY)).toBe('dismissed');
     expect(posted.find((m) => (m as { type: string }).type === 'condenser:set-link')).toBeUndefined();
     first.unmount();
@@ -84,21 +85,21 @@ describe('VibeReaderPrompt', () => {
     resetForTests();
     renderPrompt();
     await fromBridge({ type: 'vibe-reader:hello', linked: false });
-    expect(screen.queryByText('检测到 Vibe Reader')).toBeNull();
+    expect(screen.queryByText(t('shell:vibeReader.promptTitle'))).toBeNull();
   });
 
   it('does not prompt when the extension reports the link already on', async () => {
     renderPrompt();
     await fromBridge({ type: 'vibe-reader:hello', linked: true });
-    expect(screen.queryByText('检测到 Vibe Reader')).toBeNull();
+    expect(screen.queryByText(t('shell:vibeReader.promptTitle'))).toBeNull();
   });
 
   it('prompts once per page load even if the bridge reconnects', async () => {
     renderPrompt();
     await fromBridge({ type: 'vibe-reader:hello', linked: false });
-    screen.getByText('检测到 Vibe Reader');
+    screen.getByText(t('shell:vibeReader.promptTitle'));
     await fromBridge({ type: 'vibe-reader:bye' });
     await fromBridge({ type: 'vibe-reader:hello', linked: false });
-    expect(screen.getAllByText('检测到 Vibe Reader')).toHaveLength(1);
+    expect(screen.getAllByText(t('shell:vibeReader.promptTitle'))).toHaveLength(1);
   });
 });

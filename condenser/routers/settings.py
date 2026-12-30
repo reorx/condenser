@@ -15,7 +15,7 @@ router = APIRouter(prefix='/api/app', tags=['settings'], dependencies=[Depends(r
 
 @router.get('/meta')
 def get_app_meta():
-    """Current app-level settings: schema version (read-only) + effective backfill window."""
+    """Current app-level settings and read-only schema version."""
     settings = get_settings()
     return {
         'schema_version': int(db.get_meta('schema_version') or db.SCHEMA_VERSION),
@@ -24,12 +24,13 @@ def get_app_meta():
         'forward_channel': db.get_meta('forward_channel') or None,
         # unset and cleared are the same state: an empty whitelist filters nothing
         'languages': db.get_languages(),
+        'content_language': db.get_content_language(),
     }
 
 
 @router.patch('/meta')
 def patch_app_meta(body: AppMetaPatch):
-    """Override runtime settings without a restart: backfill_days (positive int), forward_channel."""
+    """Override selected runtime settings without a restart."""
     if body.backfill_days is not None:
         if body.backfill_days <= 0:
             raise HTTPException(status_code=422, detail='backfill_days must be positive')
@@ -46,4 +47,6 @@ def patch_app_meta(body: AppMetaPatch):
             if code not in codes:
                 codes.append(code)
         db.set_meta('languages', json.dumps(codes))
+    if 'content_language' in body.model_fields_set:
+        db.set_meta('content_language', body.content_language)
     return get_app_meta()

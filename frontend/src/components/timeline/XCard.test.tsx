@@ -9,6 +9,8 @@ vi.mock('@/lib/api', async (importOriginal) => {
   return { ...actual, api: { ...actual.api, xTweet: vi.fn() } };
 });
 
+import { fullDateLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import { ItemDetailPaneProvider, useItemDetailPane } from '@/lib/itemDetailPane';
 import { UnreadIndicatorProvider } from '@/lib/unreadIndicator';
@@ -73,17 +75,26 @@ describe('XCard', () => {
     expect(screen.getByText('Niall Young')).toBeInTheDocument();
     expect(screen.getByText('@NiallxYoung')).toBeInTheDocument();
     expect(screen.getByText('a tweet about things')).toBeInTheDocument();
-    expect(screen.getByText('1.8k')).toBeInTheDocument();
+    expect(screen.getByText('1820')).toBeInTheDocument();
   });
 
   it("explains For You's sighting-based position in the time tooltip", () => {
     wrap(<XCard item={makeItem()} />);
-    expect(screen.getByLabelText('Open tweet details')).toHaveAttribute('title', expect.stringContaining('seen'));
+    expect(screen.getByLabelText(t('timeline:card.openTweetDetails'))).toHaveAttribute(
+      'title',
+      t('timeline:card.xTimeTooltip', {
+        posted: fullDateLabel('2026-07-24T05:32:08Z'),
+        fetched: fullDateLabel('2026-07-24T09:00:00Z'),
+      }),
+    );
   });
 
   it('a followed account keeps the plain publish time', () => {
     wrap(<XCard item={makeItem({ feed: 'novoreorx', feed_kind: 'user' })} />);
-    expect(screen.getByLabelText('Open tweet details')).not.toHaveAttribute('title', expect.stringContaining('seen'));
+    expect(screen.getByLabelText(t('timeline:card.openTweetDetails'))).toHaveAttribute(
+      'title',
+      fullDateLabel('2026-07-24T05:32:08Z'),
+    );
   });
 
   it('renders a retweet as a caption and drops the RT prefix from the body', () => {
@@ -119,14 +130,14 @@ describe('XCard', () => {
     const item = makeItem();
     wrap(<XCard item={{ ...item, feedback: 'up' }} />);
 
-    expect(screen.getByLabelText('More like this')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('Less like this')).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByLabelText(t('timeline:feedback.moreLikeThis'))).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText(t('timeline:feedback.lessLikeThis'))).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('keeps the feedback buttons when bird sent no metrics', () => {
     wrap(<XCard item={makeItem({ metrics: null })} />);
 
-    expect(screen.getByLabelText('More like this')).toBeInTheDocument();
+    expect(screen.getByLabelText(t('timeline:feedback.moreLikeThis'))).toBeInTheDocument();
   });
 
   it('marks the three read states: unread = sky dot, pending sync = green dot, read = no dot', () => {
@@ -162,8 +173,8 @@ describe('XCard', () => {
     expect(screen.getByText('Superrepos')).toBeInTheDocument();
     expect(screen.getByText('Different workloads…')).toBeInTheDocument();
     // a payload without the flag (pre-v21) claims nothing either way
-    expect(screen.queryByRole('button', { name: '查看全文' })).toBeNull();
-    expect(screen.queryByText('未获取到正文')).toBeNull();
+    expect(screen.queryByRole('button', { name: t('timeline:card.readFullText') })).toBeNull();
+    expect(screen.queryByText(t('timeline:card.fullTextMissing'))).toBeNull();
   });
 
   it('says 未获取到正文 when the server has no body, as plain text rather than a button', () => {
@@ -179,9 +190,9 @@ describe('XCard', () => {
       />,
     );
 
-    expect(screen.getByText('未获取到正文')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '未获取到正文' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '查看全文' })).toBeNull();
+    expect(screen.getByText(t('timeline:card.fullTextMissing'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t('timeline:card.fullTextMissing') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('timeline:card.readFullText') })).toBeNull();
   });
 
   it('says nothing either way when the flag is null (a snapshot saved before the body existed)', () => {
@@ -193,8 +204,8 @@ describe('XCard', () => {
         })}
       />,
     );
-    expect(screen.queryByText('未获取到正文')).toBeNull();
-    expect(screen.queryByRole('button', { name: '查看全文' })).toBeNull();
+    expect(screen.queryByText(t('timeline:card.fullTextMissing'))).toBeNull();
+    expect(screen.queryByRole('button', { name: t('timeline:card.readFullText') })).toBeNull();
   });
 
   it('offers 查看全文 once the body exists, and opens the pane instead of expanding', async () => {
@@ -211,7 +222,7 @@ describe('XCard', () => {
         <OpenProbe />
       </ItemDetailPaneProvider>,
     );
-    await userEvent.setup().click(screen.getByRole('button', { name: '查看全文' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t('timeline:card.readFullText') }));
 
     expect(screen.getByTestId('open-key')).toHaveTextContent('x:2080526422410752155');
     expect(api.xTweet).not.toHaveBeenCalled();

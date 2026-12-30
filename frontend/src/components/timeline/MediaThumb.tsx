@@ -3,8 +3,21 @@ import { FileText } from 'lucide-react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { mediaUrl } from '@/lib/api';
+import { t, type TextKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { MediaItem } from '@/lib/types';
+
+const MEDIA_TYPE_KEYS: Record<string, TextKey> = {
+  photo: 'timeline:media.type.photo',
+  document: 'timeline:media.type.document',
+  poll: 'timeline:media.type.poll',
+  geo: 'timeline:media.type.geo',
+  contact: 'timeline:media.type.contact',
+};
+
+function mediaTypeLabel(type: string | null | undefined): string {
+  return t(MEDIA_TYPE_KEYS[type ?? ''] ?? 'timeline:media.type.file');
+}
 
 interface MediaThumbProps {
   channelId: number;
@@ -39,7 +52,7 @@ export function MediaThumb({ channelId, item, className, initialAspect, lockAspe
         )}
       >
         <FileText className="size-4 shrink-0" />
-        <span className="truncate">{item.media_type ?? 'file'}</span>
+        <span className="truncate">{mediaTypeLabel(item.media_type)}</span>
       </a>
     );
   }

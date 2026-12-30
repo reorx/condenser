@@ -53,8 +53,16 @@ struct ReadingColumn: ViewModifier {
 
 extension View {
     /// Catalyst 的编辑器工具栏把当前标题放在 leading，避免系统的居中标题留白。
-    @ViewBuilder
     func readerNavigationTitle(_ title: String) -> some View {
+        readerNavigationTitle(Text(title))
+    }
+
+    func readerNavigationTitle(_ title: LocalizedStringResource) -> some View {
+        readerNavigationTitle(Text(title))
+    }
+
+    @ViewBuilder
+    private func readerNavigationTitle(_ title: Text) -> some View {
         if Platform.isMac {
             navigationTitle(title)
                 .toolbarRole(.editor)

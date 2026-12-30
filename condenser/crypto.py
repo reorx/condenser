@@ -54,7 +54,7 @@ def verify_cookie(secret_key: str, token: str, max_age: int = 30 * 24 * 3600) ->
 # not pass as the app session (it only opens /p and /pa, never /api), and the app
 # session cookie is not a ticket. Pinned by tests/test_purifier.py.
 #
-# Both payloads are the **device id** they were minted for (review 2026-09-07 #6):
+# Both payloads identify the device they were minted for (review 2026-09-07 #6):
 # a constant payload meant a revoked phone kept a 30-day fetch proxy, and the only
 # kill switch was rotating CONDENSER_SECRET_KEY — which also destroys the encrypted
 # Telegram session. ``auth.reader_authenticated`` checks the device still exists.
@@ -65,17 +65,29 @@ PURIFIER_TICKET_MAX_AGE = 300
 READER_COOKIE_MAX_AGE = 30 * 24 * 3600
 
 
-def sign_purifier_ticket(secret_key: str, device_id: int) -> str:
+def sign_purifier_ticket(secret_key: str, device_id: int, lang: str = 'zh') -> str:
     """A short-lived, URL-borne ticket the iOS app appends as ``_pt=`` (5-minute
     lifetime). Not one-shot: a replay inside the window mints another cookie for the
     same device, and revoking the device is what invalidates both."""
-    return _sign(secret_key, _PURIFIER_TICKET_SALT, device_id)
+    # The /p parser preserves raw query bytes. Use only unreserved URL
+    # characters so percent encoding cannot change the signed value.
+    return _sign(secret_key, _PURIFIER_TICKET_SALT, f'{device_id}_{lang}')
 
 
 def verify_purifier_ticket(secret_key: str, token: str, max_age: int | None = None) -> Optional[int]:
     """The device id the ticket names, or None when it is forged, expired or malformed."""
+    ticket = read_purifier_ticket(secret_key, token, max_age)
+    return ticket[0] if ticket else None
+
+
+def read_purifier_ticket(secret_key: str, token: str, max_age: int | None = None) -> tuple[int, str] | None:
+    """A pre-language ticket signed the device id alone. Old apps always read Chinese."""
     age = PURIFIER_TICKET_MAX_AGE if max_age is None else max_age
-    return _verify_device(secret_key, _PURIFIER_TICKET_SALT, token, age)
+    payload = _unsigned(secret_key, _PURIFIER_TICKET_SALT, token, age)
+    device, sep, lang = payload.partition(b'_')
+    if not device.isdigit() or (sep and lang not in (b'zh', b'en')):
+        return None
+    return int(device), lang.decode('ascii') if sep else 'zh'
 
 
 def sign_reader_cookie(secret_key: str, device_id: int) -> str:
@@ -84,20 +96,20 @@ def sign_reader_cookie(secret_key: str, device_id: int) -> str:
 
 
 def verify_reader_cookie(secret_key: str, token: str, max_age: int = READER_COOKIE_MAX_AGE) -> Optional[int]:
-    return _verify_device(secret_key, _PURIFIER_READER_SALT, token, max_age)
+    payload = _unsigned(secret_key, _PURIFIER_READER_SALT, token, max_age)
+    return int(payload) if payload.isdigit() else None
 
 
-def _sign(secret_key: str, salt: str, device_id: int) -> str:
-    return TimestampSigner(secret_key, salt=salt).sign(str(int(device_id)).encode('ascii')).decode('utf-8')
+def _sign(secret_key: str, salt: str, payload: int | str) -> str:
+    return TimestampSigner(secret_key, salt=salt).sign(str(payload).encode('ascii')).decode('utf-8')
 
 
-def _verify_device(secret_key: str, salt: str, token: str, max_age: int) -> Optional[int]:
+def _unsigned(secret_key: str, salt: str, token: str, max_age: int) -> bytes:
     signer = TimestampSigner(secret_key, salt=salt)
     try:
-        payload = signer.unsign(token, max_age=max_age)
+        return signer.unsign(token, max_age=max_age)
     except BadSignature:  # SignatureExpired is a BadSignature too
-        return None
-    return int(payload) if payload.isdigit() else None
+        return b''
 
 
 def _verify(secret_key: str, salt: str, token: str, max_age: int) -> bool:

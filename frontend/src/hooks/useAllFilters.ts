@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 export function useAllFilters() {
   return useQuery({
@@ -29,7 +30,7 @@ export function useCreateFilter() {
     mutationFn: ({ pattern, channelId }: { pattern: string; channelId: number | null }) =>
       api.createFilter(pattern, channelId),
     onSuccess: invalidate,
-    onError: (e) => toast.error(errorMessage(e, 'Could not create filter')),
+    onError: (e) => toast.error(errorMessage(e, t('filters:createFailed'))),
   });
 }
 
@@ -40,7 +41,7 @@ export function useDeleteFilter(options: DeleteOptions = {}) {
   return useMutation({
     mutationFn: (filterId: number) => api.deleteFilter(filterId),
     onSuccess: invalidate,
-    onError: (e) => toast.error(errorMessage(e, 'Could not remove filter')),
+    onError: (e) => toast.error(errorMessage(e, t('filters:removeFailed'))),
     ...options,
   });
 }

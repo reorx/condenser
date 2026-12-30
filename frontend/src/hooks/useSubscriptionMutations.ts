@@ -2,6 +2,7 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-q
 import { toast } from 'sonner';
 
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import type { Subscription } from '@/lib/types';
 
 function patchSubscription(
@@ -24,7 +25,7 @@ export function useSetSubscriptionEnabled() {
     onMutate: ({ channelId, enabled }) => ({ prev: patchSubscription(qc, channelId, { enabled }) }),
     onError: (e, _vars, ctx) => {
       if (ctx?.prev) qc.setQueryData(['subscriptions'], ctx.prev);
-      toast.error(errorMessage(e, 'Could not update channel'));
+      toast.error(errorMessage(e, t('subscriptions:telegram.updateFailed')));
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['subscriptions'] });
@@ -47,9 +48,9 @@ export function useDeleteSubscription() {
     },
     onError: (e, _channelId, ctx) => {
       if (ctx?.prev) qc.setQueryData(['subscriptions'], ctx.prev);
-      toast.error(errorMessage(e, 'Could not unsubscribe'));
+      toast.error(errorMessage(e, t('subscriptions:unsubscribeFailed')));
     },
-    onSuccess: () => toast.success('Unsubscribed'),
+    onSuccess: () => toast.success(t('subscriptions:telegram.unsubscribed')),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['subscriptions'] });
       qc.invalidateQueries({ queryKey: ['sources'] });

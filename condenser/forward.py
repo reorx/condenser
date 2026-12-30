@@ -28,6 +28,7 @@ import html
 from typing import Optional
 
 from . import db
+from .i18n import plural_key, released, t
 from .items import ItemKey
 from .sources import rss as rss_source
 from .sources import x as x_source
@@ -64,16 +65,29 @@ def _hn_body(story: db.HNStory) -> str:
     # A self-post has no article, so the discussion *is* the destination and both
     # lines point at it.
     comments = hn_comments_url(story.id)
+    lang = db.get_content_language()
+    lang = released(
+        lang,
+        'forward.hn',
+        plural_key('forward.points', story.score, lang),
+        plural_key('forward.comments', story.comments_count, lang),
+    )
+    caption = t(
+        'forward.hn',
+        lang,
+        score=t('forward.points', lang, count=story.score),
+        comments=t('forward.comments', lang, count=story.comments_count),
+    )
     return '\n'.join(
         [
-            _link(story.url or comments, story.title or '(untitled)', bold=True),
-            _link(comments, f'Hacker News · {story.score} 分 · {story.comments_count} 评论'),
+            _link(story.url or comments, story.title or t('forward.untitled', lang), bold=True),
+            _link(comments, caption),
         ]
     )
 
 
 def _rss_body(entry: dict) -> str:
-    title = entry.get('title') or '(untitled)'
+    title = entry.get('title') or t('forward.untitled', db.get_content_language())
     link = entry.get('link')
     # An entry with no link is rare but real (a feed that carries the whole post
     # and nothing to point at); a bold plain title is the honest degradation.

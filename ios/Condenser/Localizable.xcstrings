@@ -1,0 +1,3081 @@
+{
+  "sourceLanguage" : "zh-Hans",
+  "strings" : {
+    "action.author_profile" : {
+      "comment" : "打开推文作者的 X 主页",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作者主页"
+          }
+        }
+      }
+    },
+    "action.copy_link_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制原始链接到剪贴板"
+          }
+        }
+      }
+    },
+    "action.copy_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制全文"
+          }
+        }
+      }
+    },
+    "action.link_copied" : {
+      "comment" : "朗读播报",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制链接"
+          }
+        }
+      }
+    },
+    "action.more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多操作"
+          }
+        }
+      }
+    },
+    "action.more_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发到频道或分享图片"
+          }
+        }
+      }
+    },
+    "action.open_tweet_hint" : {
+      "comment" : "朗读提示：打开 X 上的原推",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直达原推"
+          }
+        }
+      }
+    },
+    "action.text_copied" : {
+      "comment" : "朗读播报",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制全文"
+          }
+        }
+      }
+    },
+    "article.image_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开大图，可左右翻看其他配图"
+          }
+        }
+      }
+    },
+    "article.image_label" : {
+      "comment" : "朗读。参数：第几张、总数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正文配图，第 %1$lld 张，共 %2$lld 张"
+          }
+        }
+      }
+    },
+    "article.load_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正文加载失败"
+          }
+        }
+      }
+    },
+    "article.loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载全文…"
+          }
+        }
+      }
+    },
+    "article.unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无正文"
+          }
+        }
+      }
+    },
+    "common.back" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
+          }
+        }
+      }
+    },
+    "common.cancel" : {
+      "comment" : "关闭弹窗或退出编辑、搜索",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "common.channel_fallback" : {
+      "comment" : "频道没有名称时的回落，参数是频道 ID",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "频道 %@"
+          }
+        }
+      }
+    },
+    "common.close" : {
+      "comment" : "全屏看图和播放器的关闭按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        }
+      }
+    },
+    "common.copied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
+          }
+        }
+      }
+    },
+    "common.copy_link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制链接"
+          }
+        }
+      }
+    },
+    "common.device_name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备名"
+          }
+        }
+      }
+    },
+    "common.done" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        }
+      }
+    },
+    "common.open_details" : {
+      "comment" : "朗读动作：打开条目详情",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开详情"
+          }
+        }
+      }
+    },
+    "common.open_in_telegram" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Telegram 打开"
+          }
+        }
+      }
+    },
+    "common.open_in_x" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 X 打开"
+          }
+        }
+      }
+    },
+    "common.retry" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        }
+      }
+    },
+    "common.save" : {
+      "comment" : "提交表单（笔记、设置），不是收藏条目",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存"
+          }
+        }
+      }
+    },
+    "detail.close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭详情"
+          }
+        }
+      }
+    },
+    "detail.close_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回列表"
+          }
+        }
+      }
+    },
+    "editor.discard_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃未保存的修改？"
+          }
+        }
+      }
+    },
+    "editor.keep_editing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续编辑"
+          }
+        }
+      }
+    },
+    "feedback.ask_reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为什么少看这类？"
+          }
+        }
+      }
+    },
+    "feedback.less" : {
+      "comment" : "读者反馈：想少看这类",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少看这类"
+          }
+        }
+      }
+    },
+    "feedback.less_mark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "少看这类"
+          }
+        }
+      }
+    },
+    "feedback.less_mark_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点选择「少看这类」"
+          }
+        }
+      }
+    },
+    "feedback.less_unmark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销「少看这类」"
+          }
+        }
+      }
+    },
+    "feedback.less_unmark_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点撤销「少看这类」"
+          }
+        }
+      }
+    },
+    "feedback.mine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的反馈"
+          }
+        }
+      }
+    },
+    "feedback.more" : {
+      "comment" : "读者反馈：想多看这类，不是 X 的点赞",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多看这类"
+          }
+        }
+      }
+    },
+    "feedback.more_mark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多看这类"
+          }
+        }
+      }
+    },
+    "feedback.more_mark_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点选择「多看这类」"
+          }
+        }
+      }
+    },
+    "feedback.more_unmark" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销「多看这类」"
+          }
+        }
+      }
+    },
+    "feedback.more_unmark_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点撤销「多看这类」"
+          }
+        }
+      }
+    },
+    "feedback.not_selected" : {
+      "comment" : "反馈按钮的状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未选中"
+          }
+        }
+      }
+    },
+    "feedback.selected" : {
+      "comment" : "反馈按钮的状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选中"
+          }
+        }
+      }
+    },
+    "feedback.skip_reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过"
+          }
+        }
+      }
+    },
+    "forward.caption" : {
+      "comment" : "转发时附带的公开文字",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附言（选填）"
+          }
+        }
+      }
+    },
+    "forward.caption_help_link" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附言会显示在转发内容之前，频道读者都能看到。"
+          }
+        }
+      }
+    },
+    "forward.caption_help_telegram" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附言会与原消息链接一起发布。留空则原样转发。"
+          }
+        }
+      }
+    },
+    "forward.confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认转发"
+          }
+        }
+      }
+    },
+    "forward.discard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃对附言的修改"
+          }
+        }
+      }
+    },
+    "forward.loading_channel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取转发频道…"
+          }
+        }
+      }
+    },
+    "forward.note_kept" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记已保存，修改附言不会改动笔记。"
+          }
+        }
+      }
+    },
+    "forward.sending" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在转发…"
+          }
+        }
+      }
+    },
+    "forward.title" : {
+      "comment" : "动作：发到自己的 Telegram 频道",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发到频道"
+          }
+        }
+      }
+    },
+    "forward.to_target" : {
+      "comment" : "参数是频道",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发到 %@"
+          }
+        }
+      }
+    },
+    "highlight.action" : {
+      "comment" : "选中文字后的菜单动作",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮"
+          }
+        }
+      }
+    },
+    "highlight.add_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮失败，请重试"
+          }
+        }
+      }
+    },
+    "highlight.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除高亮"
+          }
+        }
+      }
+    },
+    "highlight.delete_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除失败，请重试"
+          }
+        }
+      }
+    },
+    "highlight.unmatched" : {
+      "comment" : "小标题，下面一行是说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失效的高亮"
+          }
+        }
+      }
+    },
+    "highlight.unmatched_hint" : {
+      "comment" : "失效高亮小标题下的说明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原文已变，引文保留"
+          }
+        }
+      }
+    },
+    "highlight_note.clear_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空后保存会删除批注，保留高亮"
+          }
+        }
+      }
+    },
+    "highlight_note.placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为这段高亮添加批注…"
+          }
+        }
+      }
+    },
+    "highlight_note.save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存批注"
+          }
+        }
+      }
+    },
+    "highlight_note.save_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批注保存失败，请重试"
+          }
+        }
+      }
+    },
+    "highlight_note.title" : {
+      "comment" : "给一段高亮写的私人文字，不是整条内容的笔记",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高亮批注"
+          }
+        }
+      }
+    },
+    "hn.comment_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条评论"
+          }
+        }
+      }
+    },
+    "hn.comments" : {
+      "comment" : "打开 Hacker News 评论区的按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HN 评论"
+          }
+        }
+      }
+    },
+    "hn.day_rank" : {
+      "comment" : "当天入选的名次",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当日 #%lld"
+          }
+        }
+      }
+    },
+    "hn.job" : {
+      "comment" : "HN 的招聘帖",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "招聘"
+          }
+        }
+      }
+    },
+    "hn.open_comments" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 HN 评论"
+          }
+        }
+      }
+    },
+    "hn.score" : {
+      "comment" : "HN 帖子得分",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分"
+          }
+        }
+      }
+    },
+    "item.ai_summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 摘要"
+          }
+        }
+      }
+    },
+    "item.has_highlight" : {
+      "comment" : "条目标记",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有高亮"
+          }
+        }
+      }
+    },
+    "item.has_note" : {
+      "comment" : "条目标记：整条内容有私人笔记",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有笔记"
+          }
+        }
+      }
+    },
+    "item.has_note_and_highlight" : {
+      "comment" : "条目标记",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有笔记和高亮"
+          }
+        }
+      }
+    },
+    "item.not_saved" : {
+      "comment" : "收藏按钮的状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收藏"
+          }
+        }
+      }
+    },
+    "item.open_original" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开原文"
+          }
+        }
+      }
+    },
+    "item.open_webpage" : {
+      "comment" : "链接预览卡",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开网页"
+          }
+        }
+      }
+    },
+    "item.read_more" : {
+      "comment" : "正文被截断，点卡片进详情看全文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看全文"
+          }
+        }
+      }
+    },
+    "item.read_pending" : {
+      "comment" : "同步图标的朗读",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已读，等待同步"
+          }
+        }
+      }
+    },
+    "item.save" : {
+      "comment" : "动作：收藏这条内容",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏"
+          }
+        }
+      }
+    },
+    "item.save_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点收藏"
+          }
+        }
+      }
+    },
+    "item.saved" : {
+      "comment" : "收藏按钮的状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收藏"
+          }
+        }
+      }
+    },
+    "item.unread" : {
+      "comment" : "未读圆点的朗读",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未读"
+          }
+        }
+      }
+    },
+    "item.unsave" : {
+      "comment" : "动作",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消收藏"
+          }
+        }
+      }
+    },
+    "item.unsave_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点取消收藏"
+          }
+        }
+      }
+    },
+    "list.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无内容"
+          }
+        }
+      }
+    },
+    "list.load_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载失败，点此重试"
+          }
+        }
+      }
+    },
+    "list.new_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条新内容"
+          }
+        }
+      }
+    },
+    "list.new_count_button" : {
+      "comment" : "列表上方的刷新按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "↑ %lld 条新内容"
+          }
+        }
+      }
+    },
+    "list.new_dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭新内容提示"
+          }
+        }
+      }
+    },
+    "list.new_help" : {
+      "comment" : "悬停提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新并查看 %lld 条新内容"
+          }
+        }
+      }
+    },
+    "list.new_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新成功后回到顶部"
+          }
+        }
+      }
+    },
+    "list.older_end" : {
+      "comment" : "Telegram 频道列表底部",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有更早的消息了"
+          }
+        }
+      }
+    },
+    "list.older_failed" : {
+      "comment" : "Telegram 频道列表底部",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抓取更早消息失败，点此重试"
+          }
+        }
+      }
+    },
+    "list.older_loading" : {
+      "comment" : "Telegram 频道列表底部",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在抓取更早消息…"
+          }
+        }
+      }
+    },
+    "list.older_pull" : {
+      "comment" : "Telegram 频道列表底部",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续上拉抓取更早消息"
+          }
+        }
+      }
+    },
+    "list.page_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载下一页失败，点此重试"
+          }
+        }
+      }
+    },
+    "list.position_missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次位置已不在本页，已显示最新内容"
+          }
+        }
+      }
+    },
+    "list.position_missing_close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭提示"
+          }
+        }
+      }
+    },
+    "list.refresh_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新失败，点此重试"
+          }
+        }
+      }
+    },
+    "list.write_failed" : {
+      "comment" : "收藏或反馈没有写到服务器",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存失败，点此重试"
+          }
+        }
+      }
+    },
+    "login.denied" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授权被拒绝"
+          }
+        }
+      }
+    },
+    "login.failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "授权失败，请重试"
+          }
+        }
+      }
+    },
+    "login.invalid_callback" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录信息无效，请重新登录"
+          }
+        }
+      }
+    },
+    "login.server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器地址"
+          }
+        }
+      }
+    },
+    "login.session_expired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话已失效，请重新登录"
+          }
+        }
+      }
+    },
+    "login.sign_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录"
+          }
+        }
+      }
+    },
+    "login.signing_in" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在登录"
+          }
+        }
+      }
+    },
+    "login.tagline" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在一条时间线阅读 Telegram、Hacker News、X 和 RSS"
+          }
+        }
+      }
+    },
+    "media.image_load_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图片加载失败"
+          }
+        }
+      }
+    },
+    "media.image_loading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载图片"
+          }
+        }
+      }
+    },
+    "media.image_position" : {
+      "comment" : "朗读。参数：第几张、总数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 张，共 %2$lld 张"
+          }
+        }
+      }
+    },
+    "media.open_attachment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看附件"
+          }
+        }
+      }
+    },
+    "media.open_attachment_numbered" : {
+      "comment" : "一条消息有多个附件时的序号",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看附件 %lld"
+          }
+        }
+      }
+    },
+    "media.open_photo" : {
+      "comment" : "朗读",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看图片，第 %lld 张"
+          }
+        }
+      }
+    },
+    "media.open_photo_quoted" : {
+      "comment" : "朗读：图片在被引用的推文里",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引用推文，查看图片，第 %lld 张"
+          }
+        }
+      }
+    },
+    "media.play_video" : {
+      "comment" : "朗读",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放视频"
+          }
+        }
+      }
+    },
+    "media.play_video_duration" : {
+      "comment" : "朗读。参数是时长",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放视频，%@"
+          }
+        }
+      }
+    },
+    "media.play_video_quoted" : {
+      "comment" : "朗读：视频在被引用的推文里",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引用推文，播放视频"
+          }
+        }
+      }
+    },
+    "media.play_video_quoted_duration" : {
+      "comment" : "朗读。参数是时长",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引用推文，播放视频，%@"
+          }
+        }
+      }
+    },
+    "media.video_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频暂不可用"
+          }
+        }
+      }
+    },
+    "message.forwarded" : {
+      "comment" : "卡片标记：这条 Telegram 消息是转来的，来源不明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发消息"
+          }
+        }
+      }
+    },
+    "message.forwarded_by" : {
+      "comment" : "参数：转发它的已订阅频道、时间",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 %1$@ 转发 · %2$@"
+          }
+        }
+      }
+    },
+    "message.forwarded_detail" : {
+      "comment" : "详情标记：这条 Telegram 消息是转来的，来源不明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发消息"
+          }
+        }
+      }
+    },
+    "nav.saved" : {
+      "comment" : "收藏列表的导航入口和页面标题，不是收藏动作",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收藏"
+          }
+        }
+      }
+    },
+    "nav.settings" : {
+      "comment" : "导航入口和页面标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置"
+          }
+        }
+      }
+    },
+    "nav.subscriptions" : {
+      "comment" : "导航入口和页面标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅"
+          }
+        }
+      }
+    },
+    "nav.timeline" : {
+      "comment" : "导航入口和页面标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间线"
+          }
+        }
+      }
+    },
+    "note.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加笔记"
+          }
+        }
+      }
+    },
+    "note.add_mine" : {
+      "comment" : "悬停提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加我的笔记"
+          }
+        }
+      }
+    },
+    "note.added" : {
+      "comment" : "笔记按钮的状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加"
+          }
+        }
+      }
+    },
+    "note.delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除笔记"
+          }
+        }
+      }
+    },
+    "note.delete_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除这条笔记？"
+          }
+        }
+      }
+    },
+    "note.discard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃对笔记的修改"
+          }
+        }
+      }
+    },
+    "note.edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑笔记"
+          }
+        }
+      }
+    },
+    "note.edit_mine" : {
+      "comment" : "悬停提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑我的笔记"
+          }
+        }
+      }
+    },
+    "note.not_added" : {
+      "comment" : "笔记按钮的状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未添加"
+          }
+        }
+      }
+    },
+    "note.private" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅自己可见"
+          }
+        }
+      }
+    },
+    "note.save_and_forward" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存并转发"
+          }
+        }
+      }
+    },
+    "note.save_and_forward_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先保存笔记，再确认转发频道和附言"
+          }
+        }
+      }
+    },
+    "note.saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存…"
+          }
+        }
+      }
+    },
+    "note.title" : {
+      "comment" : "给整条内容写的私人文字",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我的笔记"
+          }
+        }
+      }
+    },
+    "playback.attachment_unsupported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "附件暂不支持预览"
+          }
+        }
+      }
+    },
+    "playback.checking_attachment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查附件"
+          }
+        }
+      }
+    },
+    "playback.file_attachment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件附件"
+          }
+        }
+      }
+    },
+    "playback.loading_video" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载视频"
+          }
+        }
+      }
+    },
+    "playback.paused" : {
+      "comment" : "朗读。参数是播放进度",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停，%@"
+          }
+        }
+      }
+    },
+    "playback.reason_attachment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件类型为 %@，请在原消息中查看。"
+          }
+        }
+      }
+    },
+    "playback.reason_attachment_unsupported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法预览此附件，请在原消息中查看。"
+          }
+        }
+      }
+    },
+    "playback.reason_changed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "媒体已变更，请关闭后重新打开。"
+          }
+        }
+      }
+    },
+    "playback.reason_expired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频链接已过期，请打开原文查看。"
+          }
+        }
+      }
+    },
+    "playback.reason_forbidden" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有权限查看此媒体。"
+          }
+        }
+      }
+    },
+    "playback.reason_invalid_range" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器未能返回这段视频，请重试。"
+          }
+        }
+      }
+    },
+    "playback.reason_missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器不支持点播，或媒体已被移除。"
+          }
+        }
+      }
+    },
+    "playback.reason_network" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接中断或片源已过期，请重试。"
+          }
+        }
+      }
+    },
+    "playback.reason_no_source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可播放的视频。"
+          }
+        }
+      }
+    },
+    "playback.reason_unauthorized" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话已失效，请重新登录。"
+          }
+        }
+      }
+    },
+    "playback.reason_video_unsupported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此视频的格式或编码。"
+          }
+        }
+      }
+    },
+    "playback.replay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重播"
+          }
+        }
+      }
+    },
+    "playback.video_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "视频加载失败"
+          }
+        }
+      }
+    },
+    "playback.video_unsupported" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不支持播放此视频"
+          }
+        }
+      }
+    },
+    "rss.timeline_position" : {
+      "comment" : "参数是时间",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间线位置 %@"
+          }
+        }
+      }
+    },
+    "saved.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有收藏"
+          }
+        }
+      }
+    },
+    "settings.appearance" : {
+      "comment" : "浅色或深色",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外观"
+          }
+        }
+      }
+    },
+    "settings.appearance_system" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟随系统"
+          }
+        }
+      }
+    },
+    "settings.display_language" : {
+      "comment" : "打开系统的单 app 语言设置",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "界面语言"
+          }
+        }
+      }
+    },
+    "settings.display_language_path" : {
+      "comment" : "Mac 上的说明：去哪里改界面语言",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统设置 → 通用 → 语言与地区 → 应用程序"
+          }
+        }
+      }
+    },
+    "settings.font_size" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读字号"
+          }
+        }
+      }
+    },
+    "settings.forward_channel" : {
+      "comment" : "发往哪个 Telegram 频道",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发频道"
+          }
+        }
+      }
+    },
+    "settings.forward_channel_clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空转发频道"
+          }
+        }
+      }
+    },
+    "settings.forward_channel_clear_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空转发频道？"
+          }
+        }
+      }
+    },
+    "settings.forward_channel_clear_warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有设备都将无法转发到频道，直到重新设置转发频道。已发送的消息会保留。"
+          }
+        }
+      }
+    },
+    "settings.forward_channel_cleared" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清空转发频道"
+          }
+        }
+      }
+    },
+    "settings.forward_channel_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发的条目会发布到这个 Telegram 频道。删除输入内容后，点「清空转发频道」并确认即可移除设置。"
+          }
+        }
+      }
+    },
+    "settings.forward_channel_placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "@频道用户名或 t.me 链接"
+          }
+        }
+      }
+    },
+    "settings.forward_channel_saved" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发频道已保存"
+          }
+        }
+      }
+    },
+    "settings.forward_channel_saving" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存"
+          }
+        }
+      }
+    },
+    "settings.preview_avatar" : {
+      "comment" : "字号预览：示例频道的头像文字，一个字",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "凝"
+          }
+        }
+      }
+    },
+    "settings.preview_body" : {
+      "comment" : "字号预览：示例正文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动上方滑块，看看消息正文的字号变化，选一个读起来舒服的大小。"
+          }
+        }
+      }
+    },
+    "settings.preview_channel" : {
+      "comment" : "字号预览：示例频道名",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condenser 精选"
+          }
+        }
+      }
+    },
+    "settings.preview_time" : {
+      "comment" : "字号预览：示例时间",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 分钟前"
+          }
+        }
+      }
+    },
+    "settings.reader_proxy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读代理"
+          }
+        }
+      }
+    },
+    "settings.reading" : {
+      "comment" : "分组标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阅读"
+          }
+        }
+      }
+    },
+    "settings.reading_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页和 X 推文可用阅读代理。X 主页、Telegram 链接和底栏的 X 图标直达原站。"
+          }
+        }
+      }
+    },
+    "settings.revoke_help" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如需撤销设备授权，请在网页版设置中操作。"
+          }
+        }
+      }
+    },
+    "settings.server_address" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址"
+          }
+        }
+      }
+    },
+    "settings.server_and_device" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器和设备"
+          }
+        }
+      }
+    },
+    "settings.sign_out" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出登录"
+          }
+        }
+      }
+    },
+    "settings.sign_out_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出登录？"
+          }
+        }
+      }
+    },
+    "settings.sign_out_warning" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将清除本机的登录凭据、阅读位置和缓存，保留服务器地址和字号。服务器上的收藏和笔记不受影响。"
+          }
+        }
+      }
+    },
+    "settings.version" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本"
+          }
+        }
+      }
+    },
+    "share.body_not_ready" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正文尚未加载完成"
+          }
+        }
+      }
+    },
+    "share.copy_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制正文"
+          }
+        }
+      }
+    },
+    "share.failed_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法分享图片"
+          }
+        }
+      }
+    },
+    "share.generating" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在生成分享图片"
+          }
+        }
+      }
+    },
+    "share.image" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享图片"
+          }
+        }
+      }
+    },
+    "share.render_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图片生成失败（高约 %lld pt），请重试"
+          }
+        }
+      }
+    },
+    "share.sheet_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开或完成分享，请重试"
+          }
+        }
+      }
+    },
+    "share.too_tall" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "条目太长（约 %lld 屏），无法生成单张图片"
+          }
+        }
+      }
+    },
+    "sidebar.hide" : {
+      "comment" : "Mac 显示菜单和工具栏",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏侧栏"
+          }
+        }
+      }
+    },
+    "sidebar.show" : {
+      "comment" : "Mac 显示菜单和工具栏",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示侧栏"
+          }
+        }
+      }
+    },
+    "sidebar.toggle_help" : {
+      "comment" : "Mac 工具栏悬停提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示/隐藏侧栏（⌥⌘S）"
+          }
+        }
+      }
+    },
+    "stats.forwards" : {
+      "comment" : "朗读：Telegram 消息被别人转发的次数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被转发 %lld 次"
+          }
+        }
+      }
+    },
+    "stats.reaction" : {
+      "comment" : "朗读：表情回应和次数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld 次"
+          }
+        }
+      }
+    },
+    "stats.reaction_custom" : {
+      "comment" : "自定义表情没有对应字符时，代入上面两条的第一个参数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表情"
+          }
+        }
+      }
+    },
+    "stats.reaction_selected" : {
+      "comment" : "朗读：自己也选了的表情回应",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$lld 次，已选"
+          }
+        }
+      }
+    },
+    "stats.views" : {
+      "comment" : "朗读：Telegram 消息的浏览数",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "浏览 %lld 次"
+          }
+        }
+      }
+    },
+    "subscriptions.channel_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该频道暂无消息"
+          }
+        }
+      }
+    },
+    "subscriptions.empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无订阅"
+          }
+        }
+      }
+    },
+    "subscriptions.failing" : {
+      "comment" : "RSS 订阅持续更新失败",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新异常"
+          }
+        }
+      }
+    },
+    "subscriptions.failing_collapse_help" : {
+      "comment" : "悬停提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起更新异常详情"
+          }
+        }
+      }
+    },
+    "subscriptions.failing_collapse_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起原因和下次检查时间"
+          }
+        }
+      }
+    },
+    "subscriptions.failing_collapsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收起"
+          }
+        }
+      }
+    },
+    "subscriptions.failing_expand_help" : {
+      "comment" : "悬停提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看原因和下次检查时间"
+          }
+        }
+      }
+    },
+    "subscriptions.failing_expand_hint" : {
+      "comment" : "朗读提示",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开原因和下次检查时间"
+          }
+        }
+      }
+    },
+    "subscriptions.failing_expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展开"
+          }
+        }
+      }
+    },
+    "subscriptions.hn_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无已归档的帖子"
+          }
+        }
+      }
+    },
+    "subscriptions.next_check" : {
+      "comment" : "参数是时间",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次检查　%@"
+          }
+        }
+      }
+    },
+    "subscriptions.next_check_soon" : {
+      "comment" : "服务端没给出时间",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次检查　下一轮更新时"
+          }
+        }
+      }
+    },
+    "subscriptions.no_match" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的订阅"
+          }
+        }
+      }
+    },
+    "subscriptions.rss_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此订阅源暂无已归档的文章"
+          }
+        }
+      }
+    },
+    "subscriptions.search" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找名称或账号"
+          }
+        }
+      }
+    },
+    "subscriptions.unread_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条未读"
+          }
+        }
+      }
+    },
+    "subscriptions.x_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无已归档的推文"
+          }
+        }
+      }
+    },
+    "timeline.all_sources" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部来源"
+          }
+        }
+      }
+    },
+    "timeline.filter_off" : {
+      "comment" : "只看未读的状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未勾选"
+          }
+        }
+      }
+    },
+    "timeline.filter_on" : {
+      "comment" : "只看未读的状态",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已勾选"
+          }
+        }
+      }
+    },
+    "timeline.filter_source" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选来源"
+          }
+        }
+      }
+    },
+    "timeline.show_all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看全部"
+          }
+        }
+      }
+    },
+    "timeline.source" : {
+      "comment" : "内容大类：Telegram、Hacker News、X、RSS",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源"
+          }
+        }
+      }
+    },
+    "timeline.unread_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有未读内容"
+          }
+        }
+      }
+    },
+    "timeline.unread_empty_show_all" : {
+      "comment" : "按钮",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有未读内容 · 查看全部"
+          }
+        }
+      }
+    },
+    "timeline.unread_only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只看未读"
+          }
+        }
+      }
+    },
+    "verdict.badge_negative" : {
+      "comment" : "卡片徽章：总体判定为负",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能不感兴趣"
+          }
+        }
+      }
+    },
+    "verdict.badge_positive" : {
+      "comment" : "卡片徽章：总体判定为正",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐"
+          }
+        }
+      }
+    },
+    "verdict.distance" : {
+      "comment" : "与一条已标注推文的相似距离",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "距离 %@"
+          }
+        }
+      }
+    },
+    "verdict.reason_no_text" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可供判定的文字"
+          }
+        }
+      }
+    },
+    "verdict.reason_out_of_domain" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与已反馈或收藏的推文差异较大，暂不判定"
+          }
+        }
+      }
+    },
+    "verdict.result_negative" : {
+      "comment" : "详情：总体判定为负",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可能不感兴趣"
+          }
+        }
+      }
+    },
+    "verdict.result_neutral" : {
+      "comment" : "详情：总体判定为中性",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中性"
+          }
+        }
+      }
+    },
+    "verdict.result_positive" : {
+      "comment" : "详情：总体判定为正",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐"
+          }
+        }
+      }
+    },
+    "verdict.result_unknown" : {
+      "comment" : "详情：总体判定是不认识的值",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知"
+          }
+        }
+      }
+    },
+    "verdict.score" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "得分 %@"
+          }
+        }
+      }
+    },
+    "verdict.section" : {
+      "comment" : "推文详情的折叠栏标题",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判定与来源"
+          }
+        }
+      }
+    },
+    "verdict.signal_attributes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内容属性"
+          }
+        }
+      }
+    },
+    "verdict.signal_author" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作者记录"
+          }
+        }
+      }
+    },
+    "verdict.signal_shadow" : {
+      "comment" : "只试跑、不计入总分的信号",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "观察中（不参与投票）"
+          }
+        }
+      }
+    },
+    "verdict.signal_topic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "话题相似"
+          }
+        }
+      }
+    },
+    "verdict.signal_words" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "词面特征"
+          }
+        }
+      }
+    },
+    "verdict.title" : {
+      "comment" : "总体判定那一行的名称",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "判定"
+          }
+        }
+      }
+    },
+    "verdict.vote_negative" : {
+      "comment" : "单路信号的投票",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负向"
+          }
+        }
+      }
+    },
+    "verdict.vote_neutral" : {
+      "comment" : "单路信号的投票",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中性"
+          }
+        }
+      }
+    },
+    "verdict.vote_positive" : {
+      "comment" : "单路信号的投票",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正向"
+          }
+        }
+      }
+    },
+    "verdict.vote_unknown" : {
+      "comment" : "单路信号的投票",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知"
+          }
+        }
+      }
+    },
+    "verdict.votes" : {
+      "comment" : "小标题：各路信号的投票",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各信号投票"
+          }
+        }
+      }
+    },
+    "x.fetched_at" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抓取于"
+          }
+        }
+      }
+    },
+    "x.from" : {
+      "comment" : "推文来自哪个 X 订阅",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来自"
+          }
+        }
+      }
+    },
+    "x.likes" : {
+      "comment" : "朗读：X 原站的点赞数，不是读者反馈",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X 上的喜欢数，%lld"
+          }
+        }
+      }
+    },
+    "x.likes_and_replies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X 上 %1$lld 次喜欢 · %2$lld 条回复"
+          }
+        }
+      }
+    },
+    "x.open_quote" : {
+      "comment" : "打开被引用的推文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开引用推文"
+          }
+        }
+      }
+    },
+    "x.open_tweet" : {
+      "comment" : "打开判定参考的那条推文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开原推"
+          }
+        }
+      }
+    },
+    "x.published_at" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发布于"
+          }
+        }
+      }
+    },
+    "x.replies" : {
+      "comment" : "朗读",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X 上的回复数，%lld"
+          }
+        }
+      }
+    },
+    "x.retweet_count" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X 上 %lld 次转推"
+          }
+        }
+      }
+    },
+    "x.retweeted_from" : {
+      "comment" : "参数是账号",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转推自 @%@"
+          }
+        }
+      }
+    },
+    "x.retweets" : {
+      "comment" : "朗读",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X 上的转推数，%lld"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

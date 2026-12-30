@@ -20,13 +20,13 @@ struct MessageCard: View {
         let channel = reader.channelTitle(for: message)
         let time = feedTimestamp(message.date)
         FeedCard(item: item, showsUnread: showsUnread, author: source?.name ?? channel,
-                 caption: source == nil ? time : "\(channel) 转发 · \(time)",
+                 caption: source == nil ? time : String(localized: .messageForwardedBy(channel, time)),
                  onToggleSaved: onToggleSaved) {
             ChannelAvatarView(channelID: source?.peerID ?? message.channelID, title: source?.name ?? channel)
         } content: {
             // 有来源主体的转发已在 header 展示；只剩隐藏来源时才补一行降级标记
             if message.isForwarded, message.forwardSource == nil {
-                Label("转发", systemImage: "arrowshape.turn.up.right")
+                Label(.messageForwarded, systemImage: "arrowshape.turn.up.right")
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)
                     .lineLimit(1)
@@ -88,7 +88,7 @@ private struct FeedExcerpt: View {
                     }
                 }
             if reachesLimit && probeHeight > visibleHeight + 1 {
-                Text("展开全文")
+                Text(.itemReadMore)
                     .readingFont(.feedBody, weight: .medium)
                     .foregroundStyle(Color.feedAction)
                     .frame(minHeight: 44)
@@ -113,7 +113,7 @@ struct MessageMediaView: View {
         MediaGrid(targets: targets.filter { $0.photo != nil }, fullSize: fullSize, onOpenPhoto: onOpenPhoto)
         ForEach(Array(files.enumerated()), id: \.element.id) { index, target in
             MediaButton(target: target, group: files) {
-                Label(files.count == 1 ? "查看附件" : "查看附件 \(index + 1)", systemImage: "paperclip")
+                Label(files.count == 1 ? .mediaOpenAttachment : .mediaOpenAttachmentNumbered(index + 1), systemImage: "paperclip")
                     .readingFont(.subheadline, weight: .medium)
                     .foregroundStyle(Color.feedAction)
                     .padding(.horizontal, 12)
@@ -137,8 +137,8 @@ struct WebPagePreviewCard: View {
             Button { openURL(url) } label: { preview }
                 .buttonStyle(FeedButtonStyle())
                 .multilineTextAlignment(.leading)
-                .accessibilityHint("打开网页")
-                .help("打开网页")
+                .accessibilityHint(.itemOpenWebpage)
+                .help(.itemOpenWebpage)
         } else {
             preview
         }

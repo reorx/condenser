@@ -4,6 +4,7 @@ import { RssGlyph } from '@/components/RssGlyph';
 import { Spinner } from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
+import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { relativeLabel } from '@/lib/format';
 import { rssFeedLabel } from '@/lib/sources';
@@ -17,12 +18,14 @@ import type { RssSubscription } from '@/lib/types';
  *  round timer, and printing "in 12 minutes" on 70 rows is noise. `now` is injectable
  *  so the test can pin the wording. */
 export function rssFeedStatusParts(sub: RssSubscription, now: Date = new Date()): string[] {
-  if (!sub.checked_at && !sub.fetched_at) return ['waiting for the first fetch'];
+  if (!sub.checked_at && !sub.fetched_at) return [t('subscriptions:rss.waitingFirstFetch')];
   const parts: string[] = [];
   const checked = sub.checked_at ?? sub.fetched_at;
-  if (checked) parts.push(`last check ${relativeLabel(checked, now)}`);
-  if (sub.error_count > 0 && sub.fetched_at) parts.push(`last seen ${relativeLabel(sub.fetched_at, now)}`);
-  if (sub.next_attempt_at) parts.push(`next check ${relativeLabel(sub.next_attempt_at, now)}`);
+  if (checked) parts.push(t('subscriptions:rss.lastCheck', { when: relativeLabel(checked, now) }));
+  if (sub.error_count > 0 && sub.fetched_at)
+    parts.push(t('subscriptions:rss.lastSeen', { when: relativeLabel(sub.fetched_at, now) }));
+  if (sub.next_attempt_at)
+    parts.push(t('subscriptions:rss.nextCheck', { when: relativeLabel(sub.next_attempt_at, now) }));
   return parts;
 }
 
@@ -69,17 +72,23 @@ export function RssSubscriptionRow({
           {sub.abnormal ? (
             <span
               className="shrink-0 rounded bg-amber-200/80 px-1.5 py-px text-[10px] font-medium leading-4 text-amber-900 dark:bg-amber-900/60 dark:text-amber-100"
-              title="连续失败已超过阈值，轮询已退避（最长一周一次）"
+              title={t('subscriptions:rss.abnormalTooltip')}
             >
-              异常
+              {t('subscriptions:rss.abnormal')}
             </span>
           ) : failing ? (
-            <AlertTriangle className="size-3.5 shrink-0 text-destructive" aria-label="Feed is failing" />
+            <AlertTriangle
+              className="size-3.5 shrink-0 text-destructive"
+              aria-label={t('subscriptions:rss.failingLabel')}
+            />
           ) : warning ? (
-            <AlertTriangle className="size-3.5 shrink-0 text-amber-500" aria-label="Feed reported a warning" />
+            <AlertTriangle
+              className="size-3.5 shrink-0 text-amber-500"
+              aria-label={t('subscriptions:rss.warningLabel')}
+            />
           ) : null}
         </div>
-        <div className="truncate text-xs text-muted-foreground" title={sub.url}>
+        <div className="text-xs text-muted-foreground" title={sub.url}>
           {rssFeedStatusParts(sub).join(' · ')}
         </div>
         {sub.last_error && (
@@ -90,7 +99,12 @@ export function RssSubscriptionRow({
             )}
             title={sub.last_error}
           >
-            {failing && <span className="font-medium">{`${sub.error_count} ${sub.error_count === 1 ? 'error' : 'errors'} – `}</span>}
+            {failing && (
+              <span className="font-medium">
+                {t('subscriptions:rss.errors', { count: sub.error_count })}
+                {' – '}
+              </span>
+            )}
             {sub.last_error}
           </div>
         )}
@@ -100,8 +114,8 @@ export function RssSubscriptionRow({
           variant="ghost"
           size="icon"
           className="size-8 text-muted-foreground"
-          aria-label={`Refresh ${sub.url}`}
-          title="立即抓取一次（无视退避与暂停）"
+          aria-label={t('subscriptions:rss.refreshNamed', { name: rssFeedLabel(sub.url, sub.name) })}
+          title={t('subscriptions:rss.refreshTooltip')}
           disabled={refreshing}
           onClick={onRefresh}
         >
@@ -111,13 +125,13 @@ export function RssSubscriptionRow({
           checked={sub.enabled}
           disabled={busy}
           onCheckedChange={onToggle}
-          aria-label={sub.enabled ? 'Pause this feed' : 'Resume this feed'}
+          aria-label={sub.enabled ? t('subscriptions:pauseFeed') : t('subscriptions:resumeFeed')}
         />
         <Button
           variant="ghost"
           size="icon"
           className="size-8 text-muted-foreground hover:text-destructive"
-          aria-label={`Unsubscribe ${sub.url}`}
+          aria-label={t('subscriptions:unsubscribeNamed', { name: rssFeedLabel(sub.url, sub.name) })}
           onClick={onDelete}
         >
           <Trash2 className="size-4" />

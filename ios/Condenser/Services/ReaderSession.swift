@@ -71,7 +71,7 @@ final class ReaderSession {
             #if !targetEnvironment(macCatalyst)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             #endif
-            UIAccessibility.post(notification: .announcement, argument: message)
+            UIAccessibility.post(notification: .announcement, argument: String(localized: message))
         }
     }
 
@@ -203,7 +203,7 @@ final class ReaderSession {
     }
 
     func channelTitle(for channelID: Int) -> String {
-        telegramSub(for: channelID)?.name ?? "频道 \(channelID)"
+        telegramSub(for: channelID)?.name ?? String(localized: .commonChannelFallback(String(channelID)))
     }
 
     /// records 条目自包含 channel 快照，优先于 sources join

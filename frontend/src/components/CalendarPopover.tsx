@@ -6,6 +6,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useTimelineDays } from '@/hooks/useTimelineDays';
 import { dayKeyLabel, fromDayKey, toDayKey } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import type { Source } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +34,7 @@ export function CalendarPopover({ channelId, date, onSelect, source, feed }: Cal
           variant={date ? 'default' : 'ghost'}
           size="icon"
           className={cn('size-8', !date && 'text-muted-foreground')}
-          title={date ? `Filtered to ${dayKeyLabel(date)}` : 'Filter by date'}
+          title={date ? t('timeline:calendar.filtered', { date: dayKeyLabel(date) }) : t('timeline:calendar.filter')}
         >
           <CalendarIcon className="size-4" />
         </Button>
@@ -49,7 +50,7 @@ export function CalendarPopover({ channelId, date, onSelect, source, feed }: Cal
         {date && (
           <div className="border-t p-2">
             <Button variant="ghost" size="sm" className="w-full" onClick={() => onSelect(null)}>
-              Clear date
+              {t('timeline:calendar.clear')}
             </Button>
           </div>
         )}

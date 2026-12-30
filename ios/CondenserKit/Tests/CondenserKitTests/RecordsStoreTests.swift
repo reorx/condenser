@@ -157,6 +157,6 @@ struct RecordsStoreTests {
         await store.loadInitial()
         await store.refresh()
         #expect(store.items.tgIDs == [1])
-        #expect(store.error == "boom")
+        #expect(store.error == .errorHttpStatus("500"))
     }
 }

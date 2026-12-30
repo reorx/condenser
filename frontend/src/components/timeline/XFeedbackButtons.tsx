@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { ThumbsDown, ThumbsUp, X } from 'lucide-react';
 
 import { useFeedback } from '@/hooks/useFeedback';
+import { t } from '@/lib/i18n';
 import { FEEDBACK_REASONS } from '@/lib/sources';
 import { cn } from '@/lib/utils';
 import type { ItemFeedback, ItemFeedbackReason } from '@/lib/types';
@@ -95,14 +96,14 @@ export function XFeedbackButtons({ itemKey, feedback, className }: Props) {
       <div className="flex items-center gap-0.5">
         <ThumbButton
           icon={<ThumbsUp className={cn('size-3.5', feedback === 'up' && 'fill-current')} />}
-          label="More like this"
+          label={t('timeline:feedback.moreLikeThis')}
           active={feedback === 'up'}
           activeClass="text-emerald-600 dark:text-emerald-400"
           onClick={() => toggle('up')}
         />
         <ThumbButton
           icon={<ThumbsDown className={cn('size-3.5', feedback === 'down' && 'fill-current')} />}
-          label="Less like this"
+          label={t('timeline:feedback.lessLikeThis')}
           active={feedback === 'down'}
           activeClass="text-rose-500 dark:text-rose-400"
           onClick={() => toggle('down')}
@@ -110,15 +111,15 @@ export function XFeedbackButtons({ itemKey, feedback, className }: Props) {
       </div>
       {asking && (
         <div className="flex flex-wrap items-center justify-end gap-1">
-          <span className="text-xs text-muted-foreground">为什么？</span>
+          <span className="text-xs text-muted-foreground">{t('timeline:feedback.askReason')}</span>
           {FEEDBACK_REASONS.map((r) => (
-            <ReasonChip key={r.value} label={r.label} onClick={() => pick(r.value)} />
+            <ReasonChip key={r.value} label={t(r.labelKey)} onClick={() => pick(r.value)} />
           ))}
           <button
             type="button"
             onClick={() => setAsking(false)}
-            title="跳过"
-            aria-label="跳过"
+            title={t('timeline:feedback.skip')}
+            aria-label={t('timeline:feedback.skip')}
             className="cursor-pointer rounded p-0.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             <X className="size-3" />

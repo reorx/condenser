@@ -51,7 +51,7 @@ final class Purifier {
     func prefetchIfNeeded() {
         guard isEnabled, let api, tickets.shouldRefresh(), refreshing == nil else { return }
         refreshing = Task {
-            let result = try? await api.purifierTicket()
+            let result = try? await api.purifierTicket(lang: interfaceLanguage())
             guard !Task.isCancelled, self.api === api else { return }
             refreshing = nil
             guard let fresh = result else { return }

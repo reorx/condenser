@@ -16,7 +16,16 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type { SearchScope } from '@/hooks/useSearch';
 import { useSources } from '@/hooks/useSources';
-import { isXSyntheticFeed, rssFeedLabel, sourceLabel, sourceSubLabel, subRowLabel } from '@/lib/sources';
+import { t } from '@/lib/i18n';
+import {
+  isXSyntheticFeed,
+  rssFeedLabel,
+  sourceLabel,
+  sourceSubLabel,
+  subRowLabel,
+  subTitleLabel,
+  xFeedLabel,
+} from '@/lib/sources';
 import type { Source, SourceGroup, SourceSub } from '@/lib/types';
 
 /** The glyph identifying a whole source, matching the sidebar's marks. */
@@ -40,15 +49,16 @@ function subGlyph(source: Source, sub: SourceSub) {
 }
 
 function scopeLabel(scope: SearchScope, groups: SourceGroup[] | undefined): string {
-  if (!scope.source) return 'All sources';
+  if (!scope.source) return t('search:allSources');
   if (!scope.sub) return sourceLabel(scope.source);
   const sub = groups
     ?.find((g) => g.source === scope.source)
     ?.subscriptions.find((s) => String(s.channel_id) === scope.sub);
   // An RSS row's fallback is its URL, which is the key — trimmed to what tells two
   // feeds apart rather than printed whole into a menu trigger.
-  if (scope.source === 'rss') return rssFeedLabel(scope.sub, sub?.name);
-  return sub ? sourceSubLabel(sub) : scope.sub;
+  if (sub) return subTitleLabel(scope.source, sub);
+  if (scope.source === 'rss') return rssFeedLabel(scope.sub);
+  return scope.source === 'x' ? xFeedLabel(scope.sub) : scope.sub;
 }
 
 interface SearchScopeMenuProps {
@@ -73,7 +83,7 @@ export function SearchScopeMenu({ scope, onChange }: SearchScopeMenuProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" title="Limit the search to one source">
+        <Button variant="ghost" size="sm" className="h-8 gap-1.5 px-2 text-xs" title={t('search:scopeTooltip')}>
           {scope.source ? sourceGlyph(scope.source) : <Globe className="size-3.5 text-muted-foreground" />}
           <span className="max-w-40 truncate">{scopeLabel(scope, groups)}</span>
           <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -81,7 +91,7 @@ export function SearchScopeMenu({ scope, onChange }: SearchScopeMenuProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-[70vh] w-60 overflow-y-auto">
         <SearchScopeOption
-          label="All sources"
+          label={t('search:allSources')}
           icon={<Globe className="size-4" />}
           active={active({})}
           onSelect={() => onChange({})}

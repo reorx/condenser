@@ -693,3 +693,26 @@ def test_the_real_article_fetch_goes_through_the_preview_fetcher(hn_summary_env,
     assert seen[0].headers['user-agent'] == settings.condenser_preview_user_agent
 
     assert asyncio.run(hn_summary_mod.fetch_article('https://ex.com/paper.pdf', settings)) is None
+
+
+async def test_english_story_prompt_and_metadata(hn_summary_env, monkeypatch):
+    settings = configure(monkeypatch)
+    seed(1, comments=12)
+    db.set_meta('content_language', 'en')
+    seen = []
+
+    async def capture(system, user, settings, client):
+        seen.append((system, user))
+        db.set_meta('content_language', 'zh')
+        return 'An English answer.'
+
+    monkeypatch.setattr(summary_mod, 'complete', capture)
+    await hn_summary_mod.run_round(
+        settings,
+        fetch_json=wired(1, children=[comment(1, 'yes', author=None)]),
+        fetch_article=FakeArticle(default=None),
+        now=NOW,
+    )
+    assert 'English' in seen[0][0]
+    assert 'Desc 1' in seen[0][1] and 'anonymous: yes' in seen[0][1]
+    assert reload(1).summary_model.endswith(':en')

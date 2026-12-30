@@ -13,9 +13,9 @@ struct TimelineScreen: View {
         MessageListView(
             store: reader.timeline,
             checker: reader.newContentChecker,
-            emptyLabel: reader.unreadOnly ? "没有未读内容" : "暂无内容")
+            emptyLabel: reader.unreadOnly ? .timelineUnreadEmpty : .listEmpty)
             .id(ObjectIdentifier(reader.timeline))
-            .readerNavigationTitle(Platform.isMac ? "时间线" : "")
+            .readerNavigationTitle(Platform.isMac ? String(localized: .navTimeline) : "")
             .navigationBarTitleDisplayMode(.inline)
             .macSidebarToggleToolbar()
             .toolbar { toolbarContent }
@@ -32,35 +32,35 @@ struct TimelineScreen: View {
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             Menu {
-                Picker("来源", selection: sourceSelection) {
-                    Text("全部来源").tag(String?.none)
+                Picker(.timelineSource, selection: sourceSelection) {
+                    Text(.timelineAllSources).tag(String?.none)
                     ForEach(reader.sources) { group in
                         Text(SourceID.label(group.source)).tag(String?.some(group.source))
                     }
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(reader.selectedSource.map(SourceID.label) ?? "全部来源")
+                    Text(reader.selectedSource.map(SourceID.label) ?? String(localized: .timelineAllSources))
                         .readingFont(.subheadline, weight: .semibold)
                     Image(systemName: "chevron.down").imageScale(.small)
                 }
                 .frame(minHeight: 44)
             }
-            .help("筛选来源")
+            .help(.timelineFilterSource)
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button {
                 reader.setUnreadOnly(!reader.unreadOnly)
             } label: {
                 HStack(spacing: 4) {
-                    Text("只看未读").readingFont(.subheadline)
+                    Text(.timelineUnreadOnly).readingFont(.subheadline)
                     if reader.unreadOnly { Image(systemName: "checkmark").imageScale(.small) }
                 }
                 .frame(minHeight: 44)
             }
-            .accessibilityLabel("只看未读")
-            .accessibilityValue(reader.unreadOnly ? "已勾选" : "未勾选")
-            .help(reader.unreadOnly ? "查看全部" : "只看未读")
+            .accessibilityLabel(.timelineUnreadOnly)
+            .accessibilityValue(reader.unreadOnly ? .timelineFilterOn : .timelineFilterOff)
+            .help(reader.unreadOnly ? .timelineShowAll : .timelineUnreadOnly)
         }
     }
 

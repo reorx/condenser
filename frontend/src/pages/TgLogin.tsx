@@ -6,7 +6,8 @@ import { Spinner } from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { api, ApiError } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
+import { t, type TextKey } from '@/lib/i18n';
 import { queryClient, TG_STATUS_KEY } from '@/lib/queryClient';
 import type { TgStatus } from '@/lib/types';
 
@@ -15,15 +16,13 @@ function setStatus(status: TgStatus) {
 }
 
 function errMsg(error: unknown): string | null {
-  if (error instanceof ApiError) return error.message;
-  if (error) return 'Something went wrong';
-  return null;
+  return error ? errorMessage(error, t('somethingWentWrong')) : null;
 }
 
-const STEP_META: Record<Exclude<TgStatus, 'authorized'>, { title: string; hint: string }> = {
-  unauthorized: { title: 'Connect Telegram', hint: 'Sign in with your Telegram account to start reading.' },
-  awaiting_code: { title: 'Enter the code', hint: 'Telegram sent a login code to your app or SMS.' },
-  awaiting_2fa: { title: 'Two-step password', hint: 'Your account is protected with a 2FA password.' },
+const STEP_META: Record<Exclude<TgStatus, 'authorized'>, { titleKey: TextKey; hintKey: TextKey }> = {
+  unauthorized: { titleKey: 'auth:telegram.phoneTitle', hintKey: 'auth:telegram.phoneHint' },
+  awaiting_code: { titleKey: 'auth:telegram.codeTitle', hintKey: 'auth:telegram.codeHint' },
+  awaiting_2fa: { titleKey: 'auth:telegram.twoFactorTitle', hintKey: 'auth:telegram.twoFactorHint' },
 };
 
 export function TgLogin({ status }: { status: Exclude<TgStatus, 'authorized'> }) {
@@ -51,8 +50,8 @@ export function TgLogin({ status }: { status: Exclude<TgStatus, 'authorized'> })
     <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8">
-          <h1 className="text-xl font-semibold tracking-tight">{meta.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{meta.hint}</p>
+          <h1 className="text-xl font-semibold tracking-tight">{t(meta.titleKey)}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t(meta.hintKey)}</p>
         </div>
 
         {status === 'unauthorized' && (
@@ -64,12 +63,12 @@ export function TgLogin({ status }: { status: Exclude<TgStatus, 'authorized'> })
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="phone">Phone number</Label>
+              <Label htmlFor="phone">{t('auth:telegram.phone')}</Label>
               <Input
                 id="phone"
                 autoFocus
                 inputMode="tel"
-                placeholder="+1 555 123 4567"
+                placeholder={t('auth:telegram.phonePlaceholder')}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 aria-invalid={!!sendCode.error}
@@ -78,7 +77,7 @@ export function TgLogin({ status }: { status: Exclude<TgStatus, 'authorized'> })
             {errMsg(sendCode.error) && <p className="text-sm text-destructive">{errMsg(sendCode.error)}</p>}
             <Button type="submit" className="w-full" disabled={!phone.trim() || busy}>
               {sendCode.isPending ? <Spinner /> : <ArrowRight />}
-              Send code
+              {t('auth:telegram.sendCode')}
             </Button>
           </form>
         )}
@@ -92,7 +91,7 @@ export function TgLogin({ status }: { status: Exclude<TgStatus, 'authorized'> })
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="code">Login code</Label>
+              <Label htmlFor="code">{t('auth:telegram.code')}</Label>
               <Input
                 id="code"
                 autoFocus
@@ -107,7 +106,7 @@ export function TgLogin({ status }: { status: Exclude<TgStatus, 'authorized'> })
             {errMsg(signIn.error) && <p className="text-sm text-destructive">{errMsg(signIn.error)}</p>}
             <Button type="submit" className="w-full" disabled={!code.trim() || busy}>
               {signIn.isPending && <Spinner />}
-              Verify
+              {t('auth:telegram.verify')}
             </Button>
           </form>
         )}
@@ -121,7 +120,7 @@ export function TgLogin({ status }: { status: Exclude<TgStatus, 'authorized'> })
             }}
           >
             <div className="space-y-1.5">
-              <Label htmlFor="tfa">2FA password</Label>
+              <Label htmlFor="tfa">{t('auth:telegram.twoFactor')}</Label>
               <Input
                 id="tfa"
                 type="password"
@@ -135,7 +134,7 @@ export function TgLogin({ status }: { status: Exclude<TgStatus, 'authorized'> })
             {errMsg(signIn2fa.error) && <p className="text-sm text-destructive">{errMsg(signIn2fa.error)}</p>}
             <Button type="submit" className="w-full" disabled={!password || busy}>
               {signIn2fa.isPending && <Spinner />}
-              Sign in
+              {t('auth:telegram.signIn')}
             </Button>
           </form>
         )}

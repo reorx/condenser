@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { formatDistanceToNow } from 'date-fns';
 import { Smartphone, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -8,13 +7,15 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Spinner } from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
 import { api, errorMessage } from '@/lib/api';
-import { parseDate } from '@/lib/format';
+import { relativeLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { queryClient } from '@/lib/queryClient';
 import type { Device } from '@/lib/types';
 
 function lastSeenLabel(device: Device): string {
-  const d = parseDate(device.last_seen_at);
-  return d ? `Active ${formatDistanceToNow(d, { addSuffix: true })}` : 'Never used';
+  return device.last_seen_at
+    ? t('settings:devices.lastActive', { when: relativeLabel(device.last_seen_at) })
+    : t('settings:devices.neverUsed');
 }
 
 function DeviceRow({ device, onRevoke }: { device: Device; onRevoke: (device: Device) => void }) {
@@ -29,7 +30,7 @@ function DeviceRow({ device, onRevoke }: { device: Device; onRevoke: (device: De
         variant="ghost"
         size="icon"
         className="size-7 text-muted-foreground hover:text-destructive"
-        title="Revoke device"
+        title={t('settings:devices.revoke')}
         onClick={() => onRevoke(device)}
       >
         <Trash2 className="size-4" />
@@ -49,12 +50,12 @@ export function DeviceList() {
       setRevoking(null);
       queryClient.invalidateQueries({ queryKey: ['devices'] });
     },
-    onError: (e) => toast.error(errorMessage(e, 'Failed to revoke device')),
+    onError: (e) => toast.error(errorMessage(e, t('settings:devices.revokeFailed'))),
   });
 
   if (devices.isPending) return <Spinner />;
   if (devices.isError || devices.data.length === 0) {
-    return <p className="text-sm text-muted-foreground">No authorized devices.</p>;
+    return <p className="text-sm text-muted-foreground">{t('settings:devices.empty')}</p>;
   }
 
   return (
@@ -65,10 +66,10 @@ export function DeviceList() {
       <ConfirmDialog
         open={revoking !== null}
         onOpenChange={(o) => !o && setRevoking(null)}
-        title={`Revoke ${revoking?.name ?? 'device'}?`}
-        description="The device's token stops working immediately; it will need to authorize again."
+        title={t('settings:devices.revokeTitle', { name: revoking?.name ?? t('settings:devices.genericName') })}
+        description={t('settings:devices.revokeDescription')}
         destructive
-        confirmLabel="Revoke"
+        confirmLabel={t('settings:devices.revokeConfirm')}
         pending={revoke.isPending}
         onConfirm={() => revoking && revoke.mutate(revoking)}
       />

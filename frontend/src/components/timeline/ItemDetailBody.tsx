@@ -15,6 +15,7 @@ import { AnnotatedText } from '@/components/annotations/AnnotatedText';
 import { useRssArticle } from '@/hooks/useRssArticle';
 import { useXArticle } from '@/hooks/useXArticle';
 import type { useItemAnnotations } from '@/hooks/useItemAnnotations';
+import { t } from '@/lib/i18n';
 import { linkify } from '@/lib/linkify';
 import { proxyImages, sanitizeHtml } from '@/lib/sanitize';
 import { xBodyText } from '@/lib/xUrls';
@@ -88,12 +89,14 @@ function RssDetailBody({ item, annotations }: Props) {
           {loading ? (
             <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
               <Spinner className="size-3" />
-              正在加载全文…
+              {t('detail:body.loading')}
             </div>
           ) : (
             // A failed fetch keeps the excerpt — still a true rendering of the
             // entry, just a short one.
-            article.isError && <p className="mt-2 text-xs text-muted-foreground">正文加载失败</p>
+            article.isError && (
+              <p className="mt-2 text-xs text-muted-foreground">{t('detail:body.loadFailed')}</p>
+            )
           )}
         </>
       )}
@@ -142,15 +145,17 @@ function XArticleDetailBody({ item, annotations }: Props) {
             promised && (
               <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Spinner className="size-3" />
-                正在加载全文…
+                {t('detail:body.loading')}
               </div>
             )
           ) : article.isError ? (
             // Only a promised body failed to *load*; for one the list already said
             // was missing, the failed request changes nothing about that.
-            <p className="mt-2 text-xs text-muted-foreground">{promised ? '正文加载失败' : '未获取到 article 正文'}</p>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {promised ? t('detail:body.loadFailed') : t('detail:body.xArticleMissing')}
+            </p>
           ) : (
-            <p className="mt-2 text-xs text-muted-foreground">未获取到 article 正文</p>
+            <p className="mt-2 text-xs text-muted-foreground">{t('detail:body.xArticleMissing')}</p>
           )}
         </>
       )}

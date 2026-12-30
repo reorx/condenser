@@ -5,7 +5,7 @@ public struct ForwardChannelDraft {
     public private(set) var text = ""
     public private(set) var saving = false
     public private(set) var saved = false
-    public private(set) var error: String?
+    public private(set) var error: LocalizedStringResource?
     private var edited = false
 
     public init() {}
@@ -42,7 +42,7 @@ public struct ForwardChannelDraft {
     }
 
     public mutating func failed() {
-        error = "保存失败，请重试"
+        error = .forwardChannelSaveFailed
         saving = false
         saved = false
     }

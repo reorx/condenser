@@ -672,6 +672,49 @@ async def test_render_proxy_mode_maps_parser_failures_to_purifier_errors(env):
         await purifier.render_document(target, _settings(), own_origin=OWN, fetch_page=_page(b'   '))
 
 
+_REQUEST = httpx.Request('GET', 'https://secret.example/')
+
+
+@pytest.mark.parametrize(
+    'exc, expected',
+    [
+        (httpx.ReadTimeout('read operation timed out'), '网站响应超时'),
+        (httpx.ConnectTimeout('connect timed out'), '网站响应超时'),
+        (httpx.ConnectError('[SSL: CERTIFICATE_VERIFY_FAILED]'), '无法连接到该网站'),
+        (httpx.RemoteProtocolError('Server disconnected'), '无法连接到该网站'),
+        (httpx.TooManyRedirects('Exceeded maximum'), '网页重定向次数过多'),
+        (
+            httpx.HTTPStatusError('Client error', request=_REQUEST, response=httpx.Response(403)),
+            '网站返回 HTTP 错误 403',
+        ),
+        (KeyError('secret'), '无法完成请求'),
+    ],
+)
+def test_failure_reason_never_shows_the_raw_exception(exc, expected):
+    assert purifier.failure_reason(exc) == expected
+
+
+async def test_failures_reach_the_reader_as_one_language(env):
+    async def rejected(url, settings, *, cap, accept):
+        raise purifier.preview.PreviewError('unsupported content-type: application/pdf', 'application/pdf')
+
+    async def puremd(url, settings):
+        raise httpx.ReadTimeout('read operation timed out')
+
+    target = purifier.parse_target('a.example', '/x', '')
+    with pytest.raises(purifier.UpstreamFetchError) as caught:
+        await purifier.render_document(
+            target,
+            _settings(condenser_puremd_api_key='k'),
+            own_origin=OWN,
+            fetch_page=rejected,
+            fetch_puremd=puremd,
+        )
+    assert str(caught.value) == (
+        '此链接指向的内容并非 HTML 网页（application/pdf）。通过 pure.md 也未能提取正文。'
+    )
+
+
 async def test_render_decodes_meta_charset(env):
     html = (
         '<html><head><meta charset="gbk"><title>标题</title></head><body><article>'

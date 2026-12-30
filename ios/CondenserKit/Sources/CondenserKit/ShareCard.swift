@@ -81,9 +81,9 @@ public enum ShareBlock: Equatable, Sendable {
     case quote(ShareQuote)
     case linkCard(ShareLinkCard)
     /// 视频 / 文件这类画不出来的媒体，留一行说明而不是让它凭空消失
-    case fileChip(String)
+    case fileChip(DisplayText)
     /// 一行小字标记（隐藏来源的转发）
-    case note(String)
+    case note(LocalizedStringResource)
 }
 
 /// 内嵌的被引推文
@@ -130,7 +130,7 @@ public struct ShareCard: Equatable, Sendable {
     /// 头部主体名（频道 / Hacker News / 推文作者 / feed 名）
     public let title: String
     /// 头部第二行（转发来源 + 时间 / 提交信息 / @handle + 时间 / 作者 + 发布时间）
-    public let subtitle: String?
+    public let subtitle: DisplayText?
     /// 标题行（HN story 与 RSS 条目的主角；TG / X 没有标题这回事）
     public let headline: String?
     public let blocks: [ShareBlock]
@@ -138,7 +138,7 @@ public struct ShareCard: Equatable, Sendable {
     public let footnote: String?
 
     public init(
-        key: String, source: String, avatar: ShareAvatar, title: String, subtitle: String?,
+        key: String, source: String, avatar: ShareAvatar, title: String, subtitle: DisplayText?,
         headline: String? = nil, blocks: [ShareBlock] = [], footnote: String? = nil
     ) {
         self.key = key
@@ -238,14 +238,15 @@ public extension ShareCard {
     private static func telegram(
         item: TimelineItem, message: DisplayMessage, channelTitle: String?
     ) -> ShareCard {
-        let name = channelTitle ?? message.channel?.title ?? "频道 \(message.channelID)"
+        let name = channelTitle ?? message.channel?.title
+            ?? String(localized: .itemChannelFallback(String(message.channelID)))
         let source = message.forwardSource
         let displayName = source?.name ?? name
         let stamp = timestamp(message.date)
         var blocks: [ShareBlock] = []
         // 有来源主体的转发已经在头部说清楚了，只剩隐藏来源时才补这行降级标记
         if message.isForwarded, source == nil {
-            blocks.append(.note("转发"))
+            blocks.append(.note(.shareForwarded))
         }
         if let text = message.text, !text.isEmpty {
             blocks.append(.text(text))
@@ -257,7 +258,7 @@ public extension ShareCard {
         }
         for other in message.mediaItems
         where other.hasMedia && other.mediaType != "photo" && other.mediaType != "webpage" {
-            blocks.append(.fileChip(other.mediaType == "document" ? "视频 / 文件" : (other.mediaType ?? "附件")))
+            blocks.append(.fileChip(.localized(mediaLabel(other.mediaType))))
         }
         if let webpage = message.webpage {
             blocks.append(.linkCard(ShareLinkCard(
@@ -272,9 +273,20 @@ public extension ShareCard {
             avatar: channelAvatar(id: source != nil ? source?.peerID : message.channelID,
                                   name: displayName),
             title: displayName,
-            subtitle: source != nil ? "Forwarded by \(name) · \(stamp)" : stamp,
+            subtitle: source != nil ? .localized(.shareForwardedBy(name, stamp)) : .verbatim(stamp),
             blocks: blocks,
             footnote: stamp)
+    }
+
+    /// 值是 Telethon 的媒体类名（小写），不认识的一律叫附件，不把代码名印进图里
+    private static func mediaLabel(_ type: String?) -> LocalizedStringResource {
+        switch type {
+        case "document": .shareMediaFile
+        case "poll": .shareMediaPoll
+        case "geo", "geolive", "venue": .shareMediaLocation
+        case "contact": .shareMediaContact
+        default: .shareAttachment
+        }
     }
 
     // MARK: Hacker News
@@ -304,8 +316,10 @@ public extension ShareCard {
             key: item.key, source: item.source,
             avatar: .glyph(.hn),
             title: "Hacker News",
-            subtitle: submitted.map { "\(story.author.map { "\($0) · " } ?? "")提交于 \($0)" },
-            headline: story.title ?? "(untitled)",
+            subtitle: submitted.map { time in
+                .localized(story.author.map { .shareSubmittedByAt($0, time) } ?? .shareSubmittedAt(time))
+            },
+            headline: story.title ?? String(localized: .itemUntitled),
             blocks: blocks,
             // 头部已经印了提交时间，落款处域名才是新信息
             footnote: story.domain ?? submitted)
@@ -322,7 +336,7 @@ public extension ShareCard {
         let article = tweet.article?.title != nil ? tweet.article : nil
         let content = article != nil ? articleBlocks.flatMap { $0.isEmpty ? nil : $0 } : nil
         if let handle = tweet.rtOfHandle {
-            blocks.append(.note("转推自 @\(handle)"))
+            blocks.append(.note(.shareRetweetedFrom(handle)))
         }
         if let body = tweet.bodyText {
             blocks.append(.text(body))
@@ -363,7 +377,7 @@ public extension ShareCard {
                                    initial: initial(tweet.displayName), seed: seed($0))
             } ?? .glyph(.x),
             title: tweet.displayName,
-            subtitle: tweet.authorHandle.map { "@\($0) · \(stamp)" } ?? stamp,
+            subtitle: .verbatim(tweet.authorHandle.map { "@\($0) · \(stamp)" } ?? stamp),
             headline: content != nil ? article?.title : nil,
             blocks: blocks,
             footnote: stamp)
@@ -393,7 +407,9 @@ public extension ShareCard {
             key: item.key, source: item.source,
             avatar: .glyph(.rss),
             title: entry.feedLabel,
-            subtitle: published.map { "\(entry.author.map { "\($0) · " } ?? "")发布于 \($0)" },
+            subtitle: published.map { time in
+                .localized(entry.author.map { .sharePublishedByAt($0, time) } ?? .sharePublishedAt(time))
+            },
             headline: entry.displayTitle,
             blocks: blocks,
             footnote: entry.articleURL?.host() ?? published ?? timestamp(item.datetime))

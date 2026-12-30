@@ -8,6 +8,8 @@ the whole point of a /p page is that it loads on a bad connection with one reque
 
 from html import escape
 
+from .i18n import reader_language, t
+
 # The toolbar sits at the top of every mode. SFSafariViewController's address bar
 # shows only condenser's domain, so without this line the reader has no way back
 # to the original page.
@@ -104,17 +106,15 @@ main.cd-purifier-reader img.cd-x-avatar,span.cd-x-avatar{background:#2c2c2e}
 .cd-x-article p{color:#aeaeb2}}
 """
 
-MODE_LABELS = {'proxy': '整页模式', 'readable': '阅读模式', 'puremd': '阅读模式 · pure.md', 'x': '推文'}
-
 
 def toolbar_html(original_url: str, mode: str, full_page_url: str | None) -> str:
     """One line: original link (new tab) · mode name · optional "full page" link."""
     parts = [
-        f'<a href="{escape(original_url, quote=True)}" target="_blank" rel="noopener noreferrer">原网页 ↗</a>',
-        f'<span class="cd-mode">{escape(MODE_LABELS.get(mode, mode))}</span>',
+        f'<a href="{escape(original_url, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(t("reader.original"))}</a>',
+        f'<span class="cd-mode">{escape(t("reader.mode." + mode))}</span>',
     ]
     if full_page_url:
-        parts.append(f'<a href="{escape(full_page_url, quote=True)}">整页 →</a>')
+        parts.append(f'<a href="{escape(full_page_url, quote=True)}">{escape(t("reader.full"))}</a>')
     return '<div class="cd-purifier-bar">' + ' '.join(parts) + '</div>'
 
 
@@ -135,7 +135,7 @@ def reader_page(
     site_html = f'<div class="cd-site">{escape(site)}</div>' if site and heading else ''
     heading_html = f'<h1 class="cd-title">{escape(title)}</h1>' if heading else ''
     return (
-        '<!DOCTYPE html><html><head><meta charset="utf-8">'
+        f'<!DOCTYPE html><html lang="{escape(reader_language.get())}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<title>{escape(title)}</title>'
         f'<style>{TOOLBAR_CSS}{READER_CSS}{extra_css}</style></head><body>'
@@ -148,7 +148,7 @@ def reader_page(
 def _small_page(title: str, message: str, links: list[tuple[str, str]]) -> str:
     items = ''.join(f'<p><a href="{escape(href, quote=True)}">{escape(label)}</a></p>' for label, href in links)
     return (
-        '<!DOCTYPE html><html><head><meta charset="utf-8">'
+        f'<!DOCTYPE html><html lang="{escape(reader_language.get())}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<title>{escape(title)}</title><style>{READER_CSS}</style></head><body>'
         f'<main class="cd-purifier-reader"><h1 class="cd-title">{escape(title)}</h1>'
@@ -158,14 +158,14 @@ def _small_page(title: str, message: str, links: list[tuple[str, str]]) -> str:
 
 def unauthorized_page(original_url: str) -> str:
     return _small_page(
-        '需要登录',
-        '这个阅读代理只对已登录的 Condenser 设备开放。请在 app 里重新打开这条链接，或先登录网页版。',
-        [('打开原网页 ↗', original_url)],
+        t('reader.signIn'),
+        t('reader.signInMessage'),
+        [(t('reader.open'), original_url)],
     )
 
 
 def error_page(title: str, message: str, original_url: str, full_page_url: str | None = None) -> str:
-    links = [('打开原网页 ↗', original_url)]
+    links = [(t('reader.open'), original_url)]
     if full_page_url:
-        links.append(('试试整页模式 →', full_page_url))
+        links.append((t('reader.tryFull'), full_page_url))
     return _small_page(title, message, links)

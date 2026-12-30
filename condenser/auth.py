@@ -15,8 +15,9 @@ COOKIE_MAX_AGE = 30 * 24 * 3600
 # The purifier's own cookie (plan 2026-09-07 §2): minted from a device-token
 # ticket, opens only /p and /pa. Deliberately not read by require_cookie_auth.
 READER_COOKIE_NAME = 'condenser_reader'
+READER_LANG_COOKIE = 'condenser_reader_lang'
 
-__all__ = ['COOKIE_NAME', 'COOKIE_MAX_AGE', 'READER_COOKIE_NAME', 'READER_COOKIE_MAX_AGE']
+__all__ = ['COOKIE_NAME', 'COOKIE_MAX_AGE', 'READER_COOKIE_NAME', 'READER_COOKIE_MAX_AGE', 'READER_LANG_COOKIE']
 
 
 def reader_authenticated(request: Request, settings: Settings) -> bool:

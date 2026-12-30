@@ -15,17 +15,17 @@ struct ShareImagePresentation: ViewModifier {
                 guard let card = request else { return }
                 await share(card)
             }
-            .alert("无法分享图片", isPresented: Binding(
+            .alert(.shareFailedTitle, isPresented: Binding(
                 get: { failure != nil },
                 set: { if !$0 { failure = nil; copyText = nil } }
             )) {
                 if let originalURL {
-                    Button("复制链接") { UIPasteboard.general.string = originalURL.absoluteString }
+                    Button(.commonCopyLink) { UIPasteboard.general.string = originalURL.absoluteString }
                 }
                 if let copyText {
-                    Button("复制正文") { UIPasteboard.general.string = copyText }
+                    Button(.shareCopyText) { UIPasteboard.general.string = copyText }
                 }
-                Button("取消", role: .cancel) {}
+                Button(.commonCancel, role: .cancel) {}
             } message: {
                 Text(failure ?? "")
             }
@@ -36,7 +36,7 @@ struct ShareImagePresentation: ViewModifier {
         do {
             let file = try await ShareImageGenerator.makeFile(card: card, api: reader.api)
             guard !Task.isCancelled, reader.api.isActive else { return }
-            presentShareSheet(file: file) { failure = "无法打开或完成分享，请重试" }
+            presentShareSheet(file: file) { failure = String(localized: .shareSheetFailed) }
         } catch is CancellationError {
             return
         } catch {

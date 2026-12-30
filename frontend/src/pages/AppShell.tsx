@@ -6,7 +6,9 @@ import { Sidebar } from '@/components/Sidebar';
 import { ItemDetailPane } from '@/components/timeline/ItemDetailPane';
 import { Button } from '@/components/ui/button';
 import { VibeReaderPrompt } from '@/components/VibeReaderPrompt';
+import { t } from '@/lib/i18n';
 import { ItemDetailPaneProvider } from '@/lib/itemDetailPane';
+import { APP_NAME } from '@/lib/names';
 import { installVibeReader } from '@/lib/vibeReader';
 
 export function AppShell() {
@@ -27,11 +29,11 @@ export function AppShell() {
       <div className="min-h-dvh bg-background">
         {/* Mobile top bar */}
         <div className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b bg-background/90 px-3 backdrop-blur md:hidden">
-          <Button variant="ghost" size="icon" className="size-8" onClick={() => setOpen(true)} aria-label="Open menu">
+          <Button variant="ghost" size="icon" className="size-8" onClick={() => setOpen(true)} aria-label={t('shell:openMenu')}>
             <Menu />
           </Button>
           <Sparkles className="size-4 text-amber-500" />
-          <span className="font-semibold">Condenser</span>
+          <span className="font-semibold">{APP_NAME}</span>
         </div>
 
         {/* Desktop sidebar */}
@@ -49,7 +51,7 @@ export function AppShell() {
                 size="icon"
                 className="absolute top-2 right-2 size-8"
                 onClick={() => setOpen(false)}
-                aria-label="Close menu"
+                aria-label={t('shell:closeMenu')}
               >
                 <X />
               </Button>

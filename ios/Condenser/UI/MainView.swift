@@ -59,30 +59,38 @@ struct MainView: View {
     /// iPhone 上不受影响。挂在 tab 内部是两边都对的写法。
     private func tabs(_ reader: ReaderSession) -> some View {
         TabView(selection: $selectedTab) {
-            Tab("时间线", systemImage: "list.bullet.rectangle", value: MainTab.timeline) {
+            Tab(value: MainTab.timeline) {
                 NavigationStack {
                     TimelineScreen()
                 }
                 .environment(reader)
+            } label: {
+                Label(.navTimeline, systemImage: "list.bullet.rectangle")
             }
-            Tab("订阅", systemImage: "square.stack", value: MainTab.subscriptions) {
+            Tab(value: MainTab.subscriptions) {
                 NavigationStack(path: $subscriptionsPath) {
                     SubscriptionsScreen(scrollToSource: subsScrollTarget)
                 }
                 .environment(reader)
+            } label: {
+                Label(.navSubscriptions, systemImage: "square.stack")
             }
-            Tab("收藏", systemImage: "star", value: MainTab.saved) {
+            Tab(value: MainTab.saved) {
                 NavigationStack {
                     SavedScreen()
                 }
                 .environment(reader)
+            } label: {
+                Label(.navSaved, systemImage: "star")
             }
-            Tab("设置", systemImage: "gearshape", value: MainTab.settings) {
+            Tab(value: MainTab.settings) {
                 NavigationStack {
                     SettingsScreen()
                         .environment(auth)
                 }
                 .environment(reader)
+            } label: {
+                Label(.navSettings, systemImage: "gearshape")
             }
         }
         // iPhone 上仍是底部 tab 栏；Mac（与 iPad）上变成侧栏——四个 tab 就是 Mac 阅读器
