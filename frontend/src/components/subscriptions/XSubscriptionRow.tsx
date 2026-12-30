@@ -37,9 +37,11 @@ export function XSubscriptionRow({
   if (push?.filtered_lang) parts.push(t('subscriptions:x.langFiltered', { count: push.filtered_lang }));
 
   return (
-    <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
+    // On a phone the actions take a line of their own: beside them there is no room left
+    // for the status, which is the part worth reading.
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
       <XGlyph className="size-9 shrink-0 rounded-full" />
-      <div className="min-w-0">
+      <div className="min-w-0 basis-[calc(100%-3rem)] sm:basis-auto">
         <div className="truncate text-sm font-medium">
           {xFeedLabel(sub.channel_id, sub.name)}
           {/* the handle only earns its own chip once a real display name is known
@@ -48,7 +50,7 @@ export function XSubscriptionRow({
             <span className="ml-1.5 text-xs text-muted-foreground">@{sub.channel_id}</span>
           )}
         </div>
-        <div className="truncate text-xs text-muted-foreground">{parts.join(' · ')}</div>
+        <div className="text-xs text-muted-foreground">{parts.join(' · ')}</div>
       </div>
       <div className="ml-auto flex items-center gap-2">
         {/* For You only: language-filter the algorithm's picks — a followed account
@@ -71,7 +73,7 @@ export function XSubscriptionRow({
           variant="ghost"
           size="icon"
           className="size-8 text-muted-foreground hover:text-destructive"
-          aria-label={t('subscriptions:unsubscribeNamed', { name: sub.channel_id })}
+          aria-label={t('subscriptions:unsubscribeNamed', { name: xFeedLabel(sub.channel_id, sub.name) })}
           onClick={onDelete}
         >
           <Trash2 className="size-4" />

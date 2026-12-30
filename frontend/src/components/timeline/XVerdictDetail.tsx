@@ -35,6 +35,23 @@ const REASON_LABEL: Record<string, TextKey> = {
   no_text: 'detail:verdict.reason.noText',
 };
 
+// Channel C's flags, a closed taxonomy (`FLAG_GUIDE` in attributes.py). A flag added
+// there first shows as its code until it is named here.
+const ATTRIBUTE_LABEL: Record<string, TextKey> = {
+  promo_cta: 'detail:verdict.attribute.promo_cta',
+  engagement_bait: 'detail:verdict.attribute.engagement_bait',
+  thread_bait: 'detail:verdict.attribute.thread_bait',
+  ai_slop: 'detail:verdict.attribute.ai_slop',
+  listicle: 'detail:verdict.attribute.listicle',
+  emoji_spam: 'detail:verdict.attribute.emoji_spam',
+  humblebrag: 'detail:verdict.attribute.humblebrag',
+  outrage: 'detail:verdict.attribute.outrage',
+  poll_bait: 'detail:verdict.attribute.poll_bait',
+  giveaway: 'detail:verdict.attribute.giveaway',
+  crypto_shill: 'detail:verdict.attribute.crypto_shill',
+  dropshipping: 'detail:verdict.attribute.dropshipping',
+};
+
 const LABEL_MARK: Record<XVerdictNeighbor['label'], string> = {
   up: '👍',
   down: '👎',
@@ -59,6 +76,11 @@ function NeighborRow({ neighbor }: { neighbor: XVerdictNeighbor }) {
   );
 }
 
+function attributeLabel(flag: string): string {
+  const key = ATTRIBUTE_LABEL[flag];
+  return key ? t(key) : flag;
+}
+
 function evidenceLine(channel: XVerdictChannel): string | null {
   // Channel D names words, channel C names attributes, channel A names the account
   // and your record with it; channel B's neighbours are rendered above from the
@@ -70,7 +92,8 @@ function evidenceLine(channel: XVerdictChannel): string | null {
       more: channel.up ?? 0,
     });
   }
-  const pairs = channel.tokens ?? channel.flags ?? [];
+  // Tokens are quoted from the tweets, so only the attributes are translated.
+  const pairs = channel.tokens ?? channel.flags?.map(([flag, weight]) => [attributeLabel(flag), weight] as const) ?? [];
   if (pairs.length === 0) return null;
   return pairs.map(([name, weight]) => `${name} ${weight > 0 ? '+' : ''}${weight.toFixed(2)}`).join(' · ');
 }

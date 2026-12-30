@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useAppMeta } from '@/hooks/useAppMeta';
 import { api, errorMessage } from '@/lib/api';
+import { languageLabel, listLabel } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +34,7 @@ export function XLangFilterToggle({ feed, enabled }: { feed: string; enabled: bo
   const title = enabled
     ? needsLanguages
       ? t('subscriptions:xLangFilter.needsLanguagesTooltip')
-      : t('subscriptions:xLangFilter.onTooltip', { languages: languages.join(', ') })
+      : t('subscriptions:xLangFilter.onTooltip', { languages: listLabel(languages.map(languageLabel)) })
     : t('subscriptions:xLangFilter.offTooltip');
 
   return (

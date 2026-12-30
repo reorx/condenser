@@ -32,7 +32,7 @@ function SidebarSubLink({ source, sub, onNavigate }: { source: Source; sub: Sour
   if (source === 'rss') {
     return <SidebarRssFeedLink feed={feed} label={subRowLabel(source, sub)} unread={sub.unread} onNavigate={onNavigate} />;
   }
-  return <SidebarHnFeedLink label={sourceSubLabel(sub)} unread={sub.unread} onNavigate={onNavigate} />;
+  return <SidebarHnFeedLink label={subRowLabel(source, sub)} unread={sub.unread} onNavigate={onNavigate} />;
 }
 
 interface SidebarSourceGroupProps {

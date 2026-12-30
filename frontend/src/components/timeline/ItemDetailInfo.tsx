@@ -13,6 +13,7 @@ import {
   hnCommentsUrl,
   rssFeedLabel,
   sourceLabel,
+  xFeedLabel,
   xProfileUrl,
   X_FORYOU_FEED,
 } from '@/lib/sources';
@@ -92,7 +93,7 @@ export function ItemDetailInfo({ item, sub }: Props) {
           </span>
         </DetailRow>
         <DetailRow label={t('detail:label.xSource')}>
-          {tweet.feed === X_FORYOU_FEED ? t('detail:value.xForYouSource') : `X · @${tweet.feed}`}
+          {tweet.feed === X_FORYOU_FEED ? t('detail:value.xForYouSource') : `X · ${xFeedLabel(tweet.feed)}`}
         </DetailRow>
         {tweet.created_at && <DetailRow label={t('detail:label.publishedAt')}>{fullDateLabel(tweet.created_at)}</DetailRow>}
         {/* For You sorts on this, so it is the position you actually see it at. */}
@@ -107,7 +108,11 @@ export function ItemDetailInfo({ item, sub }: Props) {
           </DetailRow>
         )}
         {tweet.rt_of_handle && <DetailRow label={t('detail:label.retweetedFrom')}>@{tweet.rt_of_handle}</DetailRow>}
-        {tweet.quote && <DetailRow label={t('detail:label.quotedTweet')}>@{tweet.quote.author_handle ?? t('detail:value.unknownAuthor')}</DetailRow>}
+        {tweet.quote && (
+          <DetailRow label={t('detail:label.quotedTweet')}>
+            {tweet.quote.author_handle ? `@${tweet.quote.author_handle}` : t('detail:value.unknownAuthor')}
+          </DetailRow>
+        )}
         {tweet.reply_to_id && <DetailRow label={t('detail:label.reply')}>{t('detail:value.isReply')}</DetailRow>}
         {tweet.media && tweet.media.length > 0 && <DetailRow label={t('detail:label.media')}>{t('detail:value.mediaCount', { count: tweet.media.length })}</DetailRow>}
         {/* The reader's own label (Phase 3) — shown as a fact here; the card owns the

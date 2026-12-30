@@ -78,7 +78,8 @@
     "dailyRankTooltip": "当日入选顺序",
     "points_other": "{{count}} 分",
     "comments_other": "{{count}} 条评论",
-    "hnTimeTooltip": "提交于 {{submitted}} · 时间线位置 {{frontPage}}",
+    "hnTimeTooltip": "提交于 {{submitted}} · 时间线位置 {{position}}",
+    "hnTimeTooltipNoSubmit": "时间线位置 {{position}}",
     "rssTimeTooltip": "发布于 {{published}} · 时间线位置 {{position}}",
     "xTimeTooltip": "发布于 {{posted}} · 抓取于 {{fetched}}",
     "previewFailed": "链接预览加载失败。"

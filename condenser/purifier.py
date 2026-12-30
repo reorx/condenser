@@ -34,6 +34,7 @@ the 30-day reader cookie.
 import asyncio
 import codecs
 import ipaddress
+import logging
 import re
 import time
 from dataclasses import dataclass
@@ -49,6 +50,8 @@ from readability import Document
 from . import preview, purifier_html, purifier_x
 from .config import Settings
 from .i18n import reader_language, t
+
+logger = logging.getLogger(__name__)
 
 Mode = Literal['proxy', 'readable', 'puremd']
 # What produced a document: a mode, or the X handler — which is never selectable and
@@ -103,6 +106,22 @@ class PuremdError(PurifierError):
 
 class PuremdUnavailable(PurifierError):
     """No pure.md key configured — the fallback is switched off."""
+
+
+def failure_reason(exc: Exception) -> str:
+    """Why a request failed, in the reader's language. A ``PurifierError`` was raised with
+    such a text already; anything else is named by kind, its own message goes to the log."""
+    if isinstance(exc, PurifierError):
+        return str(exc)
+    if isinstance(exc, httpx.HTTPStatusError):
+        return t('reader.error.http', status=exc.response.status_code)
+    if isinstance(exc, httpx.TimeoutException):
+        return t('reader.error.timeout')
+    if isinstance(exc, httpx.TooManyRedirects):
+        return t('reader.error.redirects')
+    if isinstance(exc, httpx.TransportError):
+        return t('reader.error.connection')
+    return t('reader.error.other')
 
 
 # --- URL helpers ------------------------------------------------------------
@@ -670,11 +689,11 @@ async def fetch_page(
         return await _fetch_once(url, settings, cap=cap, accept=accept)
     except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
         if not url.startswith('https://'):
-            raise UpstreamFetchError(preview._error_message(exc)) from exc
+            raise UpstreamFetchError(failure_reason(exc)) from exc
         try:
             return await _fetch_once('http://' + url[len('https://') :], settings, cap=cap, accept=accept)
         except (httpx.ConnectError, httpx.ConnectTimeout) as retry_exc:
-            raise UpstreamFetchError(preview._error_message(retry_exc)) from retry_exc
+            raise UpstreamFetchError(failure_reason(retry_exc)) from retry_exc
 
 
 async def _fetch_once(
@@ -683,11 +702,11 @@ async def _fetch_once(
     try:
         return await preview._fetch_capped(url, settings, cap=cap, accept=accept)
     except httpx.HTTPStatusError as exc:
-        raise UpstreamFetchError(f'HTTP {exc.response.status_code}', status=exc.response.status_code) from exc
+        raise UpstreamFetchError(failure_reason(exc), status=exc.response.status_code) from exc
     except (httpx.ConnectError, httpx.ConnectTimeout):
         raise
     except httpx.HTTPError as exc:
-        raise UpstreamFetchError(preview._error_message(exc)) from exc
+        raise UpstreamFetchError(failure_reason(exc)) from exc
 
 
 _META_CHARSET_RE = re.compile(rb'<meta[^>]+charset\s*=\s*["\']?\s*([A-Za-z0-9_\-:.]+)', re.I)
@@ -810,7 +829,7 @@ async def _fetch_document(target: Target, settings: Settings, fetch: FetchPage) 
             target.url, settings, cap=settings.condenser_purifier_max_bytes, accept=_is_html
         )
     except preview.PreviewError as exc:
-        raise NotHTMLError(str(exc)) from exc
+        raise NotHTMLError(t('reader.notHtml', type=exc.content_type)) from exc
     if not _is_html(ctype):
         raise NotHTMLError(t('reader.notHtml', type=ctype))
     html = raw.decode(detect_charset(raw, ctype), errors='replace')
@@ -870,7 +889,7 @@ async def _render_proxy(target: Target, settings: Settings, own_origin: str, fet
         # An empty document (ParserError) or one lxml will not take: readable mode's
         # broad catch turns these into a fallback; proxy mode has to name them, or the
         # router's error page never renders (review 2026-09-07 #4).
-        raise UpstreamFetchError(t('reader.parseError', error=exc)) from exc
+        raise UpstreamFetchError(t('reader.parseError')) from exc
     return DocumentResult(html=html, mode='proxy')
 
 
@@ -896,7 +915,8 @@ async def _render_readable(
             if extracted is None:
                 reason = t('reader.noArticle')
     except Exception as exc:  # noqa: BLE001 - the boundary: any failure here is why we fall back
-        reason = str(exc) or type(exc).__name__
+        logger.info('readable failed %s: %r', target.url, exc)
+        reason = failure_reason(exc)
 
     if handoff is not None:
         # A shortener (t.co, bit.ly…) that landed on an X status: the fetch above got
@@ -919,7 +939,8 @@ async def _render_readable(
         try:
             return await _render_puremd(target, settings, own_origin, puremd, toolbar)
         except Exception as exc:  # noqa: BLE001 - same boundary: the fallback failing is one more reason
-            reason = f'{reason}; pure.md: {exc}' if reason else f'pure.md: {exc}'
+            logger.info('pure.md failed %s: %r', target.url, exc)
+            reason = t('reader.puremdFailed', reason=reason) if reason else ''
 
     if extracted is not None:
         title, body, _chars = extracted
@@ -953,7 +974,7 @@ async def _render_x(status_id: str, settings: Settings, own_origin: str, fetch_x
     except purifier_x.FxEmbedError as exc:
         raise UpstreamFetchError(str(exc), status=exc.status) from exc
     except ValueError as exc:  # a JSON content type with a body that is not JSON
-        raise UpstreamFetchError(t('x.parseError', error=exc)) from exc
+        raise UpstreamFetchError(t('x.parseError')) from exc
     page = purifier_x.render(
         conversation,
         link=lambda url: rewrite_url(url, url, own_origin, 'p'),
@@ -1003,7 +1024,7 @@ async def render_asset(
             target.url, settings, cap=settings.condenser_preview_image_max_bytes, accept=asset_type_allowed
         )
     except preview.PreviewError as exc:
-        raise UnsupportedAssetError(str(exc)) from exc
+        raise UnsupportedAssetError(t('reader.assetType', type=exc.content_type)) from exc
     if not asset_type_allowed(ctype):
         raise UnsupportedAssetError(t('reader.assetType', type=ctype))
     mime = ctype.split(';')[0].strip().lower()

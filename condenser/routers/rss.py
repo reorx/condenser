@@ -125,7 +125,7 @@ def import_opml(body: RssOpmlBody, rss: RssManager = Depends(get_rss)):
     try:
         outlines = parse_opml(body.opml)
     except ValueError as e:
-        raise api_error(400, 'invalid_feed_url', str(e))
+        raise api_error(400, 'invalid_opml', str(e))
     counts = {'added': 0, 'skipped_existing': 0, 'invalid': 0}
     for outline in outlines:
         try:

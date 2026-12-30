@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
+import { fullDateLabel } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { UnreadIndicatorProvider } from '@/lib/unreadIndicator';
 import { BRIDGE_NS, PROTOCOL_VERSION, listenToBridge, resetForTests } from '@/lib/vibeReader';
@@ -128,6 +129,13 @@ describe('HnCard', () => {
     );
     expect(container.querySelector('script')).toBeNull();
     expect(screen.getByText('safe')).toBeInTheDocument();
+  });
+
+  it('leaves the submission out of the tooltip when it is unknown', () => {
+    const item = makeItem({ submitted_at: null });
+    wrap(<HnCard item={item} />);
+    const title = t('timeline:card.hnTimeTooltipNoSubmit', { position: fullDateLabel(item.datetime) });
+    expect(screen.getByTitle(title)).toBeInTheDocument();
   });
 
   it('shows the submitted time and opens story details from it', () => {

@@ -80,9 +80,9 @@ export function HackerNewsSection() {
           <Spinner className="size-5 text-muted-foreground" />
         </div>
       ) : status?.subscribed ? (
-        <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-5">
           <HnGlyph className="size-9 shrink-0 rounded-full text-base" />
-          <div className="min-w-0">
+          <div className="min-w-0 basis-[calc(100%-3rem)] sm:basis-auto">
             <div className="truncate text-sm font-medium">{t('subscriptions:hn.frontPage')}</div>
             <HnStatusLine status={status} />
           </div>
@@ -130,9 +130,10 @@ function HnStatusLine({ status }: { status: HnStatus }) {
   if (status.backfill_pending_days.length > 0)
     parts.push(t('subscriptions:hn.backfillPending', { count: status.backfill_pending_days.length }));
   return (
-    <div className="truncate text-xs text-muted-foreground">
+    <div className="text-xs text-muted-foreground">
       {parts.join(' · ')}
-      {status.last_error && <span className="text-destructive"> · {status.last_error}</span>}
+      {/* The exception itself is for the server log; the next round retries on its own. */}
+      {status.last_error && <span className="text-destructive"> · {t('subscriptions:hn.fetchFailed')}</span>}
     </div>
   );
 }

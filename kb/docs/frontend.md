@@ -443,7 +443,7 @@ for placement and generated UI exclusions. Related Swift views are noted below.
 | `queryClient.ts` | Query client and global 401 handling |
 | `itemCaches.ts` | All item caches, `patchItem`, `removeItem`, `findItem`, `invalidateItemLists` |
 | `itemDetailPane.tsx` | Open envelope context |
-| `sources.ts` | Source/row labels, URLs (`hnCommentsUrl`, `xTweetUrl`), synthetic X keys, `FEEDBACK_REASONS` |
+| `sources.ts` | Source/row labels (`subRowLabel` under a source heading, `subTitleLabel` alone), URLs (`hnCommentsUrl`, `xTweetUrl`), synthetic X keys, `FEEDBACK_REASONS` |
 | `xUrls.ts` | t.co expansion and shared `xBodyText` for `XCard` and pane |
 | `format.ts` | UTC day keys, dates and numbers in the UI language, `tgMessageUrl`, `channelName`, `compactNumber`, `fullNumber` |
 | `i18n.ts` | i18next setup over `src/locales/`, `t`, `Trans`, `TextKey`, `uiLanguage` (typed by `src/i18next.d.ts`) |

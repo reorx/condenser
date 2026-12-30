@@ -52,6 +52,7 @@
   },
   "hn": {
     "frontPage": "首页",
+    "frontPageFull": "Hacker News 首页",
     "description": "服务器会定期抓取并归档 Hacker News 首页的帖子，只有入选的帖子会进入时间线。首次订阅时默认抓取过去 7 天的帖子。",
     "disabled": "服务器已禁用 Hacker News，无法订阅或抓取帖子。",
     "add": "订阅首页",
@@ -64,6 +65,7 @@
     "unsubscribeDescription": "退订后将停止抓取新帖子，已归档的帖子会保留。重新订阅即可恢复抓取。",
     "today_other": "今日归档 {{count}} 条",
     "lastFetched": "上次抓取于 {{when}}",
+    "fetchFailed": "抓取失败，下次将自动重试",
     "backfillPending_other": "还有 {{count}} 天的历史帖子待抓取"
   },
   "hnRules": {

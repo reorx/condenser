@@ -22,7 +22,7 @@ import { useChannelLabels, useSubscriptions } from '@/hooks/useSubscriptions';
 import { useTimeline } from '@/hooks/useTimeline';
 import { channelName, fullNumber } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import { isSource, isXSyntheticFeed, rssFeedLabel, sourceLabel, subRowLabel } from '@/lib/sources';
+import { isSource, isXSyntheticFeed, rssFeedLabel, sourceLabel, subTitleLabel, xFeedLabel } from '@/lib/sources';
 import type { TimelineItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -58,10 +58,10 @@ export function TimelineView() {
         : t('channel.numbered', { id: cid })
       : feed
         ? feedSub
-          ? subRowLabel(source!, feedSub)
+          ? subTitleLabel(source!, feedSub)
           : source === 'rss'
             ? rssFeedLabel(feed)
-            : `@${feed}`
+            : xFeedLabel(feed)
         : source
           ? sourceLabel(source)
           : unreadOnly

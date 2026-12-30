@@ -97,10 +97,10 @@ function HnCardImpl({ item, observe, pendingKeys }: Props) {
   const showPreview = !!preview && !!(preview.title || preview.description || preview.image);
   // Three read states: pending (judged read, sync unconfirmed) > unread > read.
   const isPending = pendingKeys?.has(item.key) ?? false;
-  const timeTitle = t('timeline:card.hnTimeTooltip', {
-    submitted: fullDateLabel(hn.submitted_at ?? item.datetime),
-    frontPage: fullDateLabel(item.datetime),
-  });
+  const position = fullDateLabel(item.datetime);
+  const timeTitle = hn.submitted_at
+    ? t('timeline:card.hnTimeTooltip', { submitted: fullDateLabel(hn.submitted_at), position })
+    : t('timeline:card.hnTimeTooltipNoSubmit', { position });
 
   return (
     <article

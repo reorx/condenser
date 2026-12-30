@@ -14,6 +14,7 @@
   "keyword_empty": "请输入关键词，不能只填 *",
   "query_empty": "请输入可搜索的文字或数字",
   "search_unavailable": "当前服务器不支持搜索",
-  "invalid_feed_url": "订阅源地址或 OPML 文件格式不正确",
+  "invalid_feed_url": "订阅源地址无效，请输入以 http:// 或 https:// 开头的网址",
+  "invalid_opml": "无法解析 OPML 文件，请检查文件格式",
   "invalid_handle": "X 用户名格式不正确"
 }

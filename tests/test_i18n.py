@@ -116,5 +116,5 @@ def test_released_languages_fallback_and_rendering(monkeypatch):
 def test_opml_parse_error_is_still_400(client):
     response = client.post('/api/sources/rss/opml', json={'opml': '<opml>'})
     assert response.status_code == 400
-    assert response.json()['code'] == 'invalid_feed_url'
+    assert response.json()['code'] == 'invalid_opml'
     assert response.json()['detail'].startswith('not valid OPML:')

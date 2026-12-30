@@ -133,8 +133,9 @@ async def purified_document(request: Request, host: str, settings: Settings = De
             fetch_x=_fetch_x,
         )
     except (purifier.PurifierError, httpx.HTTPError) as exc:
-        logger.info('purifier failed %s: %s', target.url, exc)
-        page = purifier_html.error_page(t('reader.fetchFailed'), f'{exc}', target.url, full_page_url)
+        # The page names the kind of failure; the exception behind it is only logged.
+        logger.info('purifier failed %s: %r', target.url, exc.__cause__ or exc)
+        page = purifier_html.error_page(t('reader.fetchFailed'), purifier.failure_reason(exc), target.url, full_page_url)
         return HTMLResponse(page, status_code=502, headers=_VARY)
     logger.info('purifier %s %s', result.mode, target.url)
     headers = {**_VARY, 'Cache-Control': 'private, max-age=60'}
@@ -177,7 +178,9 @@ async def purified_asset(request: Request, host: str, settings: Settings = Depen
     except purifier.UnsupportedAssetError as exc:
         return PlainTextResponse(str(exc), status_code=415, headers=_VARY)
     except (purifier.PurifierError, httpx.HTTPError) as exc:
-        return PlainTextResponse(t('reader.assetError', error=exc), status_code=502, headers=_VARY)
+        logger.info('purifier asset failed %s: %r', target.url, exc.__cause__ or exc)
+        reason = purifier.failure_reason(exc)
+        return PlainTextResponse(t('reader.assetError', reason=reason), status_code=502, headers=_VARY)
     return Response(
         content=asset.body,
         media_type=asset.content_type,

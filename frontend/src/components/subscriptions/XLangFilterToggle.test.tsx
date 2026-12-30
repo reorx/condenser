@@ -43,6 +43,15 @@ describe('XLangFilterToggle', () => {
     await waitFor(() => expect(api.xSetConfig).toHaveBeenCalledWith('foryou', { lang_filter: true }));
   });
 
+  it('names the languages instead of printing their codes', async () => {
+    wrap(<XLangFilterToggle feed="foryou" enabled={true} />);
+    await screen.findByText(t('subscriptions:xLangFilter.on'));
+    const title = screen.getByRole('button').title;
+    expect(title).toContain(t('languageName.zh'));
+    expect(title).toContain(t('languageName.en'));
+    expect(title).not.toMatch(/\bzh\b/);
+  });
+
   it('turns the filter off the same way', async () => {
     wrap(<XLangFilterToggle feed="foryou" enabled={true} />);
 

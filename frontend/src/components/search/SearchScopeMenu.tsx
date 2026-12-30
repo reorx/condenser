@@ -17,7 +17,15 @@ import {
 import type { SearchScope } from '@/hooks/useSearch';
 import { useSources } from '@/hooks/useSources';
 import { t } from '@/lib/i18n';
-import { isXSyntheticFeed, rssFeedLabel, sourceLabel, sourceSubLabel, subRowLabel } from '@/lib/sources';
+import {
+  isXSyntheticFeed,
+  rssFeedLabel,
+  sourceLabel,
+  sourceSubLabel,
+  subRowLabel,
+  subTitleLabel,
+  xFeedLabel,
+} from '@/lib/sources';
 import type { Source, SourceGroup, SourceSub } from '@/lib/types';
 
 /** The glyph identifying a whole source, matching the sidebar's marks. */
@@ -48,8 +56,9 @@ function scopeLabel(scope: SearchScope, groups: SourceGroup[] | undefined): stri
     ?.subscriptions.find((s) => String(s.channel_id) === scope.sub);
   // An RSS row's fallback is its URL, which is the key — trimmed to what tells two
   // feeds apart rather than printed whole into a menu trigger.
-  if (scope.source === 'rss') return rssFeedLabel(scope.sub, sub?.name);
-  return sub ? sourceSubLabel(sub) : scope.sub;
+  if (sub) return subTitleLabel(scope.source, sub);
+  if (scope.source === 'rss') return rssFeedLabel(scope.sub);
+  return scope.source === 'x' ? xFeedLabel(scope.sub) : scope.sub;
 }
 
 interface SearchScopeMenuProps {

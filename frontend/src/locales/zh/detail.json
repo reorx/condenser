@@ -99,6 +99,20 @@
       "attributes": "内容属性",
       "words": "词面特征"
     },
+    "attribute": {
+      "promo_cta": "推销引流",
+      "engagement_bait": "诱导互动",
+      "thread_bait": "推文串引流",
+      "ai_slop": "AI 讲解腔",
+      "listicle": "清单盘点",
+      "emoji_spam": "滥用表情",
+      "humblebrag": "炫耀成就",
+      "outrage": "煽动愤怒",
+      "poll_bait": "诱导投票",
+      "giveaway": "互动抽奖",
+      "crypto_shill": "币圈推广",
+      "dropshipping": "电商带货"
+    },
     "reason": {
       "outOfDomain": "与已反馈或收藏的推文差异较大，暂不判定",
       "noText": "没有可供判定的文字"

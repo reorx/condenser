@@ -131,8 +131,10 @@ def test_banned_can_be_deferred_during_migration(tmp_path):
     assert not check(tmp_path, 'web', '--skip-banned')
 
 
-def test_server_catalog():
-    assert not check(ROOT, 'server', '--langs', 'zh')
+@pytest.mark.parametrize('surface', SOURCE)
+def test_shipped_catalogs(surface):
+    # Needs neither Xcode nor node_modules. English joins `--langs` when it is released.
+    assert not check(ROOT, surface, '--langs', 'zh')
 
 
 def test_missing_source_key(tmp_path):

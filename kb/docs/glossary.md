@@ -120,6 +120,7 @@ Condenser 的 👍 / 👎 只用于训练本地推荐判定，**不会同步给 
 | **A11a** 判定用的几路信号（替代 code 中的 channel） | 信号（小标题：各信号投票） | Signals（小标题：Signal votes） | 通道、channel（用于判定时） | Web / iOS 详情页判定拆解 |
 | **A11b** 四路具体信号 | 作者记录 / 话题相似 / 内容属性 / 词面特征 | Author history / Topic similarity / Content attributes / Word patterns | — | 同上 |
 | **A11c** 仅试跑不计入总分的信号状态 | 观察中（不参与投票） | Observing (not voting) | 影子（不参与投票） | 同上 |
+| **A11d** 「内容属性」信号下的 12 种属性（`attributes.py` 的 `FLAG_GUIDE`） | 推销引流 / 诱导互动 / 推文串引流 / AI 讲解腔 / 清单盘点 / 滥用表情 / 炫耀成就 / 煽动愤怒 / 诱导投票 / 互动抽奖 / 币圈推广 / 电商带货 | — | — | 同上。描述写法或行为，和 B7 的反馈理由分开 |
 
 **取舍说明：**
 - **A7 判定 / Verdict**：作为总标题放在「推荐 / 可能不感兴趣 / 中性」前，避免出现「推荐判断：推荐」的语义重复，同时贴合 Condenser 克制、透明的工具气质。落选：推荐判断 / `Recommendation`（与「推荐」重复）。

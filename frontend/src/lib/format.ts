@@ -1,7 +1,7 @@
 import { format, formatDistanceStrict, isToday, isYesterday, parseISO } from 'date-fns';
 import { enUS, zhCN } from 'date-fns/locale';
 
-import { t, uiLanguage, uiLanguageTag } from './i18n';
+import { i18next, t, uiLanguage, uiLanguageTag } from './i18n';
 import type { ChannelRef, Subscription } from './types';
 
 /**
@@ -16,6 +16,16 @@ export function parseDate(s: string | null | undefined): Date | null {
 
 function dateLocale() {
   return uiLanguage() === 'en' ? enUS : zhCN;
+}
+
+/** A tweet language code by name; one without copy stays a code. */
+export function languageLabel(code: string): string {
+  return i18next.exists(`languageName.${code}`) ? t(`languageName.${code}` as 'languageName.zh') : code;
+}
+
+/** "中文、English和日语" / "Chinese, English, and Japanese". */
+export function listLabel(items: string[]): string {
+  return new Intl.ListFormat(uiLanguageTag(), { type: 'conjunction' }).format(items);
 }
 
 export function timeLabel(s: string): string {

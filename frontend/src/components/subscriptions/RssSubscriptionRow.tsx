@@ -88,7 +88,7 @@ export function RssSubscriptionRow({
             />
           ) : null}
         </div>
-        <div className="truncate text-xs text-muted-foreground" title={sub.url}>
+        <div className="text-xs text-muted-foreground" title={sub.url}>
           {rssFeedStatusParts(sub).join(' · ')}
         </div>
         {sub.last_error && (
@@ -114,7 +114,7 @@ export function RssSubscriptionRow({
           variant="ghost"
           size="icon"
           className="size-8 text-muted-foreground"
-          aria-label={t('subscriptions:rss.refreshNamed', { name: sub.url })}
+          aria-label={t('subscriptions:rss.refreshNamed', { name: rssFeedLabel(sub.url, sub.name) })}
           title={t('subscriptions:rss.refreshTooltip')}
           disabled={refreshing}
           onClick={onRefresh}
@@ -131,7 +131,7 @@ export function RssSubscriptionRow({
           variant="ghost"
           size="icon"
           className="size-8 text-muted-foreground hover:text-destructive"
-          aria-label={t('subscriptions:unsubscribeNamed', { name: sub.url })}
+          aria-label={t('subscriptions:unsubscribeNamed', { name: rssFeedLabel(sub.url, sub.name) })}
           onClick={onDelete}
         >
           <Trash2 className="size-4" />

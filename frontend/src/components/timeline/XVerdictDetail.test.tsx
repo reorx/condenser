@@ -63,7 +63,7 @@ describe('XVerdictDetail', () => {
     expect(screen.getByText(/save this/)).toBeInTheDocument();
     // channel C: the deciding attribute is the evidence
     expect(screen.getByText(t('detail:verdict.signal.attributes'))).toBeInTheDocument();
-    expect(screen.getByText(/promo_cta/)).toBeInTheDocument();
+    expect(screen.getByText(`${t('detail:verdict.attribute.promo_cta')} -0.14`)).toBeInTheDocument();
     // votes are labeled per channel
     expect(screen.getByText(t('detail:verdict.vote.negative'))).toBeInTheDocument();
   });

@@ -117,12 +117,22 @@ export function sourceSubLabel(sub: SourceSub): string {
   return typeof sub.channel_id === 'number' ? t('channel.numbered', { id: sub.channel_id }) : String(sub.channel_id);
 }
 
-/** Display name for a subscription row, source-aware. RSS is the exception the
- *  source-blind version cannot serve: its key is a full URL, so the generic
- *  fallback would print `https://…/feed.xml` where every other source prints a
- *  name. Used by the sidebar, the search scope menu and the feed view's header, so
- *  one feed is called the same thing in all three. */
+/** What the server names the HN subscription when it is created (`hn.py`). English and
+ *  stored, so it is swapped for localized copy here; a name the reader chose is not. */
+const HN_DEFAULT_NAME = 'Hacker News Front Page';
+
+/** Display name for a subscription row under its source's heading (sidebar, search
+ *  scope menu). RSS needs its own rule: its key is a full URL, so the generic
+ *  fallback would print `https://…/feed.xml` where every other source prints a name. */
 export function subRowLabel(source: Source, sub: SourceSub): string {
+  if (source === 'hn' && sub.name === HN_DEFAULT_NAME) return t('subscriptions:hn.frontPage');
   if (source === 'rss') return rssFeedLabel(String(sub.channel_id), sub.name);
   return sourceSubLabel(sub);
+}
+
+/** The same subscription named on its own (a menu trigger, a page title), where
+ *  "Front page" alone would not say whose. */
+export function subTitleLabel(source: Source, sub: SourceSub): string {
+  if (source === 'hn' && sub.name === HN_DEFAULT_NAME) return t('subscriptions:hn.frontPageFull');
+  return subRowLabel(source, sub);
 }
