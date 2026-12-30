@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from telememo import db as tdb
 
@@ -201,7 +201,7 @@ def _near_misses(rows, matcher, parsed: tuple[str, bool, bool]) -> Optional[dict
 def delete_filter(filter_id: int):
     f = db.get_filter(filter_id)
     if f is None:
-        raise HTTPException(status_code=404, detail='filter not found')
+        raise api_error(404, 'filter_not_found', 'filter not found')
     channel_id = f.channel_id
     db.delete_filter(filter_id)
     filters.recompute_for_rule_change(channel_id)

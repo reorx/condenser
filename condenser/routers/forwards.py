@@ -10,10 +10,11 @@ note to self about a publish, and unpublishing is a separate act that this
 release does not offer. The web dialog says so in as many words.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 
 from .. import db, forwards
 from ..auth import require_auth
+from ..errors import api_error
 
 router = APIRouter(prefix='/api', tags=['forwards'], dependencies=[Depends(require_auth)])
 
@@ -28,5 +29,5 @@ def get_forwards(limit: int = Query(30, ge=1, le=100), offset: int = Query(0, ge
 def delete_forward(record_id: int) -> dict:
     """Forget one publish locally. The Telegram message is not touched."""
     if not db.delete_forward_record(record_id):
-        raise HTTPException(status_code=404, detail='forward record not found')
+        raise api_error(404, 'forward_record_not_found', 'forward record not found')
     return {'ok': True}

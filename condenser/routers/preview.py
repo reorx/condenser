@@ -18,7 +18,7 @@ router = APIRouter(prefix='/api', tags=['preview'], dependencies=[Depends(requir
 
 def _require_http_url(url: str) -> None:
     if urlsplit(url).scheme.lower() not in ('http', 'https'):
-        raise HTTPException(status_code=400, detail='invalid url')
+        raise api_error(400, 'invalid_preview_url', 'invalid url')
 
 
 @router.get('/preview')

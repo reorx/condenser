@@ -3,7 +3,7 @@
 import hmac
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Response
 
 from .. import db
 from ..auth import (
@@ -70,5 +70,5 @@ def list_devices():
 @router.delete('/devices/{device_id}', dependencies=[Depends(require_cookie_auth)])
 def delete_device(device_id: int):
     if not db.delete_device(device_id):
-        raise HTTPException(status_code=404, detail='device not found')
+        raise api_error(404, 'device_not_found', 'device not found')
     return {'ok': True}

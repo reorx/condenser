@@ -173,7 +173,7 @@ def post_annotation(body: AnnotationCreateBody):
 @router.patch('/annotations/{key}/{annotation_id}')
 def patch_annotation(key: str, annotation_id: int, body: AnnotationPatch):
     if not db.update_annotation_comment(parse_key_or_422(key), annotation_id, body.comment or None):
-        raise HTTPException(status_code=404, detail='annotation not found')
+        raise api_error(404, 'annotation_not_found', 'annotation not found')
     return {'ok': True}
 
 
