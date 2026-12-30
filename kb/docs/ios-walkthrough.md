@@ -150,6 +150,10 @@ SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=<route> xcrun simctl launch "iPhone 17" com.r
    `~/Library/Containers/com.reorx.condenser/Data/Library/Preferences/` 里的 plist，写到
    外面开关不生效（Purifier 开关 `condenser.purifier`、侧栏 `condenser.mac.sidebarHidden`）。
 9. 换签名后首次启动 macOS 会问「differs from previously opened versions」，点 Open Anyway 一次。
+10. 不抢前台截图：在后台直接跑样本二进制，进程在跑但迟迟没有窗口，再启动一个实例，前一个的窗口才出来。
+    按窗口编号截（`screencapture -l<id>`，编号从 `CGWindowListCopyWindowInfo` 按 pid 查），被盖住也能截全。
+    `settings` 路由不稳定，多数时候不出窗口。截完用 `kill -9 <pid>` 结束自己启动的样本（2026-12-31）。
+11. 给样本包重新签名后要用 `ditto` 复制到新路径再启动，在原处改签会因 Launch Constraint Violation 崩溃。
 
 截图脚本的旧例子在 `tmp/2026-09-04-mac-catalyst/`（`tmp/` 不入库，可能已归档）。
 

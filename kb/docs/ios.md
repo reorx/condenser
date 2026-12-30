@@ -625,16 +625,12 @@ Plan `kb/plans/2026-09-16-x-article-full-content.md` §5.2。长文推的列表�
 - 日期与相对时间跟随界面语言。此前 app 只声明英文，中文系统上也显示
   `Jul 24, 2026`、`5 minutes ago`，现在是 `2026年7月24日`、`5分钟前`。
 
-### 英文开放前的临时设置
+### 跟随哪种语言
 
-现在只有中文资源。开发语言若声明为英文，英文系统会选中没有资源的英文，界面直接显示键名。
-所以暂时声明成中文，英文系统看到的是中文。英文资源齐了**一起改三处**：
-
-1. `project.yml` 删掉 `CFBundleDevelopmentRegion: zh-Hans`，回到 `developmentLanguage: en`。
-2. `CondenserKit/Package.swift` 的 `defaultLocalization` 改成 `"en"`。
-3. `SettingsScreen.swift` 的 `InterfaceLanguageRow.isAvailable` 改成 `true`，设置页出现「界面语言」。
-
-用英文占位资源试过这三处：中文系统显示中文，英文和法语系统显示英文，日期同步。
+跟随系统的首选语言，两种都没有时用英文（法语系统得到英文界面）。由三处决定，要一起改：
+`project.yml` 的 `developmentLanguage: en`、`CondenserKit/Package.swift` 的
+`defaultLocalization: "en"`、资源文件里真的有对应语言。声明了英文而没有英文资源，界面会直接显示键名。
+源语言仍是中文，写在 `.xcstrings` 的 `sourceLanguage`。
 
 ### 从设置页跳去改语言
 
@@ -645,3 +641,6 @@ app 内不做切换，语言由系统的单 app 语言设置决定。
   `x-apple.systempreferences:com.apple.Localization-Settings.extension` 能打开「语言与地区」，
   但不是公开文档里的地址，没有采用。
 - **iPhone**：模拟器（iOS 26.5）上同一接口只到「设置」首页，没有进 app 自己那页。真机未验证。
+  手动进「设置 → App → Condenser → 语言」可以选「简体中文」或 English，选完重开 app 生效（模拟器实测）。
+- **相册权限弹窗跟的是系统语言**，不跟单 app 语言设置：英文系统里单独给 Condenser 选中文，
+  界面是中文，弹窗连同里面的说明仍是英文（iOS 26.5 模拟器实测）。这是系统行为，app 改不了。

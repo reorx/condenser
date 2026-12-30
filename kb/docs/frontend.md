@@ -211,11 +211,13 @@ saved or has a note or annotations, so these writes also move the Saved list.
 
 ## Theme and new-content poll
 
-- UI copy lives in `src/locales/{zh,en}/<namespace>.json`, Chinese first. English falls back to
-  Chinese until its file has the key. `lib/openLanguages.ts` decides what readers can get: while it
-  lists only `zh` the UI ignores the system language and Settings hides both language choices.
+- UI copy lives in `src/locales/{zh,en}/<namespace>.json`, Chinese first. A key
+  missing in English shows the Chinese copy. `lib/openLanguages.ts` lists what readers can get (`zh`,
+  `en`). The stored choice wins, else the first system language on the list, else English.
   `condenser-language` (`system` / `zh` / `en`) is per device and switching reloads the page, so no
-  cached label survives. 摘要与转发语言 is the server's `content_language` in app meta.
+  cached label survives. 摘要与转发语言 is the server's `content_language` in app meta, shared by all
+  devices. Both rows name languages in themselves (`displayLanguageName`), 推文过滤语言 in the UI
+  language (`languageName`).
   `index.html` repeats the resolution inline to set `<html lang>` before paint, with the list filled
   in by `vite.config.ts`.
 - `lib/theme.tsx` provides light / dark / system (default system), stored in localStorage
