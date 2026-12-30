@@ -67,6 +67,9 @@ make clean       # 清 DerivedData、Kit .build 和生成工程
 
 优先用独立 bundle 和 `scripts/debug_samples.py` 的回环样本，启动与清理见[走查手册](../kb/docs/ios-walkthrough.md)。
 仅 DEBUG 支持环境变量直跳。测试写操作要从列表点入，直跳详情有空回调。
+点按、输入、滚动和断言用 `agent-device`，先读 `~/.claude/docs/IOS_SIMULATOR_TESTING.md`，
+样本版的接法见走查手册「用 agent-device 操作」。**不要再写临时的 XCUITest 工程**。
+要被点到的新控件加 `accessibilityIdentifier`（现有 `feed.save`），否则只能按文字找，容易重名。
 
 路由含 `tab/…`、`settings`、`channel/<id>`、`hn`、`x[/<feed>]`、`rss[/<下标>]`、
 `detail/…`、`viewer/…`、`forward/…`。**`forward/<key>/<comment>` 在目标就绪后自动提交，接真实后端会向频道发布**。

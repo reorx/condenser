@@ -10,7 +10,7 @@ tags:
 
 # iOS / Mac Catalyst 走查手册
 
-怎么不点一下屏幕就把 app 带到某个界面并截图，以及走查时踩过的坑。2026-11-15 从
+怎么把 app 带到某个界面、在上面操作并截图，以及走查时踩过的坑。2026-11-15 从
 `ios/AGENTS.md` 拆出，命令与工程约定仍在那边，功能设计在 `kb/docs/ios.md`。
 模拟器使用最新运行时上已有的 iPhone 17。以下命令从仓库根目录运行。
 
@@ -40,6 +40,23 @@ SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=tab/saved \
 - 换语言看界面：在 launch 命令末尾加 `-AppleLanguages "(en-US)" -AppleLocale en_US`，中文用 `zh-Hans-CN` 和 `zh_CN`，只影响这一次启动。界面上出现 `settings.title` 这样的键名，说明当前语言没有资源。
 - 停止服务用 Ctrl+C。卸载本次安装的 `xcrun simctl uninstall "$SIM_ID" com.reorx.condenser.samples`，确认无其他会话占用后执行 `mac-dev-cleanup --only sim`。截图放本任务临时目录的 screenshots 子目录。
 - 按修改选一组串行运行。播放服务端用 `uv run pytest tests/test_playback.py tests/test_playback_telegram.py`，客户端用 `make -C ios test FILTER='MediaTargetTests|PlaybackTests'`，阅读更新用 `make -C ios test FILTER='ReadingListTests|RecordSyncTests'`，图片与隔离用 `make -C ios test FILTER='ImageLoadingTests|SessionIsolationTests'`。
+
+### 用 agent-device 操作
+
+点按、输入、滚动和断言都用它，先读 `~/.claude/docs/IOS_SIMULATOR_TESTING.md`。它的 `open` 传不了环境变量，所以先照上面用 `simctl launch` 启动（去掉会占住终端的 `--console`），再接上去：
+
+```bash
+agent-device open com.reorx.condenser.samples --platform ios --device "iPhone 17"   # 不加 --relaunch，环境变量才留得住
+agent-device press 'id="feed.save"' --settle
+agent-device is exists 'id="feed.save" value="已收藏"'
+agent-device close
+```
+
+- 换路由要重新 `simctl launch`，然后再 `open` 一次。`close` 会退出样本 app，之后也要从 `simctl launch` 开始。
+- 底栏的「收藏」和卡片上的星同名。点星用 `id="feed.save"`，切标签用 `role=tab label="收藏"`。
+- 笔记编辑页叠在详情抽屉上，`get text` 会读到下面那层的正文而不报错。读笔记用 `agent-device get attrs 'role=text-view'` 看 `value`。
+- 「退出登录？」这类弹窗用 `press 'role=button label="取消"'` 关，`alert dismiss` 不认中文按钮。
+- 订阅页搜索时键盘挡住底栏，先点搜索框旁的「取消」再切标签。
 
 ## 直连本地后端（跳过授权）
 
@@ -74,8 +91,7 @@ CONDENSER_DEBUG_SERVER=… CONDENSER_DEBUG_TOKEN=… CONDENSER_DEBUG_ROUTE=… \
 
 ## Debug 路由表
 
-实现在 `MainView.handleDebugURL`。模拟器窗口收不到合成手势（`System Events` 拿不到它的
-window，`cliclick` 也就无从下手），不在当前 Space 时更点不到，所以用启动环境变量直接导航：
+实现在 `MainView.handleDebugURL`。想直接到某个界面、省去前几步点按时，用启动环境变量导航：
 
 ```bash
 SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=<route> xcrun simctl launch "iPhone 17" com.reorx.condenser
@@ -102,14 +118,12 @@ SIMCTL_CHILD_CONDENSER_DEBUG_ROUTE=<route> xcrun simctl launch "iPhone 17" com.r
 - Mac 上 `detail/…` 一律进右侧详情栏，不弹 sheet。
 - ⚠️ `forward/…` 带第 3 段时，目标加载就绪便会自动提交，连 `-` 也会发。真实后端会向频道发布，走查勿用该形式。
 - 也支持 `xcrun simctl openurl booted "condenser://debug/<route>"`，但系统会弹
-  "Open in Condenser?" 确认框，而且这个框跨 app 重启存活，误触发后要
-  `simctl shutdown && boot` 才能清掉。无人值守走查一律用环境变量形式。
+  "Open in Condenser?" 确认框，而且这个框跨 app 重启存活，误触发后用
+  `agent-device alert dismiss` 关掉。无人值守走查一律用环境变量形式。
 
 ## 模拟器走查的坑
 
-- 用 cliclick 点模拟器里的东西（比如蓝色胶囊）时，坐标要按 `screencapture -R` 的**窗口**
-  截图换算。窗口有标题栏和机身边框，按 simctl 截图等比缩放会偏约 60pt，点到导航栏上。
-- 别的会话的 Chrome 会抢前台。点之前先 `activate` 并确认 frontmost 是 Simulator。
+- 不要用 cliclick 点模拟器窗口：要抢前台，坐标还会偏约 60pt。用 `agent-device`，见上面「用 agent-device 操作」。
 - X 深链（`twitter://`）有没有真的落进 X app 只能在装了 X 的真机上验（`make device`）。
   模拟器没有 X app，走的永远是回落分支。
 - 改变 `some View` 底层类型后先在 ios 目录执行 `make clean-app` 再重新构建，隔离构建须传同一个 `DERIVED_DATA="$WORK/DerivedData"`。清理范围见 `ios/AGENTS.md`。
