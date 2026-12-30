@@ -1,1 +1,20 @@
-{}
+{
+  "telegram_unauthorized": "Connect Telegram in Settings first",
+  "telegram_rate_limited": "Telegram rate limit reached. Try again later.",
+  "forward_target_missing": "Set a forward channel in Settings first",
+  "item_not_found": "Item not found. It may have been deleted.",
+  "device_not_found": "Device not found",
+  "filter_not_found": "Filter rule not found",
+  "forward_record_not_found": "Forward record not found",
+  "annotation_not_found": "Highlight not found",
+  "invalid_preview_url": "Invalid URL; can't load preview",
+  "source_disabled": "This source is disabled on the server",
+  "subscription_not_found": "Subscription not found",
+  "invalid_password": "Incorrect app password",
+  "keyword_empty": "Enter a keyword (can't be just *)",
+  "query_empty": "Enter searchable words or numbers",
+  "search_unavailable": "Search isn't available on this server",
+  "invalid_feed_url": "Invalid feed URL. Enter a URL starting with http:// or https://.",
+  "invalid_opml": "Couldn't parse the OPML file. Check its format.",
+  "invalid_handle": "Invalid X username"
+}
