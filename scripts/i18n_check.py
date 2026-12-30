@@ -65,6 +65,8 @@ class Entry:
     path: Path
     line: int
     value: str
+    state: str = ''
+    arguments: tuple = ()
 
     def report(self, reason):
         return f'{self.path}:{self.line}: {reason}: {self.value!r}'
@@ -74,9 +76,12 @@ class Entry:
             return sorted(VARIABLE.findall(self.value))
         # Positional arguments may change order but must keep the same type.
         args = [m.groups() for m in FORMAT.finditer(self.value) if m[0] != '%%']
-        return sorted((int(index or i), fmt) for i, (index, fmt) in enumerate(args, 1))
+        substitutions = dict(self.arguments)
+        return sorted(substitutions.get(fmt, (int(index or i), fmt)) for i, (index, fmt) in enumerate(args, 1))
 
     def todo(self):
+        if self.path.suffix == '.xcstrings':
+            return self.state != 'translated'
         plain = FORMAT.sub('', VARIABLE.sub('', self.value)).strip()
         return not HAN.search(plain) and plain not in NAMES and re.search('[A-Za-z]', plain)
 
@@ -104,6 +109,15 @@ def read_catalog(path, lang, catalog):
                 continue
             _, key, _, locale, *rest = parts
             lang = 'zh' if locale in ('zh-Hans', 'zh') else locale
+            loc = tree['strings'][key]['localizations'][locale]
+            unit = loc
+            for part in rest[:-1]:
+                unit = unit[part]
+            arguments = tuple(
+                (f'#@{name}@', (spec['argNum'], spec['formatSpecifier']))
+                for name, spec in loc.get('substitutions', {}).items()
+            )
+            entry = Entry(path, entry.line, text, unit.get('state', ''), arguments)
             if 'substitutions' in rest:
                 key += '/' + rest[rest.index('substitutions') + 1]
             form = rest[rest.index('plural') + 1] if 'plural' in rest else ''
@@ -149,6 +163,10 @@ def check_key(key, translations, langs, todo):
     plural = any(any(translations[lang]) for lang in langs)
     for lang in langs:
         forms = translations[lang]
+        # Named substitutions can exist on one side only. Their parent
+        # string still has to agree on argument numbers and types.
+        if not forms and original.path.suffix == '.xcstrings' and '/' in key:
+            continue
         if not forms:
             yield original.report(f'missing {lang} {key}')
             continue
@@ -180,13 +198,12 @@ TOKENS = re.compile(
 SWIFT_UI = re.compile(
     r'\b(?:Text|Label|Button|Menu|Toggle|TextField|SecureField|Section|Picker|Tab|'
     r'Link|LabeledContent|ContentUnavailableView|navigationTitle|alert|confirmationDialog|'
-    r'accessibilityLabel|accessibilityHint|help)\(\s*(?:verbatim:\s*)?#*"([^"]*)"'
+    r'accessibility\w*|help)\(\s*#*"([^"]*)"'
 )
 
 
 def hardcoded(path, surface):
     src = path.read_text()
-    lines = src.splitlines()
     if surface == 'server':
         # Only these modules emit HTML / forward captions. LLM prompts,
         # exception details, logs and tokenization regexes aren't UI.
@@ -195,7 +212,7 @@ def hardcoded(path, surface):
         for node in ast.walk(tree):
             if not isinstance(node, ast.Constant) or not isinstance(node.value, str) or node in docs:
                 continue
-            if HAN.search(node.value) or re.search(r'>\s*[a-zA-Z]{2,}[^<{]*<', node.value):
+            if HAN.search(node.value) or re.search(r'>\s*[a-zA-Z]{2,}[^<{]*</', node.value):
                 yield node.lineno
         return
     code = TOKENS.sub(lambda m: '\n' * m[0].count('\n') if m[0].startswith('/') else m[0], src)
@@ -249,10 +266,13 @@ def main():
     parser.add_argument('--surface', choices=ROOTS)
     parser.add_argument('--langs', choices=['zh', 'zh,en'], default='zh,en')
     parser.add_argument('--todo', action='store_true')
+    parser.add_argument('--skip-banned', action='store_true', help='defer glossary checks during copy migration')
     args = parser.parse_args()
     failed = False
     for surface in [args.surface] if args.surface else ROOTS:
         for issue in check(surface, args.langs.split(','), args.todo):
+            if args.skip_banned and ': banned ' in issue:
+                continue
             print(issue)
             failed = True
     return int(failed and not args.todo)

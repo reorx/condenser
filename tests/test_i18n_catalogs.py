@@ -52,6 +52,8 @@ def catalogs(root, surface, defect=None):
         zh.update(retry='Retry', brand='Hacker News', caption='评论 / 转发', lang='English')
     if surface == 'ios':
         entries = {k: {'localizations': {'zh-Hans': unit(v)}} for k, v in zh.items() if k != 'items_other'}
+        if defect == 'todo':
+            entries['retry']['localizations']['zh-Hans']['stringUnit']['state'] = 'needs_review'
         if 'retry' in en:
             entries['retry']['localizations']['en'] = unit(en['retry'])
         entries['items'] = {
@@ -99,3 +101,29 @@ def test_valid_catalog_and_zh_only_todo(tmp_path, surface):
     catalogs(tmp_path, surface, 'todo')
     out = check(tmp_path, surface, '--langs', 'zh', '--todo')
     assert len(out.splitlines()) == 1 and 'Retry' in out and 'retry' in out
+
+
+def test_apple_substitution_review_state_and_verbatim(tmp_path):
+    en = unit('%1$@ has %#@items@')
+    en['substitutions'] = {
+        'items': {
+            'argNum': 2,
+            'formatSpecifier': 'lld',
+            'variations': {'plural': {'one': unit('%lld item'), 'other': unit('%lld items')}},
+        }
+    }
+    zh = unit('%@ 有 %lld 条')
+    zh['stringUnit']['state'] = 'needs_review'
+    write(
+        tmp_path,
+        'ios/Condenser/Localizable.xcstrings',
+        {'strings': {'list': {'localizations': {'zh-Hans': zh, 'en': en}}}},
+    )
+    (tmp_path / SOURCE['ios'][0]).write_text('Text(verbatim: "SpecialBrand") // 中文')
+    assert '有' in check(tmp_path, 'ios', '--todo')
+    assert not check(tmp_path, 'ios')
+
+
+def test_banned_can_be_deferred_during_migration(tmp_path):
+    catalogs(tmp_path, 'web', 'banned')
+    assert not check(tmp_path, 'web', '--skip-banned')
