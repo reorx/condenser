@@ -64,8 +64,11 @@ public struct SubscriptionSearch {
                 guard sub.enabled else { return false }
                 if term.isEmpty || sub.name?.localizedCaseInsensitiveContains(term) == true { return true }
                 let xFeed = group.source == SourceID.x ? sub.channelID.description : nil
-                if xFeed == XFeed.foryou {
-                    return XFeed.label(XFeed.foryou, name: sub.name).localizedCaseInsensitiveContains(term)
+                if let xFeed, XFeed.isSynthetic(xFeed) {
+                    return XFeed.label(xFeed, name: sub.name).localizedCaseInsensitiveContains(term)
+                }
+                if group.source == SourceID.hn {
+                    return HnFeed.label(name: sub.name).localizedCaseInsensitiveContains(term)
                 }
                 guard let handle = sub.username ?? xFeed else { return false }
                 return "@\(handle)".localizedCaseInsensitiveContains(term)

@@ -111,6 +111,22 @@ struct TelegramShareCardTests {
         }
     }
 
+    @Test("画不出来的媒体写中文类型名，不认识的叫附件，不露出代码名", arguments: [
+        ("document", LocalizedStringResource.shareMediaFile), ("poll", .shareMediaPoll),
+        ("geo", .shareMediaLocation), ("venue", .shareMediaLocation),
+        ("contact", .shareMediaContact), ("dice", .shareAttachment)
+    ])
+    func mediaLabels(type: String, expected: LocalizedStringResource) throws {
+        let raw = String(decoding: try loadShareFixture("message_shapes"), as: UTF8.self)
+            .replacingOccurrences(of: #""media_type": "photo""#, with: #""media_type": "\#(type)""#)
+        let messages = try JSONDecoder.condenserAPI.decode([String: DisplayMessage].self, from: Data(raw.utf8))
+        let message = try #require(messages["media"])
+        let item = TimelineItem(source: SourceID.telegram, key: "tg:1:2", datetime: message.date,
+                                isRead: false, isSaved: false, telegram: message)
+        let card = try #require(ShareCard.build(item: item, channelTitle: "某频道"))
+        #expect(card.blocks.contains(.fileChip(.localized(expected))))
+    }
+
     @Test("频道名拿不到时退回「频道 <id>」，不画一个空标题")
     func missingChannelTitle() throws {
         let item = try #require(try tgShapes()["media"])

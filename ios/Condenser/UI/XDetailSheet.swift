@@ -231,9 +231,8 @@ struct XVerdictChannelRow: View {
                     .readingFont(.caption2)
                     .foregroundStyle(Color.feedMetadata)
                     .lineLimit(1)
-            } else if !channel.evidence.isEmpty {
-                Text(channel.evidence.map { "\($0.name) \(String(format: "%+.2f", $0.weight))" }
-                    .joined(separator: " · "))
+            } else if let evidence = channel.evidenceLine {
+                Text(evidence)
                     .readingFont(.caption2)
                     .foregroundStyle(Color.feedMetadata)
                     .lineLimit(2)

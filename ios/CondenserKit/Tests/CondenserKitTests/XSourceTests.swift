@@ -157,6 +157,8 @@ struct XModelsDecodingTests {
         let c = try #require(channels["c"])
         #expect(c.driver == "promo_cta")
         #expect(c.evidence.map(\.name) == ["promo_cta"])
+        #expect(c.evidenceLine == "\(String(localized: .verdictAttributePromoCta)) -0.14", "属性代号不给读者看")
+        #expect(d.evidenceLine == "save this -1.10 · 🧵 -0.90", "词是推文原文，不翻译")
     }
 
     @Test("通道 A 的证据是账号记录，不是权重对——单独渲染成一句话")

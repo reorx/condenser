@@ -181,6 +181,23 @@ struct ModelsDecodingTests {
         #expect(new.items.isEmpty)
     }
 
+    @Test("HN 默认订阅名换成界面语言，改过的名字不动")
+    func hnFeedLabels() {
+        #expect(HnFeed.label(name: "Hacker News Front Page") == String(localized: .hnFrontPage))
+        #expect(HnFeed.shortLabel(name: "Hacker News Front Page") == String(localized: .hnFrontPageShort))
+        #expect(HnFeed.label(name: nil) == String(localized: .hnFrontPage))
+        #expect(HnFeed.label(name: "我的 HN") == "我的 HN")
+        #expect(HnFeed.shortLabel(name: "我的 HN") == "我的 HN")
+    }
+
+    @Test("X 的两条整条时间线不写成 @账号")
+    func xFeedLabels() {
+        #expect(XFeed.label("foryou", name: nil) == "For You")
+        #expect(XFeed.label("following", name: nil) == "Following")
+        #expect(XFeed.label("reader", name: nil) == "@reader")
+        #expect(XFeed.label("following", name: "X Following") == "X Following")
+    }
+
     @Test("SourceID.label 展示名")
     func sourceLabels() {
         #expect(SourceID.label("telegram") == "Telegram")

@@ -210,8 +210,8 @@ struct SubscriptionsScreen: View {
             case SourceID.hn:
                 HnGlyph(size: 40)
             case SourceID.x:
-                // For You 没有作者可言，用信源标记；关注人用他自己的头像
-                if sub.channelID.description == XFeed.foryou {
+                // For You、Following 没有作者可言，用信源标记；关注人用他自己的头像
+                if XFeed.isSynthetic(sub.channelID.description) {
                     XGlyph(size: 40)
                 } else {
                     XAvatarView(handle: sub.username, name: sub.name, size: 40)
@@ -249,6 +249,8 @@ struct SubscriptionsScreen: View {
     /// 名称缺失时，X 回落到账号，RSS 仅显示主机名，避免泄露订阅地址里的凭据。
     private func rowTitle(_ source: String, _ sub: SourceSub) -> String {
         switch source {
+        case SourceID.hn:
+            return HnFeed.shortLabel(name: sub.name)
         case SourceID.x:
             return XFeed.label(sub.channelID.description, name: sub.name)
         case SourceID.rss:
@@ -302,7 +304,7 @@ struct HnFeedTimelineScreen: View {
                 Color.clear
             }
         }
-        .readerNavigationTitle(subscription.name ?? "Hacker News")
+        .readerNavigationTitle(HnFeed.label(name: subscription.name))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if store == nil {

@@ -67,11 +67,40 @@ public enum SourceID {
 /// For You 不进聚合 timeline（计划决策「隔离 + 降频」），只能从它自己的入口进。
 public enum XFeed {
     public static let foryou = "foryou"
+    public static let following = "following"
 
-    /// feed 展示名：For You 固定文案，关注人回落 @handle
+    /// 整条时间线，不是某个账号：没有头像、主页，也不能写成 @handle
+    public static func isSynthetic(_ feed: String) -> Bool {
+        feed == foryou || feed == following
+    }
+
+    /// feed 展示名：两条整条时间线用 X 自己的叫法，关注人回落 @handle
     public static func label(_ feed: String, name: String?) -> String {
-        if feed == foryou { return name ?? "For You" }
-        return name ?? "@\(feed)"
+        if let name { return name }
+        switch feed {
+        case foryou: return "For You"
+        case following: return "Following"
+        default: return "@\(feed)"
+        }
+    }
+}
+
+/// HN 目前只有首页一个 feed。服务端订阅时写进去的默认名是英文，没改过名才换成界面语言。
+public enum HnFeed {
+    private static let defaultName = "Hacker News Front Page"
+
+    /// 上方已有「Hacker News」分组标题时用
+    public static func shortLabel(name: String?) -> String {
+        custom(name) ?? String(localized: .hnFrontPageShort)
+    }
+
+    /// 单独出现时用
+    public static func label(name: String?) -> String {
+        custom(name) ?? String(localized: .hnFrontPage)
+    }
+
+    private static func custom(_ name: String?) -> String? {
+        name == defaultName ? nil : name
     }
 }
 
@@ -509,6 +538,35 @@ public struct XVerdictChannel: Codable, Equatable, Sendable {
 
     /// 渲染用证据：D 给词、C 给属性；B 在这里没有第二份近邻
     public var evidence: [XVerdictEvidencePair] { tokens ?? flags ?? [] }
+
+    /// 界面上的证据行。词是推文原文，照抄；属性是内部代号，换成读者看得懂的名称
+    public var evidenceLine: String? {
+        let names = tokens == nil ? evidence.map { Self.attributeName($0.name) } : evidence.map(\.name)
+        guard !names.isEmpty else { return nil }
+        return zip(names, evidence)
+            .map { "\($0) \(String(format: "%+.2f", $1.weight))" }
+            .joined(separator: " · ")
+    }
+
+    /// 代号表在服务端 `attributes.py` 的 `FLAG_GUIDE`。新增的代号先原样显示
+    private static func attributeName(_ flag: String) -> String {
+        let name: LocalizedStringResource? = switch flag {
+        case "promo_cta": .verdictAttributePromoCta
+        case "engagement_bait": .verdictAttributeEngagementBait
+        case "thread_bait": .verdictAttributeThreadBait
+        case "ai_slop": .verdictAttributeAiSlop
+        case "listicle": .verdictAttributeListicle
+        case "emoji_spam": .verdictAttributeEmojiSpam
+        case "humblebrag": .verdictAttributeHumblebrag
+        case "outrage": .verdictAttributeOutrage
+        case "poll_bait": .verdictAttributePollBait
+        case "giveaway": .verdictAttributeGiveaway
+        case "crypto_shill": .verdictAttributeCryptoShill
+        case "dropshipping": .verdictAttributeDropshipping
+        default: nil
+        }
+        return name.map { String(localized: $0) } ?? flag
+    }
 
     /// 通道 A 的证据是一句话，不是权重对，所以单独给一行
     public var record: LocalizedStringResource? {

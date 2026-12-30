@@ -258,9 +258,7 @@ public extension ShareCard {
         }
         for other in message.mediaItems
         where other.hasMedia && other.mediaType != "photo" && other.mediaType != "webpage" {
-            blocks.append(.fileChip(other.mediaType == "document"
-                ? .localized(.shareMediaFile)
-                : other.mediaType.map(DisplayText.verbatim) ?? .localized(.shareAttachment)))
+            blocks.append(.fileChip(.localized(mediaLabel(other.mediaType))))
         }
         if let webpage = message.webpage {
             blocks.append(.linkCard(ShareLinkCard(
@@ -278,6 +276,17 @@ public extension ShareCard {
             subtitle: source != nil ? .localized(.shareForwardedBy(name, stamp)) : .verbatim(stamp),
             blocks: blocks,
             footnote: stamp)
+    }
+
+    /// 值是 Telethon 的媒体类名（小写），不认识的一律叫附件，不把代码名印进图里
+    private static func mediaLabel(_ type: String?) -> LocalizedStringResource {
+        switch type {
+        case "document": .shareMediaFile
+        case "poll": .shareMediaPoll
+        case "geo", "geolive", "venue": .shareMediaLocation
+        case "contact": .shareMediaContact
+        default: .shareAttachment
+        }
     }
 
     // MARK: Hacker News

@@ -30,7 +30,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅源地址或 OPML 文件格式不正确"
+            "value" : "订阅源地址无效，请输入以 http:// 或 https:// 开头的网址"
           }
         }
       }
@@ -330,6 +330,30 @@
         }
       }
     },
+    "hn.front_page" : {
+      "comment" : "HN 首页订阅的默认名称，单独出现时用（导航栏标题）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hacker News 首页"
+          }
+        }
+      }
+    },
+    "hn.front_page_short" : {
+      "comment" : "HN 首页订阅的默认名称，上方已有 Hacker News 分组标题时用",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首页"
+          }
+        }
+      }
+    },
     "item.channel_fallback" : {
       "comment" : "频道没有名称时的回落，参数是频道 ID",
       "extractionState" : "manual",
@@ -585,6 +609,18 @@
         }
       }
     },
+    "share.media_contact" : {
+      "comment" : "分享图里画不出来的媒体",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "联系人"
+          }
+        }
+      }
+    },
     "share.media_file" : {
       "comment" : "分享图里画不出来的媒体",
       "extractionState" : "manual",
@@ -593,6 +629,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "视频 / 文件"
+          }
+        }
+      }
+    },
+    "share.media_location" : {
+      "comment" : "分享图里画不出来的媒体",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置"
+          }
+        }
+      }
+    },
+    "share.media_poll" : {
+      "comment" : "分享图里画不出来的媒体",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投票"
           }
         }
       }
@@ -665,6 +725,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "@%1$@ · 正向 %3$lld 分，负向 %2$lld 分"
+          }
+        }
+      }
+    },
+    "verdict_attribute.ai_slop" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 讲解腔"
+          }
+        }
+      }
+    },
+    "verdict_attribute.crypto_shill" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "币圈推广"
+          }
+        }
+      }
+    },
+    "verdict_attribute.dropshipping" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电商带货"
+          }
+        }
+      }
+    },
+    "verdict_attribute.emoji_spam" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滥用表情"
+          }
+        }
+      }
+    },
+    "verdict_attribute.engagement_bait" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诱导互动"
+          }
+        }
+      }
+    },
+    "verdict_attribute.giveaway" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "互动抽奖"
+          }
+        }
+      }
+    },
+    "verdict_attribute.humblebrag" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "炫耀成就"
+          }
+        }
+      }
+    },
+    "verdict_attribute.listicle" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清单盘点"
+          }
+        }
+      }
+    },
+    "verdict_attribute.outrage" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "煽动愤怒"
+          }
+        }
+      }
+    },
+    "verdict_attribute.poll_bait" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诱导投票"
+          }
+        }
+      }
+    },
+    "verdict_attribute.promo_cta" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推销引流"
+          }
+        }
+      }
+    },
+    "verdict_attribute.thread_bait" : {
+      "comment" : "推文的内容属性，描述写法或行为，后面跟权重",
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推文串引流"
           }
         }
       }
