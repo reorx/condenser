@@ -435,7 +435,7 @@ public struct XQuote: Codable, Equatable, Sendable {
     }
 
     public var displayName: String {
-        authorName ?? authorHandle.map { "@\($0)" } ?? "Unknown"
+        authorName ?? authorHandle.map { "@\($0)" } ?? String(localized: .itemUnknownAuthor)
     }
 
     public var tweetURL: URL { xTweetURL(id: id, handle: authorHandle) }
@@ -511,9 +511,9 @@ public struct XVerdictChannel: Codable, Equatable, Sendable {
     public var evidence: [XVerdictEvidencePair] { tokens ?? flags ?? [] }
 
     /// 通道 A 的证据是一句话，不是权重对，所以单独给一行
-    public var record: String? {
+    public var record: LocalizedStringResource? {
         guard let handle else { return nil }
-        return "@\(handle) · 你踩过 \(Int(down ?? 0)) 次，赞过 \(Int(up ?? 0)) 次"
+        return .verdictAuthorRecord(handle, Int(down ?? 0), Int(up ?? 0))
     }
 }
 
@@ -621,7 +621,7 @@ public struct XTweet: Codable, Equatable, Sendable {
     public var isForYou: Bool { feedKind == "home" }
 
     public var displayName: String {
-        authorName ?? authorHandle.map { "@\($0)" } ?? "Unknown"
+        authorName ?? authorHandle.map { "@\($0)" } ?? String(localized: .itemUnknownAuthor)
     }
 
     public var tweetURL: URL { xTweetURL(id: id, handle: authorHandle) }
@@ -761,7 +761,7 @@ public struct RssEntry: Codable, Equatable, Sendable {
     public var displayTitle: String {
         if let title, !title.isEmpty { return title }
         if let link, !link.isEmpty { return link }
-        return "(untitled)"
+        return String(localized: .itemUntitled)
     }
 
     /// 原文入口；nil = 这条 feed 把全文发过来了，没有可指的地方
@@ -847,14 +847,14 @@ public enum ItemFeedbackReason: String, Codable, Sendable, CaseIterable {
     /// 提供给读者的 chip 全集（other 是解码兜底，不进 UI）
     public static let offered: [ItemFeedbackReason] = [.topic, .promo, .aiSlop, .engagementFarming, .author]
 
-    public var label: String {
+    public var label: LocalizedStringResource {
         switch self {
-        case .topic: "不感兴趣"
-        case .promo: "广告营销"
-        case .aiSlop: "AI Slop"
-        case .engagementFarming: "博眼球"
-        case .author: "不喜欢作者"
-        case .other: "其他"
+        case .topic: .feedbackReasonTopic
+        case .promo: .feedbackReasonPromo
+        case .aiSlop: .feedbackReasonAiSlop
+        case .engagementFarming: .feedbackReasonEngagementFarming
+        case .author: .feedbackReasonAuthor
+        case .other: .feedbackReasonOther
         }
     }
 }

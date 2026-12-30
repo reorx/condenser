@@ -89,27 +89,26 @@ struct FeedCard<Avatar: View, Content: View>: View {
     }
 
     private var save: some View {
-        let action = item.isSaved ? "取消收藏" : "收藏"
-        return Button(action: onToggleSaved) {
+        Button(action: onToggleSaved) {
             FeedToggleIcon(symbol: "star", selected: item.isSaved,
                            color: scheme == .dark ? .yellow : Color(red: 0.66, green: 0.34, blue: 0))
         }
         .buttonStyle(FeedButtonStyle())
         .accessibilityIdentifier("feed.save")
-        .accessibilityLabel("收藏")
-        .accessibilityValue(item.isSaved ? "已收藏" : "未收藏")
-        .accessibilityHint("轻点\(action)")
-        .help(action)
+        .accessibilityLabel(.itemSave)
+        .accessibilityValue(item.isSaved ? .itemSaved : .itemNotSaved)
+        .accessibilityHint(item.isSaved ? .itemUnsaveHint : .itemSaveHint)
+        .help(item.isSaved ? .itemUnsave : .itemSave)
         .accessibilitySortPriority(-1)
     }
 
     @ViewBuilder private var indicators: some View {
         HStack(spacing: 8) {
             if item.note?.isEmpty == false {
-                Label("有笔记", systemImage: "note.text")
+                Label(.itemHasNote, systemImage: "note.text")
             }
             if item.annotations?.isEmpty == false {
-                Label("有高亮", systemImage: "highlighter")
+                Label(.itemHasHighlight, systemImage: "highlighter")
             }
         }
         .readingFont(.footnote, weight: .semibold)
@@ -133,7 +132,7 @@ struct FeedTitle: View {
 
     var body: some View {
         if let url {
-            let action = discussion ? "打开 HN 评论" : "打开原文"
+            let action: LocalizedStringResource = discussion ? .hnOpenComments : .itemOpenOriginal
             Button { openURL(url) } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     headline

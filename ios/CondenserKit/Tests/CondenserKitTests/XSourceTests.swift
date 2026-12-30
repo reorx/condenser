@@ -179,7 +179,7 @@ struct XModelsDecodingTests {
         let item = try decoder.decode(TimelineItem.self, from: Data(json.utf8))
         let a = try #require(item.x?.verdictMeta?.channels?["a"])
 
-        #expect(a.record == "@ibkr · 你踩过 6 次，赞过 0 次")
+        #expect(a.record == .verdictAuthorRecord("ibkr", 6, 0))
         #expect(a.evidence.isEmpty)  // 没有权重对可画，这一行由 record 顶上
         #expect(a.shadow == true)
     }
@@ -307,7 +307,7 @@ struct XModelsDecodingTests {
         let expected = ItemFeedbackReason.allCases.filter { $0 != .other }
 
         #expect(ItemFeedbackReason.offered == expected, "新增的理由没进 offered 就选不到")
-        #expect(ItemFeedbackReason.offered.allSatisfy { !$0.label.isEmpty })
+        #expect(ItemFeedbackReason.offered.allSatisfy { !String(localized: $0.label).isEmpty })
     }
 
     @Test("博眼球是独立取值，不是广告营销的一种（2026-07-27）")
@@ -433,7 +433,7 @@ struct XTweetTextTests {
     func displayName() {
         #expect(makeTweet(authorHandle: "jonny", authorName: "Jonny").displayName == "Jonny")
         #expect(makeTweet(authorHandle: "jonny", authorName: nil).displayName == "@jonny")
-        #expect(makeTweet(authorHandle: nil, authorName: nil).displayName == "Unknown")
+        #expect(makeTweet(authorHandle: nil, authorName: nil).displayName == String(localized: .itemUnknownAuthor))
     }
 
     @Test("原推 / 主页链接")
@@ -620,7 +620,7 @@ struct XStoreTests {
 
         await store.setFeedback(store.items[0], .down)
         #expect(store.items[0].feedback == .up)
-        #expect(store.error == "boom")
+        #expect(store.error == .errorHttpStatus("500"))
     }
 
     @Test("收藏列表同样可改标签（标签是活状态，不进快照）")
@@ -696,7 +696,7 @@ struct XStoreTests {
 
         #expect(store.items[0].feedbackReason == nil)
         #expect(store.items[0].feedback == .down)
-        #expect(store.error == "boom")
+        #expect(store.error == .errorHttpStatus("500"))
     }
 
     @Test("收藏列表也能选理由")

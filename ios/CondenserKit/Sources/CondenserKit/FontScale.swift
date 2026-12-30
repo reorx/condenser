@@ -26,12 +26,12 @@ public enum FontScale: String, CaseIterable, Sendable, Equatable {
         FontScale.allCases.firstIndex(of: self)!
     }
 
-    public var displayName: String {
+    public var displayName: LocalizedStringResource {
         switch self {
-        case .small: "小"
-        case .normal: "正常"
-        case .large: "略大"
-        case .xLarge: "大"
+        case .small: .fontScaleSmall
+        case .normal: .fontScaleNormal
+        case .large: .fontScaleLarge
+        case .xLarge: .fontScaleXLarge
         }
     }
 }

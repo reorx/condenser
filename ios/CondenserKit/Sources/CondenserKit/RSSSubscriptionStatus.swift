@@ -4,7 +4,7 @@ import Foundation
 public struct RSSSubscriptionStatus: Decodable, Sendable {
     public let url: String
     public let abnormal: Bool
-    public let reason: String
+    public let reason: LocalizedStringResource
     public let nextAttemptAt: Date?
 
     enum CodingKeys: String, CodingKey {
@@ -23,18 +23,18 @@ public struct RSSSubscriptionStatus: Decodable, Sendable {
     }
 
     // 抓取异常可能夹带带密码的 URL、请求头或私有路径，只提取已知原因，不展示原文。
-    private static func describe(_ raw: String) -> String {
+    private static func describe(_ raw: String) -> LocalizedStringResource {
         let text = raw.lowercased()
         if let code = text.firstMatch(of: #/\b(?:http\s+|error\s+|status(?: code)?[: ]+)([45][0-9]{2})\b/#) {
-            return "订阅站点返回 HTTP \(code.1)"
+            return .rssErrorHttp(String(code.1))
         }
-        if text.contains("timeout") || text.contains("timed out") { return "连接订阅站点超时" }
-        if text.contains("ssl") || text.contains("certificate") { return "无法验证站点证书" }
-        if text.contains("connect") || text.contains("dns") { return "无法连接订阅站点" }
+        if text.contains("timeout") || text.contains("timed out") { return .rssErrorTimeout }
+        if text.contains("ssl") || text.contains("certificate") { return .rssErrorCertificate }
+        if text.contains("connect") || text.contains("dns") { return .rssErrorConnection }
         if text.contains("xml") || text.contains("parse") || text.contains("feed") {
-            return "无法解析订阅内容"
+            return .rssErrorParse
         }
-        return "暂时无法获取订阅内容"
+        return .rssErrorOther
     }
 }
 

@@ -12,9 +12,9 @@ enum ShareImageError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case let .tooTall(height):
-            "这条内容太长了（约 \(Int(height / 800)) 屏），装不进一张图片"
+            String(localized: .shareTooTall(Int(height / 800)))
         case let .renderFailed(height):
-            "渲染失败（高度约 \(Int(height)) pt），请稍后再试"
+            String(localized: .shareRenderFailed(Int(height)))
         }
     }
 }

@@ -3,7 +3,8 @@ import Foundation
 public enum APIError: Error, Equatable {
     /// 401：token 失效/被吊销，顶层应清 token 回登录页
     case unauthorized
-    case http(status: Int, detail: String?)
+    /// `code` 是服务端给的报错代号，旧服务器没有这个字段
+    case http(status: Int, detail: String?, code: String? = nil)
     case invalidResponse
 }
 
@@ -245,8 +246,9 @@ public final class APIClient: @unchecked Sendable {
     }
 
     /// 阅读代理票据（Bearer 换一张 5 分钟票，拼进 /p URL 换 30 天 cookie）
-    public func purifierTicket() async throws -> PurifierTicket {
-        try await get("/api/purifier/ticket")
+    /// `lang` 决定代理页工具栏的语言，旧服务器忽略它
+    public func purifierTicket(lang: String) async throws -> PurifierTicket {
+        try await get("/api/purifier/ticket", query: ["lang": lang])
     }
 
     /// 传 "" 清除（后端读回 null）
@@ -352,8 +354,12 @@ public final class APIClient: @unchecked Sendable {
                 throw APIError.unauthorized
             }
             struct Detail: Decodable { let detail: String? }
-            let detail = (try? decoder.decode(Detail.self, from: data))?.detail
-            throw APIError.http(status: http.statusCode, detail: detail)
+            struct Code: Decodable { let code: String? }
+            // 分开解码：参数校验失败时 detail 是数组，不能连累 code
+            throw APIError.http(
+                status: http.statusCode,
+                detail: (try? decoder.decode(Detail.self, from: data))?.detail,
+                code: (try? decoder.decode(Code.self, from: data))?.code)
         }
         return data
     }

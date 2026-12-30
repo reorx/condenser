@@ -14,7 +14,7 @@ import CondenserKit
 struct MessageListView: View {
     let store: TimelineStore
     var checker: NewContentChecker?
-    var emptyLabel = "暂无内容"
+    var emptyLabel: LocalizedStringResource = .listEmpty
 
     @Environment(ReaderSession.self) private var reader
     @Environment(\.scenePhase) private var scenePhase
@@ -167,7 +167,7 @@ struct MessageListView: View {
                         .focused($keyboardFocus, equals: item.key)
                         .accessibilityElement(children: .contain)
                         .accessibilityFocused($readingFocus, equals: item.key)
-                        .accessibilityAction(named: "打开详情") { selectedItem = item }
+                        .accessibilityAction(named: .commonOpenDetails) { selectedItem = item }
                         .detailSelectionHighlight(selectedItem?.key == item.key)
                     Divider().padding(.leading, 16)
                 }
@@ -200,10 +200,10 @@ struct MessageListView: View {
                 ProgressView().padding(.vertical, 16)
             }
             if store.pageFailed {
-                ReadingRetry("加载下一页失败，点此重试") { await store.loadMore() }
+                ReadingRetry(.listPageFailed) { await store.loadMore() }
             }
             if store.olderFailed {
-                ReadingRetry("获取更早消息失败，点此重试") { await store.fetchOlderFromServer() }
+                ReadingRetry(.listOlderFailed) { await store.fetchOlderFromServer() }
             } else if supportsFetchOlder, !store.hasMore, !store.items.isEmpty {
                 fetchOlderFooter
             }
@@ -255,12 +255,12 @@ struct MessageListView: View {
             if store.isFetchingOlder {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("正在获取更早消息…")
+                    Text(.listOlderLoading)
                 }
             } else if store.olderExhausted {
-                Text("没有更早的消息了")
+                Text(.listOlderEnd)
             } else {
-                Label("继续上拉获取更早消息", systemImage: "arrow.up")
+                Label(.listOlderPull, systemImage: "arrow.up")
             }
         }
         .readingFont(.caption)
@@ -290,13 +290,13 @@ struct MessageListView: View {
     @ViewBuilder
     private var emptyState: some View {
         if store.updateFailed {
-            ReadingRetry("加载失败，点此重试") {
+            ReadingRetry(.listLoadFailed) {
                 await store.loadInitial()
                 restoreListState()
             }
             .padding(.top, 120)
         } else if store.unreadOnly {
-            Button("没有未读内容 · 查看全部") { reader.setUnreadOnly(false) }
+            Button(.timelineUnreadEmptyShowAll) { reader.setUnreadOnly(false) }
                 .readingFont(.subheadline)
                 .frame(minHeight: 44)
                 .padding(.top, 120)
@@ -307,7 +307,7 @@ struct MessageListView: View {
 
     @ViewBuilder private var writeRetry: some View {
         if store.canRetryWrite {
-            ReadingRetry("保存失败，点此重试") { await store.retryWrite() }
+            ReadingRetry(.listWriteFailed) { await store.retryWrite() }
         }
     }
 
@@ -315,14 +315,14 @@ struct MessageListView: View {
         if store.canRetryWrite {
             writeRetry
         } else if store.updateFailed && !store.items.isEmpty {
-            ReadingRetry("更新失败，点此重试") { await refresh() }
+            ReadingRetry(.listRefreshFailed) { await refresh() }
         } else if positionMissing {
             HStack {
-                Text("上次位置已不在本页，已显示最新内容").readingFont(.footnote)
+                Text(.listPositionMissing).readingFont(.footnote)
                 Button { positionMissing = false } label: {
                     Image(systemName: "xmark").frame(width: 44, height: 44)
                 }
-                .accessibilityLabel("关闭提示")
+                .accessibilityLabel(.listPositionMissingClose)
             }
             .padding(.horizontal, 16)
             .background(.regularMaterial)
@@ -408,10 +408,10 @@ private struct ListGeometry: Equatable {
 }
 
 struct ReadingRetry: View {
-    let title: String
+    let title: LocalizedStringResource
     let action: @MainActor () async -> Void
 
-    init(_ title: String, action: @escaping @MainActor () async -> Void) {
+    init(_ title: LocalizedStringResource, action: @escaping @MainActor () async -> Void) {
         self.title = title
         self.action = action
     }
@@ -451,23 +451,23 @@ private struct NewContentButtons: View {
             HStack(spacing: 0) {
                 Button(action: refresh) {
                     ViewThatFits(in: .horizontal) {
-                        Text("↑ \(count) 条新内容").fixedSize()
-                        Text("↑ \(count)").fixedSize()
+                        Text(.listNewCountButton(count)).fixedSize()
+                        Text(verbatim: "↑ \(count.formatted())").fixedSize()
                     }
                     .readingFont(.footnote, weight: .semibold)
                     .padding(.horizontal, 6)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
                 }
-                .accessibilityLabel("\(count) 条新内容")
-                .accessibilityHint("刷新成功后回到顶部")
-                .help("刷新并查看 \(count) 条新内容")
+                .accessibilityLabel(.listNewCount(count))
+                .accessibilityHint(.listNewHint)
+                .help(.listNewHelp(count))
                 Divider().frame(height: 16)
                 Button { checker.dismiss() } label: {
                     Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
                 }
-                .accessibilityLabel("关闭新内容提示")
-                .help("关闭新内容提示")
+                .accessibilityLabel(.listNewDismiss)
+                .help(.listNewDismiss)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.accentColor)

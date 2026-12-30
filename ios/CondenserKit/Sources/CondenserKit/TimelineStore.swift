@@ -17,7 +17,7 @@ public final class TimelineStore: RecordConsumer {
     public private(set) var olderExhausted = false
     /// 首页最新单元锚点，供 /timeline/new/count 单次计数
     public private(set) var headCursor: String?
-    public var error: String?
+    public var error: LocalizedStringResource?
 
     /// 401 时触发（app 层接 AuthSession.handleUnauthorized）
     public var onUnauthorized: (@MainActor () -> Void)?
@@ -278,10 +278,6 @@ public final class TimelineStore: RecordConsumer {
             onUnauthorized?()
             return
         }
-        if case let APIError.http(status, detail) = error {
-            self.error = detail ?? "请求失败（\(status)）"
-        } else {
-            self.error = error.localizedDescription
-        }
+        self.error = (error as? APIError)?.message ?? .errorRequestFailed
     }
 }

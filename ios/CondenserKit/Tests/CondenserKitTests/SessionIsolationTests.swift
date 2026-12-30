@@ -176,9 +176,9 @@ struct SessionIsolationTests {
         let rows = try JSONDecoder.condenserAPI.decode([RSSSubscriptionStatus].self, from: Data(json.utf8))
         #expect(rows[0].nextAttemptAt != nil)
         #expect(rows[0].url == "https://a/?id=2")
-        #expect(rows[0].reason.contains("403"))
+        #expect(rows[0].reason == .rssErrorHttp("403"))
         for sensitive in ["secret", "private", "hidden", "?token"] {
-            #expect(!rows[0].reason.contains(sensitive))
+            #expect(!String(localized: rows[0].reason).contains(sensitive))
         }
         #expect(!rows[1].abnormal && !rows[2].abnormal)
     }

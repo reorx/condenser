@@ -11,7 +11,7 @@ struct XGlyph: View {
             .fill(Color.primary)
             .frame(width: size, height: size)
             .overlay {
-                Text("𝕏")
+                Text(verbatim: "𝕏")
                     .font(.system(size: size * 0.6))
                     .foregroundStyle(Color(.systemBackground))
             }
@@ -78,7 +78,7 @@ struct XCard: View {
             XAvatarView(handle: tweet.authorHandle, name: tweet.authorName)
         } content: {
             if let handle = tweet.rtOfHandle {
-                Label("转推自 @\(handle)", systemImage: "arrow.2.squarepath")
+                Label(.xRetweetedFrom(handle), systemImage: "arrow.2.squarepath")
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)
             }
@@ -103,7 +103,7 @@ struct XCard: View {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 12) {
                             primaryCounts(metrics)
-                            count(metrics.retweetCount, "转推", "arrow.2.squarepath")
+                            count(metrics.retweetCount, .xRetweets(metrics.retweetCount), "arrow.2.squarepath")
                         }
                         HStack(spacing: 8) { primaryCounts(metrics) }
                         VStack(alignment: .leading, spacing: 4) { primaryCounts(metrics) }
@@ -122,11 +122,11 @@ struct XCard: View {
     }
 
     @ViewBuilder private func primaryCounts(_ metrics: XMetrics) -> some View {
-        count(metrics.likeCount, "喜欢", "heart")
-        count(metrics.replyCount, "回复", "bubble.right")
+        count(metrics.likeCount, .xLikes(metrics.likeCount), "heart")
+        count(metrics.replyCount, .xReplies(metrics.replyCount), "bubble.right")
     }
 
-    private func count(_ number: Int, _ name: String, _ icon: String) -> some View {
+    private func count(_ number: Int, _ name: LocalizedStringResource, _ icon: String) -> some View {
         Label {
             Text(number, format: .number.notation(.compactName))
         } icon: {
@@ -134,7 +134,7 @@ struct XCard: View {
         }
         .labelStyle(CompactMetaLabelStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("X 上的\(name)数，\(number)")
+        .accessibilityLabel(name)
     }
 
     private var captionText: String {
@@ -172,11 +172,11 @@ struct XArticleCard: View {
             }
             if showsFullTextHint, let hasContent = article.hasContent {
                 if hasContent {
-                    Text("展开全文")
+                    Text(.itemReadMore)
                         .readingFont(.footnote, weight: .medium)
                         .foregroundStyle(Color.feedAction)
                 } else {
-                    Text("暂未获取全文")
+                    Text(.articleUnavailable)
                         .readingFont(.footnote)
                         .foregroundStyle(Color.feedMetadata)
                 }
@@ -203,8 +203,8 @@ struct XQuoteCard: View {
             }
             .buttonStyle(FeedButtonStyle())
             .multilineTextAlignment(.leading)
-            .accessibilityHint("打开引用帖")
-            .help("打开引用帖")
+            .accessibilityHint(.xOpenQuote)
+            .help(.xOpenQuote)
             MediaGrid(targets: targets, compact: true)
         }
         .padding(10)
@@ -220,7 +220,7 @@ struct XQuoteCard: View {
                     .readingFont(.footnote, weight: .semibold)
                     .lineLimit(1)
                 if let handle = quote.authorHandle, quote.authorName != nil {
-                    Text("@\(handle)")
+                    Text(verbatim: "@\(handle)")
                         .readingFont(.footnote)
                         .foregroundStyle(Color.feedMetadata)
                         .lineLimit(1)
@@ -242,7 +242,7 @@ struct XVerdictBadge: View {
     let verdict: XVerdict
 
     var body: some View {
-        Label(verdict == .positive ? "推荐" : "可能不感兴趣", systemImage: "sparkles")
+        Label(verdict == .positive ? .verdictBadgePositive : .verdictBadgeNegative, systemImage: "sparkles")
             .labelStyle(CompactMetaLabelStyle())
             .foregroundStyle(Color.feedMetadata)
     }
@@ -261,19 +261,26 @@ struct XFeedbackButtons: View {
             button(.up, systemImage: "hand.thumbsup", tint: .feedAction)
             button(.down, systemImage: "hand.thumbsdown", tint: .pink)
         }
-        .confirmationDialog("为什么不喜欢？", isPresented: $askingReason, titleVisibility: .visible) {
+        .confirmationDialog(.feedbackAskReason, isPresented: $askingReason, titleVisibility: .visible) {
             ForEach(ItemFeedbackReason.offered, id: \.self) { reason in
                 Button(reason.label) { onReason?(reason) }
             }
             // iOS 26 的紧凑弹层会省掉 cancel 角色，保留一项明确可选的跳过。
-            Button("跳过") {}
+            Button(.feedbackSkipReason) {}
         }
     }
 
     private func button(_ side: ItemFeedback, systemImage: String, tint: Color) -> some View {
         let selected = feedback == side
-        let name = side == .up ? "喜欢" : "不喜欢"
-        let action = (selected ? "取消" : "标记为") + name
+        let action: LocalizedStringResource
+        let hint: LocalizedStringResource
+        if side == .up {
+            action = selected ? .feedbackMoreUnmark : .feedbackMoreMark
+            hint = selected ? .feedbackMoreUnmarkHint : .feedbackMoreMarkHint
+        } else {
+            action = selected ? .feedbackLessUnmark : .feedbackLessMark
+            hint = selected ? .feedbackLessUnmarkHint : .feedbackLessMarkHint
+        }
         return Button {
             onFeedback(side)
             // 只有「这一下确实把它标成了踩」才追问：撤销和改成赞都不该弹
@@ -282,9 +289,9 @@ struct XFeedbackButtons: View {
             FeedToggleIcon(symbol: systemImage, selected: selected, color: tint)
         }
         .buttonStyle(FeedButtonStyle())
-        .accessibilityLabel(Text(name))
-        .accessibilityValue(selected ? "已选中" : "未选中")
-        .accessibilityHint("轻点\(action)")
+        .accessibilityLabel(side == .up ? .feedbackMore : .feedbackLess)
+        .accessibilityValue(selected ? .feedbackSelected : .feedbackNotSelected)
+        .accessibilityHint(hint)
         .help(action)
     }
 }

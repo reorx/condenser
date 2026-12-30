@@ -98,7 +98,7 @@ struct ItemNoteFlowTests {
             return result
         }
         #expect(draft.phase == .sent(result))
-        #expect(draft.message == (recorded == false ? "已发送，转发记录未保存" : "已发送"))
+        #expect(draft.message == (recorded == false ? .forwardSentUnrecorded : .forwardSent))
         #expect(draft.exit == .allow)
         await draft.send { _ in fatalError("已发送重试") }
     }
@@ -110,7 +110,7 @@ struct ItemNoteFlowTests {
             await draft.load { "@samples" }
             await draft.send { _ in throw error }
             #expect(draft.phase == .unknown)
-            #expect(draft.message.contains("先查看频道"))
+            #expect(draft.message == .forwardResultUnknown)
             await draft.send { _ in fatalError("结果不明重发") }
         }
     }
@@ -123,6 +123,34 @@ struct ItemNoteFlowTests {
         await draft.send { _ in throw APIError.http(status: 429, detail: nil) }
         #expect(draft.phase == .ready)
         #expect(draft.comment == "留下")
-        #expect(draft.error != nil)
+        #expect(draft.error == .errorTelegramRateLimited)
+    }
+
+    @Test("拒绝原因先看 code，旧服务器没有 code 时按状态码和 detail 推断", arguments: [
+        (APIError.http(status: 503, detail: "telegram not authorized"), LocalizedStringResource.errorTelegramUnauthorized),
+        (.http(status: 503, detail: "改过措辞", code: "telegram_unauthorized"), .errorTelegramUnauthorized),
+        (.http(status: 503, detail: "rate limited by telegram", code: "telegram_rate_limited"), .errorTelegramRateLimited),
+        (.http(status: 404, detail: "item not found"), .errorItemNotFound),
+        (.http(status: 404, detail: nil, code: "item_not_found"), .errorItemNotFound),
+    ])
+    func rejectionReason(failure: APIError, expected: LocalizedStringResource) async {
+        let draft = ForwardDraft()
+        await draft.load { "@samples" }
+        await draft.send { _ in throw failure }
+        #expect(draft.phase == .ready)
+        #expect(draft.error == expected)
+    }
+
+    @Test("没设转发频道回到未配置提示，说不清原因的 503 不能当成没发出去", arguments: [
+        (APIError.http(status: 422, detail: nil), ForwardDraft.Phase.notConfigured),
+        (.http(status: 422, detail: nil, code: "forward_target_missing"), .notConfigured),
+        (.http(status: 503, detail: "telegram upstream", code: "brand_new_code"), .unknown),
+        (.http(status: 503, detail: "bad gateway"), .unknown),
+    ])
+    func rejectionPhase(failure: APIError, expected: ForwardDraft.Phase) async {
+        let draft = ForwardDraft()
+        await draft.load { "@samples" }
+        await draft.send { _ in throw failure }
+        #expect(draft.phase == expected)
     }
 }

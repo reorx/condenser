@@ -63,8 +63,8 @@ public enum AuthFlow {
 public struct LoginDraft {
     public var server: String { didSet { serverError = nil } }
     public var device: String { didSet { deviceError = nil } }
-    public private(set) var serverError: String?
-    public private(set) var deviceError: String?
+    public private(set) var serverError: LocalizedStringResource?
+    public private(set) var deviceError: LocalizedStringResource?
     public private(set) var authorizing = false
 
     public init(server: String, device: String) {
@@ -76,8 +76,8 @@ public struct LoginDraft {
         guard !authorizing else { return nil }
         let url = AuthFlow.normalizeServerAddress(server)
         let name = device.trimmingCharacters(in: .whitespacesAndNewlines)
-        serverError = url == nil ? "请输入有效的服务器地址，例如 https://reader.example" : nil
-        deviceError = name.isEmpty ? "请输入设备名" : nil
+        serverError = url == nil ? .loginInvalidServer : nil
+        deviceError = name.isEmpty ? .loginDeviceRequired : nil
         guard let url, !name.isEmpty else { return nil }
         authorizing = true
         return (url, name)

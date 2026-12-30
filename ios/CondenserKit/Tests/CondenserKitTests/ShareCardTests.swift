@@ -31,13 +31,13 @@ private func tgShapes() throws -> [String: TimelineItem] {
 private extension ShareCard {
     /// 卡片上所有会被读到的文字，用来断言某样东西「没有跟着发出去」
     var allText: String {
-        var parts = [title, subtitle, headline, footnote].compactMap { $0 }
+        var parts = [title, subtitle?.string, headline, footnote].compactMap { $0 }
         for block in blocks {
             switch block {
             case let .text(text): parts.append(text)
             case let .summary(text): parts.append(text)
-            case let .note(text): parts.append(text)
-            case let .fileChip(text): parts.append(text)
+            case let .note(text): parts.append(String(localized: text))
+            case let .fileChip(text): parts.append(text.string)
             case let .quote(quote): parts.append(contentsOf: [quote.name, quote.text].compactMap { $0 })
             case let .linkCard(card):
                 parts.append(contentsOf: [card.site, card.title, card.description].compactMap { $0 })
@@ -72,7 +72,7 @@ struct TelegramShareCardTests {
         let card = try #require(ShareCard.build(item: item, channelTitle: "某频道"))
         #expect(card.source == SourceID.telegram)
         #expect(card.title == "某频道")
-        #expect(card.subtitle?.isEmpty == false)
+        #expect(card.subtitle?.string.isEmpty == false)
         #expect(card.headline == nil, "TG 消息没有标题这回事")
         #expect(card.blockKinds.contains("image"))
         if let text = item.telegram?.text, !text.isEmpty {
@@ -97,7 +97,7 @@ struct TelegramShareCardTests {
         let source = try #require(item.telegram?.forwardSource)
         let card = try #require(ShareCard.build(item: item, channelTitle: "我的频道"))
         #expect(card.title == source.name)
-        #expect(card.subtitle?.contains("Forwarded by 我的频道") == true)
+        #expect(card.subtitle == .localized(.shareForwardedBy("我的频道", try #require(card.footnote))))
     }
 
     @Test("网页预览卡跟着进图——TG 消息经常只有一句话加一个链接")
@@ -116,7 +116,7 @@ struct TelegramShareCardTests {
         let item = try #require(try tgShapes()["media"])
         let message = try #require(item.telegram)
         let card = try #require(ShareCard.build(item: item))
-        #expect(card.title == "频道 \(message.channelID)")
+        #expect(card.title == String(localized: .itemChannelFallback(String(message.channelID))))
     }
 }
 
@@ -188,7 +188,7 @@ struct XShareCardTests {
         let metrics = try #require(tweet.metrics)
         let card = try #require(ShareCard.build(item: item))
         #expect(card.title == tweet.displayName)
-        #expect(card.subtitle?.contains("@\(try #require(tweet.authorHandle))") == true)
+        #expect(card.subtitle?.string.contains("@\(try #require(tweet.authorHandle))") == true)
         // 互动数排在正文与媒体之后，与抽屉同序
         #expect(card.blockKinds == ["text", "image", "meta"])
         #expect(card.blocks.last == .meta([
@@ -241,7 +241,7 @@ struct XShareCardTests {
         let item = try #require(try shapes("x_shapes")["retweet"])
         let handle = try #require(item.x?.rtOfHandle)
         let card = try #require(ShareCard.build(item: item))
-        #expect(card.blocks.first == .note("转推自 @\(handle)"))
+        #expect(card.blocks.first == .note(.shareRetweetedFrom(handle)))
         #expect(card.allText.contains("RT @\(handle):") == false, "前缀不重复出现在正文里")
     }
 
@@ -336,7 +336,8 @@ struct RssShareCardTests {
         let card = try #require(ShareCard.build(item: item(entry(excerpt: "x")), articleBlocks: [.text("全文")]))
         #expect(card.title == "示例博客")
         #expect(card.headline == "标题")
-        #expect(card.subtitle?.contains("发布于") == true)
+        let published = try #require(entry(excerpt: "x").publishedAt).formatted(date: .abbreviated, time: .shortened)
+        #expect(card.subtitle == .localized(.sharePublishedAt(published)))
         #expect(card.footnote == "example.com")
         #expect(card.avatar == .glyph(.rss))
     }

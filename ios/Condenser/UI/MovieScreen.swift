@@ -31,13 +31,13 @@ struct MovieScreen: View {
             } else if !session.firstFrame {
                 ProgressView().tint(.white).padding()
                     .background(.black.opacity(0.6), in: Circle())
-                    .accessibilityLabel(isAttachment ? "正在检查附件" : "正在加载视频")
+                    .accessibilityLabel(isAttachment ? .playbackCheckingAttachment : .playbackLoadingVideo)
             }
         }
         .overlay(alignment: .topLeading) { MediaCloseButton { exit(nil) } }
         .overlay(alignment: .top) {
             if session.ended {
-                Button(action: session.replay) { Label("重播", systemImage: "arrow.counterclockwise") }
+                Button(action: session.replay) { Label(.playbackReplay, systemImage: "arrow.counterclockwise") }
                     .buttonStyle(.bordered).controlSize(.large).padding(.top, 6)
             } else if session.firstFrame, let time = session.pausedTime {
                 Text(time)
@@ -46,7 +46,7 @@ struct MovieScreen: View {
                     .padding(.vertical, 8).padding(.horizontal, 12)
                     .background(.black.opacity(0.7), in: Capsule())
                     .padding(.top, 8)
-                    .accessibilityLabel("已暂停，\(time)")
+                    .accessibilityLabel(.playbackPaused(time))
                     .allowsHitTesting(false)
             }
         }
@@ -124,12 +124,12 @@ struct MovieScreen: View {
                 Text(title(failure)).readingFont(.title2, weight: .semibold)
                 Text(reason(failure)).readingFont(.body)
                 if failure == .network || failure == .invalidRange {
-                    Button(action: start) { Label("重试", systemImage: "arrow.clockwise") }
+                    Button(action: start) { Label(.commonRetry, systemImage: "arrow.clockwise") }
                         .buttonStyle(.borderedProminent)
                 }
                 if let url = target.originalURL {
                     Button { exit(url) } label: {
-                        Label(isAttachment ? "在 Telegram 打开" : "在 X 打开", systemImage: "arrow.up.right.square")
+                        Label(isAttachment ? .commonOpenInTelegram : .commonOpenInX, systemImage: "arrow.up.right.square")
                     }.buttonStyle(.bordered)
                 }
             }
@@ -139,28 +139,28 @@ struct MovieScreen: View {
         }
     }
 
-    private func title(_ failure: PlaybackFailure) -> String {
-        if target.kind == .unavailable { return "视频暂不可用" }
+    private func title(_ failure: PlaybackFailure) -> LocalizedStringResource {
+        if target.kind == .unavailable { return .mediaVideoUnavailable }
         if case let .attachment(mime) = failure {
-            return mime.lowercased().hasPrefix("video/") ? "暂不支持播放此视频" : "文件附件"
+            return mime.lowercased().hasPrefix("video/") ? .playbackVideoUnsupported : .playbackFileAttachment
         }
-        if isAttachment && failure == .unsupported { return "附件暂不支持预览" }
-        return "视频加载失败"
+        if isAttachment && failure == .unsupported { return .playbackAttachmentUnsupported }
+        return .playbackVideoFailed
     }
 
-    private func reason(_ failure: PlaybackFailure) -> String {
-        if target.kind == .unavailable { return "这条帖子没有可播放的视频源。" }
+    private func reason(_ failure: PlaybackFailure) -> LocalizedStringResource {
+        if target.kind == .unavailable { return .playbackReasonNoSource }
         switch failure {
-        case .network: return "连接中断或片源已过期，请重试。"
-        case .invalidRange: return "服务器未能返回这段视频，请重试。"
-        case .missing: return "服务器不支持点播，或媒体已被移除。"
-        case .changed: return "媒体已变更，请关闭后重新打开。"
-        case .forbidden: return "没有权限查看此媒体。"
-        case .expired: return "片源已过期，请查看原帖。"
-        case .unauthorized: return "会话已失效，请重新登录。"
-        case let .attachment(mime): return "文件类型为 \(mime)，请在原消息中查看。"
+        case .network: return .playbackReasonNetwork
+        case .invalidRange: return .playbackReasonInvalidRange
+        case .missing: return .playbackReasonMissing
+        case .changed: return .playbackReasonChanged
+        case .forbidden: return .playbackReasonForbidden
+        case .expired: return .playbackReasonExpired
+        case .unauthorized: return .playbackReasonUnauthorized
+        case let .attachment(mime): return .playbackReasonAttachment(mime)
         case .unsupported:
-            return isAttachment ? "无法预览此附件，请在原消息中查看。" : "不支持此视频的格式或编码。"
+            return isAttachment ? .playbackReasonAttachmentUnsupported : .playbackReasonVideoUnsupported
         }
     }
 }

@@ -71,7 +71,7 @@ struct ShareCardView: View {
                     .readingFont(.headline)
                     .lineLimit(1)
                 if let subtitle = card.subtitle {
-                    Text(subtitle)
+                    Text(subtitle.string)
                         .readingFont(.caption)
                         .foregroundStyle(ShareStyle.secondary)
                         .lineLimit(1)
@@ -122,7 +122,7 @@ struct ShareCardView: View {
         case let .linkCard(link):
             linkCard(link)
         case let .fileChip(label):
-            Label(label, systemImage: "doc.fill")
+            Label(label.string, systemImage: "doc.fill")
                 .readingFont(.caption)
                 .foregroundStyle(ShareStyle.secondary)
                 .padding(.horizontal, 10)
@@ -164,7 +164,7 @@ struct ShareCardView: View {
                     .readingFont(.caption, weight: .semibold)
                     .lineLimit(1)
                 if let handle = quote.handle {
-                    Text("@\(handle)")
+                    Text(verbatim: "@\(handle)")
                         .readingFont(.caption2)
                         .foregroundStyle(ShareStyle.secondary)
                         .lineLimit(1)
@@ -234,7 +234,7 @@ struct ShareCardView: View {
                     .resizable()
                     .frame(width: 16, height: 16)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
-                Text("Condenser")
+                Text(verbatim: "Condenser")
                     .readingFont(.caption2, weight: .semibold)
                 Spacer(minLength: 8)
                 if let footnote = card.footnote {
@@ -376,11 +376,11 @@ private struct ShareGlyphView: View {
     private var symbol: some View {
         switch glyph {
         case .hn:
-            Text("Y")
+            Text(verbatim: "Y")
                 .font(.system(size: size * 0.55, weight: .bold))
                 .foregroundStyle(.white)
         case .x:
-            Text("𝕏")
+            Text(verbatim: "𝕏")
                 .font(.system(size: size * 0.6))
                 .foregroundStyle(.white)
         case .rss:

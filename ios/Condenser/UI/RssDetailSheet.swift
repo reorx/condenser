@@ -18,7 +18,7 @@ struct RssDetailSheet: View {
                 .readingFont(.articleTitle, weight: .semibold)
                 .accessibilityAddTraits(.isHeader)
             if entry.publishedAt == nil || entry.publishedAt != item.datetime {
-                Label("时间线位置 \(item.datetime.formatted(date: .abbreviated, time: .shortened))",
+                Label(.rssTimelinePosition(item.datetime.formatted(date: .abbreviated, time: .shortened)),
                       systemImage: "clock.arrow.circlepath")
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)

@@ -100,20 +100,20 @@ struct ItemActionBar: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel("收藏")
-                .accessibilityValue(saved ? "已收藏" : "未收藏")
-                .accessibilityHint(saved ? "轻点取消收藏" : "轻点收藏")
-                .help(saved ? "取消收藏" : "收藏")
+                .accessibilityLabel(.itemSave)
+                .accessibilityValue(saved ? .itemSaved : .itemNotSaved)
+                .accessibilityHint(saved ? .itemUnsaveHint : .itemSaveHint)
+                .help(saved ? .itemUnsave : .itemSave)
             case .note:
                 Button { present(.note) } label: {
                     icon(plan.hasNote ? "square.and.pencil.circle.fill" : "square.and.pencil")
                         .foregroundStyle(plan.hasNote ? (scheme == .dark ? Color.cyan : .indigo) : .feedAction)
                         .animation(animation, value: plan.hasNote)
                 }
-                .accessibilityLabel("我的笔记")
-                .accessibilityValue(plan.hasNote ? "已添加" : "未添加")
-                .accessibilityHint(plan.hasNote ? "编辑笔记" : "添加笔记")
-                .help(plan.hasNote ? "编辑我的笔记" : "添加我的笔记")
+                .accessibilityLabel(.noteTitle)
+                .accessibilityValue(plan.hasNote ? .noteAdded : .noteNotAdded)
+                .accessibilityHint(plan.hasNote ? .noteEdit : .noteAdd)
+                .help(plan.hasNote ? .noteEditMine : .noteAddMine)
             case .copyLink:
                 let done = copied?.action == .copyLink
                 Button { copy(plan.originalURL?.absoluteString, action: .copyLink) } label: {
@@ -121,10 +121,10 @@ struct ItemActionBar: View {
                         .foregroundStyle(done ? (scheme == .dark ? Color.mint : Color(red: 0, green: 0.44, blue: 0.2)) : .feedAction)
                         .animation(animation, value: done)
                 }
-                .accessibilityLabel("复制链接")
-                .accessibilityValue(done ? "已复制" : "")
-                .accessibilityHint("复制原始链接到剪贴板")
-                .help(done ? "已复制" : "复制链接")
+                .accessibilityLabel(.commonCopyLink)
+                .accessibilityValue(done ? Text(.commonCopied) : Text(verbatim: ""))
+                .accessibilityHint(.actionCopyLinkHint)
+                .help(done ? .commonCopied : .commonCopyLink)
             case .more:
                 Menu {
                     ForEach(plan.more, id: \.self) { menuItem($0, plan: plan) }
@@ -137,9 +137,9 @@ struct ItemActionBar: View {
                 }
                 .menuIndicator(.hidden)
                 .menuOrder(.fixed)
-                .accessibilityLabel("更多操作")
-                .accessibilityHint("转发到频道或分享图片")
-                .help(shareRequest == nil ? "更多操作" : "正在生成分享图片")
+                .accessibilityLabel(.actionMore)
+                .accessibilityHint(.actionMoreHint)
+                .help(shareRequest == nil ? .actionMore : .shareGenerating)
             default:
                 EmptyView()
             }
@@ -158,21 +158,21 @@ struct ItemActionBar: View {
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
             }
-            .accessibilityLabel("在 X 打开")
-            .accessibilityHint("直达原帖")
-            .help("在 X 打开")
+            .accessibilityLabel(.commonOpenInX)
+            .accessibilityHint(.actionOpenTweetHint)
+            .help(.commonOpenInX)
         case .openTelegram:
-            sourceLink("在 Telegram 打开", icon: "paperplane", url: plan.originalURL)
+            sourceLink(.commonOpenInTelegram, icon: "paperplane", url: plan.originalURL)
         case .openArticle:
-            sourceLink("打开原文", icon: "arrow.up.right", url: plan.originalURL)
+            sourceLink(.itemOpenOriginal, icon: "arrow.up.right", url: plan.originalURL)
         case .hnComments:
-            sourceLink("HN 评论", icon: "bubble.right", url: item.hn?.commentsURL)
+            sourceLink(.hnComments, icon: "bubble.right", url: item.hn?.commentsURL)
         default:
             EmptyView()
         }
     }
 
-    private func sourceLink(_ title: String, icon: String, url: URL?) -> some View {
+    private func sourceLink(_ title: LocalizedStringResource, icon: String, url: URL?) -> some View {
         Button { open(url) } label: {
             ViewThatFits(in: .horizontal) {
                 Label(title, systemImage: icon).fixedSize(horizontal: true, vertical: false)
@@ -191,17 +191,17 @@ struct ItemActionBar: View {
     @ViewBuilder private func menuItem(_ action: DetailActions.Action, plan: DetailActions) -> some View {
         switch action {
         case .forward:
-            Button("转发到频道", systemImage: "arrowshape.turn.up.forward") { present(.forward) }
+            Button(.forwardTitle, systemImage: "arrowshape.turn.up.forward") { present(.forward) }
         case .shareImage:
-            Button("分享图片", systemImage: "square.and.arrow.up") { share() }
+            Button(.shareImage, systemImage: "square.and.arrow.up") { share() }
                 .disabled(!plan.canShareImage || shareRequest != nil)
-                .help(plan.canShareImage ? "分享图片" : "正文未就绪")
+                .help(plan.canShareImage ? .shareImage : .shareBodyNotReady)
         case .authorProfile:
-            Button("作者主页", systemImage: "person") { open(item.x?.profileURL, purify: false) }
+            Button(.actionAuthorProfile, systemImage: "person") { open(item.x?.profileURL, purify: false) }
         case .copyText:
-            Button("复制全文", systemImage: "doc.on.doc") { copy(item.telegram?.text, action: action) }
+            Button(.actionCopyText, systemImage: "doc.on.doc") { copy(item.telegram?.text, action: action) }
         case .hnComments:
-            Button("HN 评论", systemImage: "bubble.right") { open(item.hn?.commentsURL) }
+            Button(.hnComments, systemImage: "bubble.right") { open(item.hn?.commentsURL) }
         default:
             EmptyView()
         }
@@ -231,7 +231,9 @@ struct ItemActionBar: View {
         guard let text else { return }
         UIPasteboard.general.string = text
         copied = Receipt(action: action)
-        UIAccessibility.post(notification: .announcement, argument: action == .copyText ? "已复制全文" : "已复制链接")
+        UIAccessibility.post(
+            notification: .announcement,
+            argument: String(localized: action == .copyText ? .actionTextCopied : .actionLinkCopied))
     }
 
     private func share() {

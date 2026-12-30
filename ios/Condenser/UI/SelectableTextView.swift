@@ -257,7 +257,7 @@ struct SelectableTextView: UIViewRepresentable {
                 prefix: ns.substring(with: prefixRange),
                 suffix: ns.substring(with: suffixRange))
             let highlight = UIAction(
-                title: "高亮", image: UIImage(systemName: "highlighter")
+                title: String(localized: .highlightAction), image: UIImage(systemName: "highlighter")
             ) { [weak textView] _ in
                 textView?.selectedTextRange = nil
                 onHighlightSelection(context)
@@ -314,11 +314,11 @@ struct SelectableTextView: UIViewRepresentable {
             let comment = onAnnotationComment
             let delete = onAnnotationDelete
             return UIMenu(children: [
-                UIAction(title: "高亮评论", image: UIImage(systemName: "text.bubble")) { _ in
+                UIAction(title: String(localized: .highlightNoteTitle), image: UIImage(systemName: "text.bubble")) { _ in
                     comment?(id)
                 },
                 UIAction(
-                    title: "删除高亮", image: UIImage(systemName: "trash"), attributes: .destructive
+                    title: String(localized: .highlightDelete), image: UIImage(systemName: "trash"), attributes: .destructive
                 ) { _ in
                     delete?(id)
                 },

@@ -19,9 +19,9 @@ struct ItemNoteSheet: View {
     var body: some View {
         NavigationStack {
             editor
-                .navigationTitle("我的笔记")
+                .navigationTitle(.noteTitle)
                 .navigationBarTitleDisplayMode(.inline)
-                .editorExit(note.exit, discard: "放弃笔记修改") { dismiss() }
+                .editorExit(note.exit, discard: .noteDiscard) { dismiss() }
                 .navigationDestination(isPresented: Binding(
                     get: { note.forward != nil },
                     set: { if !$0 { note.back() } }
@@ -42,41 +42,41 @@ struct ItemNoteSheet: View {
     private var editor: some View {
         @Bindable var note = note
         return VStack(alignment: .leading, spacing: 12) {
-            Label("仅自己可见", systemImage: "lock")
+            Label(.notePrivate, systemImage: "lock")
                 .readingFont(.footnote)
                 .foregroundStyle(.secondary)
             TextEditor(text: $note.text)
                 .editorStyle()
-                .accessibilityLabel("我的笔记")
+                .accessibilityLabel(.noteTitle)
                 .focused($focused)
                 .onAppear { focused = true }
             if let error = note.error {
                 Text(error).readingFont(.footnote).foregroundStyle(.red)
             }
             if note.saving {
-                ProgressView("正在保存…").frame(maxWidth: .infinity)
+                ProgressView(.noteSaving).frame(maxWidth: .infinity)
             } else if note.deleting {
                 Button(role: .destructive) {
                     confirmDelete = true
                 } label: {
-                    Text("删除笔记").frame(maxWidth: .infinity)
+                    Text(.noteDelete).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .alert("删除这条笔记？", isPresented: $confirmDelete) {
-                    Button("删除笔记", role: .destructive) { submit(.delete) }
-                    Button("取消", role: .cancel) {}
+                .alert(.noteDeleteConfirm, isPresented: $confirmDelete) {
+                    Button(.noteDelete, role: .destructive) { submit(.delete) }
+                    Button(.commonCancel, role: .cancel) {}
                 }
             } else {
                 HStack {
                     Button { submit(.save) } label: {
-                        Text("保存").frame(maxWidth: .infinity)
+                        Text(.commonSave).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     Button { submit(.forward) } label: {
-                        Text("保存并转发").frame(maxWidth: .infinity)
+                        Text(.noteSaveAndForward).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
-                    .accessibilityHint("先保存笔记，再确认转发频道和附言")
+                    .accessibilityHint(.noteSaveAndForwardHint)
                 }
                 .disabled(note.empty)
             }
@@ -111,7 +111,7 @@ extension View {
             .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    func editorExit(_ rule: EditorExit, discard: String, pushed: Bool = false,
+    func editorExit(_ rule: EditorExit, discard: LocalizedStringResource, pushed: Bool = false,
                     leave: @escaping () -> Void) -> some View {
         modifier(EditorExitModifier(rule: rule, discard: discard, pushed: pushed, leave: leave))
     }
@@ -119,7 +119,7 @@ extension View {
 
 private struct EditorExitModifier: ViewModifier {
     let rule: EditorExit
-    let discard: String
+    let discard: LocalizedStringResource
     let pushed: Bool
     let leave: () -> Void
     @State private var confirming = false
@@ -136,7 +136,7 @@ private struct EditorExitModifier: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     if !pushed || rule == .confirm {
-                        Button(pushed ? "返回" : "取消") {
+                        Button(pushed ? .commonBack : .commonCancel) {
                             if rule == .confirm { confirming = true } else { leave() }
                         }
                         .keyboardShortcut(.cancelAction)
@@ -144,9 +144,9 @@ private struct EditorExitModifier: ViewModifier {
                     }
                 }
             }
-            .alert("放弃未保存的修改？", isPresented: $confirming) {
+            .alert(.editorDiscardConfirm, isPresented: $confirming) {
                 Button(discard, role: .destructive, action: leave)
-                Button("继续编辑", role: .cancel) {}
+                Button(.editorKeepEditing, role: .cancel) {}
             }
     }
 }

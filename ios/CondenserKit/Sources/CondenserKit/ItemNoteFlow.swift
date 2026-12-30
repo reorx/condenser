@@ -13,7 +13,7 @@ public final class ItemNoteFlow {
     private var saved: String
     public var text: String
     public private(set) var saving = false
-    public private(set) var error: String?
+    public private(set) var error: LocalizedStringResource?
     public private(set) var finished = false
     public private(set) var forward: ForwardDraft?
 
@@ -48,7 +48,7 @@ public final class ItemNoteFlow {
                 finished = true
             }
         } catch {
-            self.error = value.isEmpty ? "删除失败，请重试" : "保存失败，请重试"
+            self.error = value.isEmpty ? .noteDeleteFailed : .noteSaveFailed
         }
     }
 
@@ -66,7 +66,7 @@ public final class ForwardDraft {
 
     public private(set) var phase: Phase = .loading
     public private(set) var target: String?
-    public private(set) var error: String?
+    public private(set) var error: LocalizedStringResource?
     public var comment: String
     private let initial: String
     private var loading = false
@@ -84,13 +84,13 @@ public final class ForwardDraft {
         }
     }
 
-    public var message: String {
+    public var message: LocalizedStringResource? {
         switch phase {
-        case .notConfigured: "请先在设置中填写转发频道"
-        case .loadFailed: "无法读取转发频道，请重试"
-        case .sent(let result): result.recorded == false ? "已发送，转发记录未保存" : "已发送"
-        case .unknown: "发送结果不明，请先查看频道，避免重复发送"
-        default: ""
+        case .notConfigured: .errorForwardTargetMissing
+        case .loadFailed: .forwardChannelLoadFailed
+        case .sent(let result): result.recorded == false ? .forwardSentUnrecorded : .forwardSent
+        case .unknown: .forwardResultUnknown
+        default: nil
         }
     }
 
@@ -120,22 +120,36 @@ public final class ForwardDraft {
         do {
             let result = try await publish(comment)
             phase = .sent(result)
-        } catch APIError.http(422, _) {
-            phase = .notConfigured
-        } catch APIError.http(404, _) {
-            rejected("原消息不存在，可能已被删除")
-        } catch APIError.http(429, _) {
-            rejected("操作太频繁，请稍后再试")
-        } catch APIError.http(503, let detail) where detail?.lowercased().contains("telegram") == true {
-            rejected("Telegram 未连接，请在网页版重新登录")
         } catch {
+            fail(error as? APIError)
+        }
+    }
+
+    private func fail(_ failure: APIError?) {
+        switch failure.flatMap(Self.rejection) {
+        case "forward_target_missing":
+            phase = .notConfigured
+        case let code?:
+            error = APIError.message(code: code)
+            phase = .ready
+        case nil:
             // 超时、响应解码失败、代理 5xx 都不代表消息未送达。此页不再提供提交入口。
             phase = .unknown
         }
     }
 
-    private func rejected(_ reason: String) {
-        error = reason
-        phase = .ready
+    /// 能确定没发出去的几种报错。旧服务器没有 `code`，按状态码和英文 `detail` 推断。
+    private static func rejection(_ failure: APIError) -> String? {
+        guard case let .http(status, detail, code) = failure else { return nil }
+        let known = ["telegram_unauthorized", "telegram_rate_limited", "forward_target_missing", "item_not_found"]
+        if let code, known.contains(code) { return code }
+        switch status {
+        case 422: return "forward_target_missing"
+        case 404: return "item_not_found"
+        case 429: return "telegram_rate_limited"
+        case 503 where code == nil && detail?.lowercased().contains("telegram") == true:
+            return "telegram_unauthorized"
+        default: return nil
+        }
     }
 }

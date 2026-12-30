@@ -62,7 +62,7 @@ protocol RecordConsumer: AnyObject {
     var api: CondenserAPI { get }
     var recordSync: RecordSync { get }
     var retry: RecordRetry? { get set }
-    var error: String? { get set }
+    var error: LocalizedStringResource? { get set }
     func handle(_ error: Error)
     func receive(_ item: TimelineItem, pending: Bool)
 }
@@ -154,7 +154,7 @@ public final class RecordSync {
     }
 
     /// 只公布已确认的最终意图，触感和读屏由当前会话提供。
-    public var onCommit: (@MainActor (String) -> Void)?
+    public var onCommit: (@MainActor (LocalizedStringResource) -> Void)?
 
     private let consumers = NSHashTable<AnyObject>.weakObjects()
     private var entries: [String: Entry] = [:]
@@ -267,11 +267,11 @@ public final class RecordSync {
             }
             if !state.queue.contains(where: { $0.change?.isStar == change.isStar }) {
                 switch change {
-                case .star(let saved): onCommit?(saved ? "已收藏" : "已取消收藏")
-                case .label(_, .some): onCommit?("已记录理由")
-                case .label(.up, nil): onCommit?("已标记喜欢")
-                case .label(.down, nil): onCommit?("已标记不喜欢")
-                case .label: onCommit?("已撤销反馈")
+                case .star(let saved): onCommit?(saved ? .recordSaved : .recordUnsaved)
+                case .label(_, .some): onCommit?(.recordReasonSaved)
+                case .label(.up, nil): onCommit?(.recordFeedbackMore)
+                case .label(.down, nil): onCommit?(.recordFeedbackLess)
+                case .label: onCommit?(.recordFeedbackCleared)
                 }
             }
         } catch {

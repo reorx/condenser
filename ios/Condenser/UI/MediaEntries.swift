@@ -118,12 +118,14 @@ struct MediaGrid: View {
         }
     }
 
-    private func accessibleName(_ target: MediaTarget) -> String {
-        let prefix = compact ? "引用帖，" : ""
+    private func accessibleName(_ target: MediaTarget) -> LocalizedStringResource {
         if case let .photo(_, index) = target.kind {
-            return "\(prefix)查看图片，第 \(index + 1) 张"
+            return compact ? .mediaOpenPhotoQuoted(index + 1) : .mediaOpenPhoto(index + 1)
         }
-        return prefix + "播放视频" + (target.durationLabel.map { "，\($0)" } ?? "")
+        guard let duration = target.durationLabel else {
+            return compact ? .mediaPlayVideoQuoted : .mediaPlayVideo
+        }
+        return compact ? .mediaPlayVideoQuotedDuration(duration) : .mediaPlayVideoDuration(duration)
     }
 }
 
@@ -194,11 +196,11 @@ private struct UnavailableMedia: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text("视频暂不可用")
+            Text(.mediaVideoUnavailable)
                 .readingFont(.caption)
             if let url = target.originalURL {
                 Button { actions?.original(url) } label: {
-                    Text("在 X 打开")
+                    Text(.commonOpenInX)
                         .readingFont(.subheadline, weight: .medium)
                         .frame(minHeight: 44)
                 }

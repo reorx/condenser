@@ -10,7 +10,7 @@ struct HnGlyph: View {
             .fill(Color(red: 0.75, green: 0.25, blue: 0.0))
             .frame(width: size, height: size)
             .overlay {
-                Text("Y")
+                Text(verbatim: "Y")
                     .font(.system(size: size * 0.55, weight: .bold))
                     .foregroundStyle(.white)
             }
@@ -50,21 +50,21 @@ struct HnCard: View {
 
     private var discussion: some View {
         Button { openURL(story.commentsURL) } label: {
-            Label("\(story.commentsCount) 条评论", systemImage: "bubble.right")
+            Label(.hnCommentCount(story.commentsCount), systemImage: "bubble.right")
                 .labelStyle(CompactMetaLabelStyle())
                 .foregroundStyle(Color.feedAction)
         }
         .buttonStyle(FeedButtonStyle())
-        .accessibilityHint("打开 HN 评论")
-        .help("打开 HN 评论")
+        .accessibilityHint(.hnOpenComments)
+        .help(.hnOpenComments)
     }
 
     private var stats: some View {
         HStack(spacing: 8) {
-            Text("\(story.score) 分")
-            if let rank = story.dayRank { Text("当日 #\(rank)") }
+            Text(.hnScore(story.score))
+            if let rank = story.dayRank { Text(.hnDayRank(rank)) }
             if story.isJob {
-                Text("职位")
+                Text(.hnJob)
                     .readingFont(.footnote, weight: .semibold)
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 6)

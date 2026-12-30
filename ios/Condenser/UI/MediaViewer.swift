@@ -179,8 +179,8 @@ struct MediaCloseButton: View {
                 .foregroundStyle(.white)
                 .background(.black.opacity(0.55), in: Circle())
         }
-        .accessibilityLabel("关闭")
-        .help("关闭")
+        .accessibilityLabel(.commonClose)
+        .help(.commonClose)
         .keyboardShortcut(.cancelAction)
         .padding(.horizontal, 16)
         .padding(.top, 4)

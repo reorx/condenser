@@ -26,7 +26,7 @@ public func hnPlainText(fromHTML html: String) -> String {
 }
 
 public extension HnStory {
-    var displayTitle: String { title.map(hnPreviewText) ?? "(untitled)" }
+    var displayTitle: String { title.map(hnPreviewText) ?? String(localized: .itemUntitled) }
 
     /// 详情取一次，同时传给选字视图与定位模型。
     var hnBodyText: String? {

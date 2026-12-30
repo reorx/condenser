@@ -16,12 +16,12 @@ struct MessageDetailSheet: View {
         let title = source?.name ?? channel
         let date = message.date.formatted(date: .abbreviated, time: .shortened)
         ReadingDetail(item: item, title: title,
-                      subtitle: source == nil ? date : "\(channel) 转发 · \(date)",
+                      subtitle: source == nil ? date : String(localized: .messageForwardedBy(channel, date)),
                       annotations: annotations, onToggleSaved: onToggleSaved, text: { message.text }) {
             ChannelAvatarView(channelID: source?.peerID ?? message.channelID, title: title, size: 40)
         } story: {
             if message.isForwarded, source == nil {
-                Label("转发消息", systemImage: "arrowshape.turn.up.right")
+                Label(.messageForwardedDetail, systemImage: "arrowshape.turn.up.right")
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)
             }

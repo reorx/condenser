@@ -18,7 +18,7 @@ struct XDetailSheet: View {
             XAvatarView(handle: tweet.authorHandle, name: tweet.authorName, size: 40)
         } story: {
             if let handle = tweet.rtOfHandle {
-                Label("转推自 @\(handle)", systemImage: "arrow.2.squarepath")
+                Label(.xRetweetedFrom(handle), systemImage: "arrow.2.squarepath")
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)
             }
@@ -45,7 +45,7 @@ struct XDetailSheet: View {
                 XQuoteCard(quote: quote, targets: item.mediaTargets(part: .quote))
             }
             if let metrics = tweet.metrics {
-                Text("X 上 \(metrics.likeCount) 次喜欢 · \(metrics.replyCount) 条回复")
+                Text(.xLikesAndReplies(metrics.likeCount, metrics.replyCount))
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)
             }
@@ -66,7 +66,7 @@ struct XDetailSheet: View {
             VStack(alignment: .leading, spacing: 8) {
                 infoSection
                 if let metrics = tweet.metrics {
-                    Text("X 上 \(metrics.retweetCount) 次转推")
+                    Text(.xRetweetCount(metrics.retweetCount))
                         .readingFont(.footnote)
                         .foregroundStyle(Color.feedMetadata)
                 }
@@ -77,7 +77,7 @@ struct XDetailSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             HStack {
-                Text("推荐依据与来源")
+                Text(.verdictSection)
                 Spacer(minLength: 4)
                 if let verdict = tweet.verdict, verdict.isFinding {
                     XVerdictBadge(verdict: verdict)
@@ -94,7 +94,7 @@ struct XDetailSheet: View {
     /// 但过一阵回头想知道「当初那个踩到底嫌的是什么」时，答案得找得到。
     private var feedbackRow: some View {
         HStack {
-            Text("我的反馈")
+            Text(.feedbackMine)
                 .readingFont(.subheadline, weight: .medium)
             Spacer()
             if let reason = item.feedbackReason {
@@ -112,7 +112,7 @@ struct XDetailSheet: View {
     private func verdictSection(_ verdict: XVerdict) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("判定")
+                Text(.verdictTitle)
                     .readingFont(.subheadline, weight: .medium)
                 Spacer()
                 Text(verdictLabel(verdict))
@@ -120,12 +120,12 @@ struct XDetailSheet: View {
                     .foregroundStyle(verdictTone(verdict))
             }
             if let score = tweet.verdictMeta?.score {
-                Text("打分 \(score, specifier: "%.2f")")
+                Text(.verdictScore(String(format: "%.2f", score)))
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)
             }
             if let reason = tweet.verdictMeta?.reason {
-                Text(reasonLabel(reason))
+                reasonLabel(reason)
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)
             }
@@ -135,7 +135,7 @@ struct XDetailSheet: View {
             // ensemble（判定 v2 步骤 4）：每个开口的通道一行，各自的投票 + 各自的证据。
             // 旧判定没有 channels 块，这一段整体不出现。
             if let channels = tweet.verdictMeta?.channels, !channels.isEmpty {
-                Text("各通道投票")
+                Text(.verdictVotes)
                     .readingFont(.footnote)
                     .foregroundStyle(Color.feedMetadata)
                 ForEach(channels.sorted(by: { $0.key < $1.key }), id: \.key) { key, channel in
@@ -155,20 +155,20 @@ struct XDetailSheet: View {
 
     private var infoSection: some View {
         VStack(alignment: .leading, spacing: 4) {
-            infoRow("来自", XFeed.label(tweet.feed, name: nil))
+            infoRow(.xFrom, XFeed.label(tweet.feed, name: nil))
             if let created = tweet.createdAt {
-                infoRow("发布于", created.formatted(date: .abbreviated, time: .shortened))
+                infoRow(.xPublishedAt, created.formatted(date: .abbreviated, time: .shortened))
             }
             // For You 按抓取时刻排序，两个时间都摆出来才解释得清位置
             if let seen = tweet.firstSeenAt {
-                infoRow("抓取于", seen.formatted(date: .abbreviated, time: .shortened))
+                infoRow(.xFetchedAt, seen.formatted(date: .abbreviated, time: .shortened))
             }
         }
         .readingFont(.footnote)
         .foregroundStyle(Color.feedMetadata)
     }
 
-    private func infoRow(_ label: String, _ value: String) -> some View {
+    private func infoRow(_ label: LocalizedStringResource, _ value: String) -> some View {
         HStack(spacing: 8) {
             Text(label)
             Text(value).foregroundStyle(.primary)
@@ -176,12 +176,12 @@ struct XDetailSheet: View {
         }
     }
 
-    private func verdictLabel(_ verdict: XVerdict) -> String {
+    private func verdictLabel(_ verdict: XVerdict) -> LocalizedStringResource {
         switch verdict {
-        case .positive: "推荐"
-        case .negative: "可能不适合你"
-        case .neutral: "未表态"
-        case .other: "未知"
+        case .positive: .verdictResultPositive
+        case .negative: .verdictResultNegative
+        case .neutral: .verdictResultNeutral
+        case .other: .verdictResultUnknown
         }
     }
 
@@ -193,11 +193,11 @@ struct XDetailSheet: View {
         }
     }
 
-    private func reasonLabel(_ reason: String) -> String {
+    private func reasonLabel(_ reason: String) -> Text {
         switch reason {
-        case "out_of_domain": "离所有已标注的推文都太远，没有硬判"
-        case "no_text": "没有可判定的文本"
-        default: reason
+        case "out_of_domain": Text(.verdictReasonOutOfDomain)
+        case "no_text": Text(.verdictReasonNoText)
+        default: Text(reason)
         }
     }
 }
@@ -212,13 +212,13 @@ struct XVerdictChannelRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text(name)
+                name
                 if let verdict = channel.verdict {
                     Text(voteLabel(verdict))
                         .foregroundStyle(tone(verdict))
                 }
                 if channel.shadow == true {
-                    Text("影子（不参与投票）")
+                    Text(.verdictSignalShadow)
                         .foregroundStyle(Color.feedMetadata)
                 }
                 Spacer(minLength: 0)
@@ -242,22 +242,22 @@ struct XVerdictChannelRow: View {
         .readingFont(.footnote)
     }
 
-    private var name: String {
+    private var name: Text {
         switch key {
-        case "a": "作者记录"
-        case "b": "话题相似"
-        case "c": "内容属性"
-        case "d": "词面特征"
-        default: key
+        case "a": Text(.verdictSignalAuthor)
+        case "b": Text(.verdictSignalTopic)
+        case "c": Text(.verdictSignalAttributes)
+        case "d": Text(.verdictSignalWords)
+        default: Text(key)
         }
     }
 
-    private func voteLabel(_ verdict: XVerdict) -> String {
+    private func voteLabel(_ verdict: XVerdict) -> LocalizedStringResource {
         switch verdict {
-        case .positive: "判正"
-        case .negative: "判负"
-        case .neutral: "中性"
-        case .other: "未知"
+        case .positive: .verdictVotePositive
+        case .negative: .verdictVoteNegative
+        case .neutral: .verdictVoteNeutral
+        case .other: .verdictVoteUnknown
         }
     }
 
@@ -283,7 +283,7 @@ struct XVerdictNeighborRow: View {
                 .foregroundStyle(tone)
             Text(neighbor.handle.map { "@\($0)" } ?? neighbor.tweetID)
                 .lineLimit(1)
-            Text("距离 \(neighbor.distance, specifier: "%.2f")")
+            Text(.verdictDistance(String(format: "%.2f", neighbor.distance)))
                 .foregroundStyle(Color.feedMetadata)
             Spacer(minLength: 0)
         }
@@ -295,8 +295,8 @@ struct XVerdictNeighborRow: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isLink)
-        .accessibilityHint("打开原帖")
-        .help("打开原帖")
+        .accessibilityHint(.xOpenTweet)
+        .help(.xOpenTweet)
     }
 
     private var icon: String {

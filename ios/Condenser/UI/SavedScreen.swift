@@ -30,7 +30,7 @@ struct SavedScreen: View {
                             .focused($keyboardFocus, equals: item.key)
                             .accessibilityElement(children: .contain)
                             .accessibilityFocused($readingFocus, equals: item.key)
-                            .accessibilityAction(named: "打开详情") { selectedItem = item }
+                            .accessibilityAction(named: .commonOpenDetails) { selectedItem = item }
                             .detailSelectionHighlight(selectedItem?.key == item.key)
                         Divider().padding(.leading, 16)
                     }
@@ -44,7 +44,7 @@ struct SavedScreen: View {
             if reader.records.canRetryWrite {
                 writeRetry
             } else if reader.records.error != nil {
-                ReadingRetry("更新失败，点此重试") { await reader.records.refresh() }
+                ReadingRetry(.listRefreshFailed) { await reader.records.refresh() }
             }
         }
         .onChange(of: selectedItem?.key) { _, key in
@@ -58,7 +58,7 @@ struct SavedScreen: View {
             }
         }
         .refreshable { await reader.records.refresh() }
-        .readerNavigationTitle("收藏")
+        .readerNavigationTitle(.navSaved)
         .macSidebarToggleToolbar()
         .navigationBarTitleDisplayMode(.inline)
         .externalLinks(safari: $safariItem)
@@ -76,7 +76,7 @@ struct SavedScreen: View {
 
     @ViewBuilder private var writeRetry: some View {
         if reader.records.canRetryWrite {
-            ReadingRetry("保存失败，点此重试") { await reader.records.retryWrite() }
+            ReadingRetry(.listWriteFailed) { await reader.records.retryWrite() }
         }
     }
 
@@ -125,7 +125,7 @@ struct SavedScreen: View {
             Image(systemName: "star")
                 .readingFont(.largeTitle)
                 .foregroundStyle(.tertiary)
-            Text("还没有收藏")
+            Text(.savedEmpty)
                 .readingFont(.subheadline)
                 .foregroundStyle(.secondary)
         }

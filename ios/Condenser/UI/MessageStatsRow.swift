@@ -11,10 +11,10 @@ struct MessageStatsRow: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 12) {
                 if let views = stats.views {
-                    statItem(icon: "eye", label: "浏览", count: views)
+                    statItem(icon: "eye", count: views, name: .statsViews(views))
                 }
                 if let forwards = stats.forwards {
-                    statItem(icon: "arrow.2.squarepath", label: "转发", count: forwards)
+                    statItem(icon: "arrow.2.squarepath", count: forwards, name: .statsForwards(forwards))
                 }
                 ForEach(Array(stats.reactions.enumerated()), id: \.offset) { _, reaction in
                     ReactionChipView(reaction: reaction)
@@ -23,7 +23,7 @@ struct MessageStatsRow: View {
         }
     }
 
-    private func statItem(icon: String, label: String, count: Int) -> some View {
+    private func statItem(icon: String, count: Int, name: LocalizedStringResource) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
             Text(count, format: .number.notation(.compactName))
@@ -31,13 +31,19 @@ struct MessageStatsRow: View {
         .readingFont(.footnote)
         .foregroundStyle(Color.feedMetadata)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label) \(count) 次")
+        .accessibilityLabel(name)
     }
 }
 
 /// 一个 reaction 圆片：emoji 直接展示，custom/other 降级为通用图标；chosen 高亮
 private struct ReactionChipView: View {
     let reaction: ReactionCount
+
+    private var name: LocalizedStringResource {
+        let emoji = reaction.emoji ?? String(localized: .statsReactionCustom)
+        return reaction.chosen
+            ? .statsReactionSelected(emoji, reaction.count) : .statsReaction(emoji, reaction.count)
+    }
 
     var body: some View {
         HStack(spacing: 4) {
@@ -60,6 +66,6 @@ private struct ReactionChipView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(reaction.emoji ?? "表情") \(reaction.count) 次\(reaction.chosen ? "，已选" : "")")
+        .accessibilityLabel(name)
     }
 }

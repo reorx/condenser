@@ -15,7 +15,7 @@ final class ItemAnnotationsModel {
     private(set) var annotations: [ItemAnnotation] = []
     /// RSS 传 true：新高亮把所在文本块的下标一并存进锚点当搜索提示
     private(set) var usesBlocks = false
-    var error: String?
+    var error: LocalizedStringResource?
     var editingComment = false
 
     private var api: APIClient?
@@ -103,7 +103,7 @@ final class ItemAnnotationsModel {
                 onChange?(key, annotations)
             }
         } catch {
-            if itemKey == key { self.error = "高亮失败，请重试" }
+            if itemKey == key { self.error = .highlightAddFailed }
         }
     }
 
@@ -124,7 +124,7 @@ final class ItemAnnotationsModel {
                 onChange?(key, annotations)
             }
         } catch {
-            if itemKey == key { self.error = "删除失败，请重试" }
+            if itemKey == key { self.error = .highlightDeleteFailed }
         }
     }
 
@@ -150,9 +150,9 @@ final class ItemAnnotationsModel {
 struct AnnotationBadge: View {
     let item: TimelineItem
 
-    private var label: String {
-        guard item.note?.isEmpty == false else { return "有高亮" }
-        return item.annotations?.isEmpty == false ? "有笔记和高亮" : "有笔记"
+    private var label: LocalizedStringResource {
+        guard item.note?.isEmpty == false else { return .itemHasHighlight }
+        return item.annotations?.isEmpty == false ? .itemHasNoteAndHighlight : .itemHasNote
     }
 
     var body: some View {
@@ -217,9 +217,14 @@ struct AnnotationFooterView: View {
         let orphans = model.orphans
         if !orphans.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Label("未能在正文中定位的高亮", systemImage: "highlighter")
-                    .readingFont(.footnote, weight: .semibold)
-                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(.highlightUnmatched, systemImage: "highlighter")
+                        .readingFont(.footnote, weight: .semibold)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(.highlightUnmatchedHint)
+                        .readingFont(.caption)
+                        .foregroundStyle(Color.feedMetadata)
+                }
                 ForEach(orphans) { annotation in
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -243,7 +248,7 @@ struct AnnotationFooterView: View {
                                 .foregroundStyle(.primary)
                                 .frame(minWidth: 44, minHeight: 44)
                         }
-                        .accessibilityLabel("删除高亮")
+                        .accessibilityLabel(.highlightDelete)
                         .accessibilityValue(annotation.quote)
                         .buttonStyle(.plain)
                     }
@@ -263,7 +268,7 @@ struct AnnotationCommentSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text: String
     @State private var sending = false
-    @State private var errorText: String?
+    @State private var errorText: LocalizedStringResource?
 
     init(quote: String, initialComment: String, submit: @escaping (String) async throws -> Void) {
         self.quote = quote
@@ -283,13 +288,13 @@ struct AnnotationCommentSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color.yellow.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
                 TextEditor(text: $text)
-                    .accessibilityLabel("高亮评论")
+                    .accessibilityLabel(.highlightNoteTitle)
                     .frame(minHeight: 96, maxHeight: 160)
                     .padding(6)
                     .background(Color(.systemGray6), in: RoundedRectangle(cornerRadius: 10))
                     .overlay(alignment: .topLeading) {
                         if text.isEmpty {
-                            Text(initialComment.isEmpty ? "对这段高亮写点什么…" : "清空并保存会删除评论，保留高亮")
+                            Text(initialComment.isEmpty ? .highlightNotePlaceholder : .highlightNoteClearHint)
                                 .readingFont(.footnote)
                                 .foregroundStyle(.tertiary)
                                 .padding(.top, 14)
@@ -308,7 +313,7 @@ struct AnnotationCommentSheet: View {
                     if sending {
                         ProgressView().frame(maxWidth: .infinity)
                     } else {
-                        Text("保存评论").frame(maxWidth: .infinity)
+                        Text(.highlightNoteSave).frame(maxWidth: .infinity)
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -316,11 +321,11 @@ struct AnnotationCommentSheet: View {
                 Spacer(minLength: 0)
             }
             .padding(16)
-            .navigationTitle("高亮评论")
+            .navigationTitle(.highlightNoteTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button(.commonCancel) { dismiss() }
                 }
             }
         }
@@ -336,7 +341,7 @@ struct AnnotationCommentSheet: View {
                 try await submit(text.trimmingCharacters(in: .whitespacesAndNewlines))
                 dismiss()
             } catch {
-                errorText = "保存失败，请重试"
+                errorText = .highlightNoteSaveFailed
             }
             sending = false
         }

@@ -13,7 +13,7 @@ struct AiSummaryBlock<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("AI 摘要", systemImage: "sparkles")
+            Label(.itemAiSummary, systemImage: "sparkles")
                 .readingFont(.footnote, weight: .semibold)
                 .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(.primary)
