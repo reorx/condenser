@@ -16,7 +16,7 @@
   },
   "contentLanguage": {
     "title": "Summary & forward language",
-    "hint": "Shared across all devices. Only applies to newly generated AI summaries and captions for future forwards.",
+    "hint": "Shared across all devices. Only applies to newly generated AI summaries and captions when you forward items.",
     "saveFailed": "Couldn't save summary & forward language"
   },
   "tweetLanguage": {
