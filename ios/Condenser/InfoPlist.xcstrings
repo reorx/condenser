@@ -5,6 +5,12 @@
       "comment" : "系统请求相册写入权限时的说明",
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used only to save generated share images to your Photos library when you choose \"Save Image\" in the share sheet. Condenser never reads or accesses your existing photos."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
