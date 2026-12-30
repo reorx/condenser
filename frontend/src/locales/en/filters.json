@@ -1,1 +1,51 @@
-{}
+{
+  "title": "Keyword filters",
+  "description": "Filter out Telegram messages by keyword. Rules can apply to all channels or a single channel.",
+  "create": "New rule",
+  "empty": "No filter rules yet",
+  "emptyHint": "Click \"<b>New rule</b>\" to filter out messages containing specific keywords.",
+  "global": "All channels",
+  "keywords_one": "{{count}} keyword",
+  "keywords_other": "{{count}} keywords",
+  "removeKeyword": "Remove keyword \"{{keyword}}\"",
+  "createFailed": "Couldn't create rule",
+  "removeFailed": "Couldn't remove rule",
+  "dialog": {
+    "description": "Messages containing the keyword are filtered out. Matching is case-insensitive. CJK characters match anywhere; Latin words match whole words. Add * at the start or end to widen the match, e.g. arc* also matches archive.",
+    "scope": "Scope",
+    "globalHint": "Filter messages across all channels",
+    "singleChannel": "Single channel",
+    "singleChannelHint": "Filter messages in the selected channel only",
+    "channel": "Channel",
+    "keyword": "Keyword",
+    "keywordPlaceholder": "e.g. promo or arc*",
+    "preview": "Preview",
+    "previewFailed": "Preview failed",
+    "createHiding_one": "Create rule ({{count}} match)",
+    "createHiding_other": "Create rule ({{count}} matches)"
+  },
+  "picker": {
+    "select": "Select channel…",
+    "search": "Search channels…",
+    "noMatch": "No matching channels"
+  },
+  "preview": {
+    "scanning": "Checking recent messages…",
+    "nothingToScan": "No messages in this scope to preview.",
+    "noMatchGlobal_one": "No match in the last {{count}} message (excluding paused channels).",
+    "noMatchGlobal_other": "No matches in the last {{count}} messages (excluding paused channels).",
+    "noMatchChannel_one": "No match in the last {{count}} message in this channel.",
+    "noMatchChannel_other": "No matches in the last {{count}} messages in this channel.",
+    "willHideGlobal_one": "{{matched}} of the last {{count}} message would be filtered out (excluding paused channels).",
+    "willHideGlobal_other": "{{matched}} of the last {{count}} messages would be filtered out (excluding paused channels).",
+    "willHideChannel_one": "{{matched}} of the last {{count}} message in this channel would be filtered out.",
+    "willHideChannel_other": "{{matched}} of the last {{count}} messages in this channel would be filtered out.",
+    "showing_one": "Showing {{shown}} of {{count}} matching message.",
+    "showing_other": "Showing {{shown}} of {{count}} matching messages.",
+    "nearMiss_one": "{{count}} message won't be filtered because \"{{keyword}}\" only appears inside a longer word like \"{{example}}\".",
+    "nearMiss_other": "{{count}} messages won't be filtered because \"{{keyword}}\" only appears inside longer words like \"{{example}}\".",
+    "nearMissMore_one": "{{count}} more message won't be filtered because \"{{keyword}}\" only appears inside a longer word like \"{{example}}\".",
+    "nearMissMore_other": "{{count}} more messages won't be filtered because \"{{keyword}}\" only appears inside longer words like \"{{example}}\".",
+    "useSuggestion": "Use <suggestion/>"
+  }
+}
