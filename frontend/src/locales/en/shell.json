@@ -1,1 +1,29 @@
-{}
+{
+  "serverUnreachable": "Can't reach the server",
+  "openMenu": "Open menu",
+  "closeMenu": "Close menu",
+  "nav": {
+    "unread": "Unread",
+    "all": "All",
+    "saved": "Saved",
+    "forwardLog": "Forward log",
+    "search": "Search",
+    "filters": "Filters",
+    "subscriptions": "Subscriptions",
+    "settings": "Settings"
+  },
+  "sidebar": {
+    "noSubscriptions": "No subscriptions yet",
+    "nothingEnabled": "All subscriptions are paused",
+    "expandSource": "Expand {{source}}",
+    "collapseSource": "Collapse {{source}}"
+  },
+  "vibeReader": {
+    "linked": "Vibe Reader link is on",
+    "unlinked": "Vibe Reader connected, link off",
+    "promptTitle": "Vibe Reader detected",
+    "promptDescription": "When linked, links opened here are automatically summarized in the Vibe Reader sidebar.",
+    "promptEnable": "Enable link",
+    "promptDismiss": "Don't ask again"
+  }
+}
