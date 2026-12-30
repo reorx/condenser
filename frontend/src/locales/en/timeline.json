@@ -1,1 +1,142 @@
-{}
+{
+  "unreadCount_one": "{{value}} unread",
+  "unreadCount_other": "{{value}} unread",
+  "markAllRead": "Mark all read",
+  "showAll": "Show all",
+  "showUnreadOnly": "Unread only",
+  "loadFailed": "Couldn't load timeline",
+  "empty": "Nothing here yet",
+  "emptyUnread": "No unread items",
+  "newItems_one": "{{count}} new item",
+  "newItems_other": "{{count}} new items",
+  "end": "End of timeline",
+  "calendar": {
+    "filter": "Filter by date",
+    "filtered": "Showing {{date}}",
+    "clear": "Clear date filter"
+  },
+  "channelFilter": {
+    "label": "Filter channels",
+    "labelHidden_one": "Filter channels ({{count}} excluded)",
+    "labelHidden_other": "Filter channels ({{count}} excluded)",
+    "allHidden": "All channels are excluded by the current filter."
+  },
+  "markRead": {
+    "done": "Marked as read",
+    "failed": "Couldn't mark as read"
+  },
+  "refresh": {
+    "channelTooltip": "Refresh this channel now",
+    "allTooltip": "Refresh all Telegram channels now",
+    "fetched_one": "Fetched {{count}} new message",
+    "fetched_other": "Fetched {{count}} new messages",
+    "upToDate": "Up to date",
+    "failed": "Couldn't refresh channel",
+    "fetchedOlder_one": "Fetched {{count}} older message",
+    "fetchedOlder_other": "Fetched {{count}} older messages",
+    "noOlder": "No older messages",
+    "olderFailed": "Couldn't fetch older messages",
+    "resetDone_one": "Reset complete. Fetched {{count}} message.",
+    "resetDone_other": "Reset complete. Fetched {{count}} messages.",
+    "resetFailed": "Couldn't reset channel data",
+    "allStarted_one": "Refreshing {{count}} channel in the background. New messages will appear shortly.",
+    "allStarted_other": "Refreshing {{count}} channels in the background. New messages will appear shortly.",
+    "allFailed": "Couldn't start refreshing channels"
+  },
+  "saved": {
+    "title": "Saved",
+    "loadFailed": "Couldn't load saved items",
+    "empty": "No saved items yet. Click the bookmark icon on any item to save it."
+  },
+  "forwardLog": {
+    "title": "Forward log",
+    "loadFailed": "Couldn't load forward log",
+    "empty": "No forwarded items yet. Click \"Forward\" in item details to publish to your channel.",
+    "end": "End of forward log",
+    "noCaption": "No caption",
+    "openInTelegram": "Open message in Telegram",
+    "delete": "Delete record",
+    "noSnapshot": "Only the forward record was kept; the original item isn't available.",
+    "deleteTitle": "Delete forward record?",
+    "deleteDescription": "The message already posted to your channel will remain.",
+    "deleteConfirm": "Delete",
+    "deleted": "Record deleted. Channel message kept.",
+    "deleteFailed": "Couldn't delete record"
+  },
+  "card": {
+    "save": "Save",
+    "unsave": "Unsave",
+    "readFullText": "Read more",
+    "fullTextMissing": "Full text unavailable",
+    "hasNotes": "Has note or highlights",
+    "forwardedByMe": "Forwarded to channel",
+    "aiSummary": "AI summary",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "untitled": "Untitled",
+    "openMessageDetails": "View message details",
+    "openStoryDetails": "View story details",
+    "openTweetDetails": "View tweet details",
+    "openArticleDetails": "View article details",
+    "forwardedMessage": "Forwarded",
+    "retweetedFrom": "Retweeted from <handle/>",
+    "unknownAuthor": "Unknown author",
+    "job": "Job",
+    "dailyRankTooltip": "Daily inclusion order",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points",
+    "comments_one": "{{count}} comment",
+    "comments_other": "{{count}} comments",
+    "hnTimeTooltip": "Submitted {{submitted}} · Timeline {{position}}",
+    "hnTimeTooltipNoSubmit": "Timeline {{position}}",
+    "rssTimeTooltip": "Published {{published}} · Timeline {{position}}",
+    "xTimeTooltip": "Posted {{posted}} · Fetched {{fetched}}",
+    "previewFailed": "Couldn't load link preview."
+  },
+  "media": {
+    "openVideo": "Open video",
+    "type": {
+      "photo": "Photo",
+      "document": "Document",
+      "poll": "Poll",
+      "geo": "Location",
+      "contact": "Contact",
+      "file": "File"
+    }
+  },
+  "stats": {
+    "views": "Views",
+    "shares": "Shares",
+    "customReaction": "Custom emoji"
+  },
+  "feedback": {
+    "moreLikeThis": "More like this",
+    "lessLikeThis": "Less like this",
+    "askReason": "Why less like this?",
+    "skip": "Skip",
+    "reason": {
+      "topic": "Not this topic",
+      "promo": "Ad / promo",
+      "ai_slop": "AI slop",
+      "engagement_farming": "Engagement bait",
+      "author": "Not this author"
+    }
+  },
+  "verdictBadge": {
+    "label": "Verdict: {{verdict}}",
+    "recommended": "Recommended",
+    "notForYou": "Likely not for you",
+    "closestBoth": "Similar tweets: {{ups}} marked \"More like this\" or saved, {{downs}} marked \"Less like this\"",
+    "closestUps": "Similar tweets: {{ups}} marked \"More like this\" or saved",
+    "closestDowns": "Similar tweets: {{downs}} marked \"Less like this\"",
+    "score": "Score {{score}}"
+  },
+  "vibeReader": {
+    "queued": "Vibe Reader queued",
+    "extracting": "Vibe Reader extracting text",
+    "generating": "Vibe Reader generating",
+    "done": "Vibe Reader ready",
+    "doneWithModes": "Vibe Reader ready · {{modes}}",
+    "error": "Vibe Reader failed"
+  }
+}
