@@ -12,6 +12,8 @@ webhook for `condenser/`, `frontend/` (excluding listed tests, preview and agent
 
 ## Before editing
 
+Read [the glossary](kb/docs/glossary.md) before changing user-facing copy.
+
 Read module docstrings and inline comments. Check [known issues and unverified features](kb/known-issues.md)
 for your area and [due checks](kb/next-up.md). Deferred ideas live in [todo](kb/todo.md).
 Use `kb/docs/` for current behavior, dated `kb/plans/` for feature designs, `kb/reviews/` for reviews

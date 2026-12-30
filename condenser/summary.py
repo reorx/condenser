@@ -1,7 +1,7 @@
 """LLM summaries for RSS entries (plan 2026-08-20 §3).
 
 A feed entry arrives as somebody else's HTML: a full article, a teaser, or a
-one-line link post. The card shows two or three Chinese sentences instead
+one-line link post. The card shows two or three sentences instead
 (plan §0.4), so a hundred subscriptions can be triaged by reading rather than by
 clicking through. Only the feed's own content is ever summarized — no article
 fetching, no readability extraction (plan §0.1), which is what keeps this module
@@ -31,7 +31,7 @@ its own to discover (``hn._fill_previews``' position, and the same reasoning).
 
 import logging
 import re
-from typing import Callable, Optional
+from typing import Awaitable, Callable, Optional
 
 import httpx
 
@@ -59,7 +59,7 @@ MAX_ATTEMPTS = 3
 SKIP_SHORT = 'skip:short'
 
 REQUEST_TIMEOUT = 60.0
-# Two or three Chinese sentences and nothing else. A model that wants to explain
+# Two or three sentences and nothing else. A model that wants to explain
 # its answer is a model overspending on the half that is billed at the high rate.
 MAX_OUTPUT_TOKENS = 400
 
@@ -75,7 +75,8 @@ class ProviderUnavailable(RuntimeError):
     """The provider never answered. Not evidence about any entry: charged to nobody."""
 
 
-Summarizer = Callable[[Optional[str], str], object]  # async (title, text) -> str
+Summarizer = Callable[[Optional[str], str], Awaitable[str]]
+LocalizedSummarizer = Callable[[Optional[str], str, str], Awaitable[str]]
 
 
 def available(settings: Settings) -> bool:
@@ -86,7 +87,7 @@ def available(settings: Settings) -> bool:
     )
 
 
-def model_tag(settings: Settings) -> str:
+def model_tag(settings: Settings, lang: str = 'zh') -> str:
     """Which model + prompt wrote a stored summary.
 
     Deliberately **provenance, not a re-do contract** — the plan (§1.2) called for
@@ -97,7 +98,7 @@ def model_tag(settings: Settings) -> str:
     would spend money to replace text that is not wrong. Changing the model changes
     what the *next* summaries are written by, and the column says which is which.
     """
-    return f'{settings.condenser_summary_model}@{PROMPT_VERSION}'
+    return f'{settings.condenser_summary_model}@{PROMPT_VERSION}:{lang}'
 
 
 # --- text ---------------------------------------------------------------------
@@ -106,13 +107,15 @@ def model_tag(settings: Settings) -> str:
 # cannot import this module (it imports db, which imports items).
 
 
-def system_prompt() -> str:
-    """Chinese, 2-3 sentences, and nothing around them.
-
-    The language is fixed rather than following the article: this is a Chinese
-    reader's timeline, and the summary's job is to let them skip an English
-    long-read without opening it.
-    """
+def system_prompt(lang: str = 'zh') -> str:
+    """Use the server setting regardless of the article's original language."""
+    if lang == 'en':
+        return (
+            'Summarize this RSS article for a reader deciding whether to open it. '
+            'Write 2-3 sentences in English, regardless of the source language. '
+            'Explain the subject and the main findings or conclusions. '
+            'Return only the summary, without a title, prefix, Markdown, opinion or commentary.'
+        )
     return (
         '你是一个 RSS 阅读器的摘要助手。读者要在时间线上快速判断这篇文章值不值得点开。\n'
         '用中文写 2-3 句话，说明这篇文章讲了什么、给出了什么结论或结果。\n'
@@ -122,8 +125,10 @@ def system_prompt() -> str:
     )
 
 
-def user_prompt(title: Optional[str], text: str) -> str:
+def user_prompt(title: Optional[str], text: str, lang: str = 'zh') -> str:
     """Title first: a body often never restates what the article is called."""
+    if lang == 'en':
+        return f'Title: {title or "(untitled)"}\n\nBody:\n{text}'
     return f'标题：{title or "(无标题)"}\n\n正文：\n{text}'
 
 
@@ -151,6 +156,7 @@ async def summarize_entry(
     text: str,
     settings: Settings,
     client: Optional[httpx.AsyncClient] = None,
+    lang: str = 'zh',
 ) -> str:
     """Summarize one article. ``client`` is the test seam (``httpx.MockTransport``).
 
@@ -164,7 +170,7 @@ async def summarize_entry(
     open through a backoff only delays the rest of the batch. What matters here is
     which of the two exceptions comes out — see the module docstring.
     """
-    return await complete(system_prompt(), user_prompt(title, text), settings, client=client)
+    return await complete(system_prompt(lang), user_prompt(title, text, lang), settings, client=client)
 
 
 async def complete(system: str, user: str, settings: Settings, client: Optional[httpx.AsyncClient] = None) -> str:
@@ -238,19 +244,19 @@ async def run_round(settings: Settings, summarize: Optional[Summarizer] = None) 
     if not available(settings) or settings.condenser_summary_batch <= 0:
         return stats
     if summarize is not None:
-        return await _drain(settings, summarize, stats)
+        return await _drain(settings, lambda title, text, lang: summarize(title, text), stats)
     async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
 
-        async def call(title: Optional[str], text: str) -> str:
+        async def call(title: Optional[str], text: str, lang: str) -> str:
             # through the public function, not straight to _post: it is the one the
             # transport-level tests exercise, and a production path that skipped it
             # would be a path nothing tests
-            return await summarize_entry(title, text, settings, client=client)
+            return await summarize_entry(title, text, settings, client=client, lang=lang)
 
         return await _drain(settings, call, stats)
 
 
-async def _drain(settings: Settings, call: Summarizer, stats: dict) -> dict:
+async def _drain(settings: Settings, call: LocalizedSummarizer, stats: dict) -> dict:
     """One batch, one entry at a time.
 
     Serial on purpose. The batch cap already bounds the round, concurrency would
@@ -266,8 +272,9 @@ async def _drain(settings: Settings, call: Summarizer, stats: dict) -> dict:
             db.set_rss_summary_decision(row['id'], SKIP_SHORT)
             stats['skipped_short'] += 1
             continue
+        lang = db.get_content_language()
         try:
-            answer = await call(row['title'], text[: settings.condenser_summary_max_input_chars])
+            answer = await call(row['title'], text[: settings.condenser_summary_max_input_chars], lang)
         except ProviderUnavailable as e:
             log.warning('rss summary: provider unavailable, ending the round (%s)', e)
             stats['provider_error'] = str(e)
@@ -277,7 +284,7 @@ async def _drain(settings: Settings, call: Summarizer, stats: dict) -> dict:
             db.bump_rss_summary_attempts(row['id'])
             stats['failed'] += 1
             continue
-        db.set_rss_summary(row['id'], answer, model_tag(settings))
+        db.set_rss_summary(row['id'], answer, model_tag(settings, lang))
         summarized.append(row['id'])
         stats['summarized'] += 1
     # The summary is part of the entry's search document (it is what the card
@@ -298,6 +305,6 @@ def counts(settings: Settings) -> dict:
     numbers = db.rss_summary_counts(max_attempts=MAX_ATTEMPTS, min_content_chars=settings.condenser_summary_min_chars)
     return {
         'enabled': available(settings),
-        'model': model_tag(settings) if available(settings) else None,
+        'model': model_tag(settings, db.get_content_language()) if available(settings) else None,
         **numbers,
     }

@@ -48,6 +48,7 @@ from readability import Document
 
 from . import preview, purifier_html, purifier_x
 from .config import Settings
+from .i18n import reader_language, t
 
 Mode = Literal['proxy', 'readable', 'puremd']
 # What produced a document: a mode, or the X handler — which is never selectable and
@@ -219,9 +220,9 @@ def parse_target(host: str, raw_path: str, raw_query: str, *, own_hosts: set[str
     """
     host = unquote(host).rsplit('@', 1)[-1].lower()
     if any(c in _HOST_FORBIDDEN or ord(c) < 33 or ord(c) == 0x7F for c in host):
-        raise BadTargetError(f'refusing host {host!r}')
+        raise BadTargetError(t('reader.refused', host=repr(host)))
     if not host_allowed(host, own_hosts):
-        raise BadTargetError(f'refusing host {host!r}')
+        raise BadTargetError(t('reader.refused', host=repr(host)))
     if raw_path and not raw_path.startswith('/'):
         raw_path = '/' + raw_path
     query, controls = strip_params(raw_query or '', CONTROL_PARAMS)
@@ -764,7 +765,8 @@ class AssetResult:
     content_type: str
 
 
-_cache: dict[tuple[str, str], tuple[float, DocumentResult]] = {}
+_CacheKey = tuple[str, str, str]
+_cache: dict[_CacheKey, tuple[float, DocumentResult]] = {}
 _clock = time.monotonic
 
 
@@ -772,7 +774,7 @@ def clear_cache() -> None:
     _cache.clear()
 
 
-def _cache_get(key: tuple[str, str]) -> Optional[DocumentResult]:
+def _cache_get(key: _CacheKey) -> Optional[DocumentResult]:
     entry = _cache.get(key)
     if entry is None:
         return None
@@ -783,7 +785,7 @@ def _cache_get(key: tuple[str, str]) -> Optional[DocumentResult]:
     return result
 
 
-def _cache_put(key: tuple[str, str], result: DocumentResult, ttl: int) -> None:
+def _cache_put(key: _CacheKey, result: DocumentResult, ttl: int) -> None:
     if ttl <= 0:
         return
     if len(_cache) >= 256:  # a bound, not an eviction policy: this is one reader's session
@@ -810,7 +812,7 @@ async def _fetch_document(target: Target, settings: Settings, fetch: FetchPage) 
     except preview.PreviewError as exc:
         raise NotHTMLError(str(exc)) from exc
     if not _is_html(ctype):
-        raise NotHTMLError(f'not html: {ctype}')
+        raise NotHTMLError(t('reader.notHtml', type=ctype))
     html = raw.decode(detect_charset(raw, ctype), errors='replace')
     return _Fetched(final_url=final_url, html=html, base_url=resolve_base(html, final_url))
 
@@ -825,7 +827,7 @@ async def render_document(
     fetch_puremd: Optional[FetchPuremd] = None,
     fetch_x: Optional[FetchConversation] = None,
 ) -> DocumentResult:
-    """A /p request → the page to serve. Cached per (upstream URL, mode).
+    """A /p request → the page to serve. Cached per (URL, mode, language).
 
     An X status is claimed first, while the X handler is on: ``_mode`` never reaches
     it (there is no x.com page to show whole). Otherwise, proxy mode lets fetch errors
@@ -838,7 +840,7 @@ async def render_document(
     if status_id is not None:
         return await _render_x(status_id, settings, own_origin, fetch_x)
     mode = resolve_mode(target.host, mode_override or target.mode_override)
-    key = (target.url, mode)
+    key = (target.url, mode, reader_language.get())
     cached = _cache_get(key)
     if cached is not None:
         return cached
@@ -868,7 +870,7 @@ async def _render_proxy(target: Target, settings: Settings, own_origin: str, fet
         # An empty document (ParserError) or one lxml will not take: readable mode's
         # broad catch turns these into a fallback; proxy mode has to name them, or the
         # router's error page never renders (review 2026-09-07 #4).
-        raise UpstreamFetchError(f'could not parse page: {exc}') from exc
+        raise UpstreamFetchError(t('reader.parseError', error=exc)) from exc
     return DocumentResult(html=html, mode='proxy')
 
 
@@ -892,7 +894,7 @@ async def _render_readable(
         if handoff is None:
             extracted = await asyncio.to_thread(extract_readable, fetched.html, fetched.base_url, own_origin)
             if extracted is None:
-                reason = 'no article found'
+                reason = t('reader.noArticle')
     except Exception as exc:  # noqa: BLE001 - the boundary: any failure here is why we fall back
         reason = str(exc) or type(exc).__name__
 
@@ -921,18 +923,14 @@ async def _render_readable(
 
     if extracted is not None:
         title, body, _chars = extracted
-        notice = (
-            '正文可能不完整：自动抽取到的内容很少'
-            + ('，pure.md 兜底也失败了' if settings.condenser_puremd_api_key else '')
-            + '。可以试试整页模式。'
-        )
+        notice = t('reader.shortFallback' if settings.condenser_puremd_api_key else 'reader.short')
         return DocumentResult(
             html=purifier_html.reader_page(
                 title=title or target.host, body_html=body, toolbar=toolbar, notice=notice, site=target.host
             ),
             mode='readable',
         )
-    raise UpstreamFetchError(reason or 'could not render')
+    raise UpstreamFetchError(reason or t('reader.renderError'))
 
 
 def _x_status_at(url: str, settings: Settings) -> Optional[str]:
@@ -945,7 +943,7 @@ def _x_status_at(url: str, settings: Settings) -> Optional[str]:
 async def _render_x(status_id: str, settings: Settings, own_origin: str, fetch_x: FetchConversation) -> DocumentResult:
     """One FxEmbed request → the reader shell around ``purifier_x``'s markup. Cached per
     status, so x.com, twitter.com and the mirrors share an entry; failures are not."""
-    key = (f'x:{status_id}', 'x')
+    key = (f'x:{status_id}', 'x', reader_language.get())
     cached = _cache_get(key)
     if cached is not None:
         return cached
@@ -955,7 +953,7 @@ async def _render_x(status_id: str, settings: Settings, own_origin: str, fetch_x
     except purifier_x.FxEmbedError as exc:
         raise UpstreamFetchError(str(exc), status=exc.status) from exc
     except ValueError as exc:  # a JSON content type with a body that is not JSON
-        raise UpstreamFetchError(f'FxEmbed 返回了无法解析的内容：{exc}') from exc
+        raise UpstreamFetchError(t('x.parseError', error=exc)) from exc
     page = purifier_x.render(
         conversation,
         link=lambda url: rewrite_url(url, url, own_origin, 'p'),
@@ -1007,7 +1005,7 @@ async def render_asset(
     except preview.PreviewError as exc:
         raise UnsupportedAssetError(str(exc)) from exc
     if not asset_type_allowed(ctype):
-        raise UnsupportedAssetError(f'unsupported asset type: {ctype}')
+        raise UnsupportedAssetError(t('reader.assetType', type=ctype))
     mime = ctype.split(';')[0].strip().lower()
     if mime == 'text/css':
         css = raw.decode(detect_charset(raw, ctype), errors='replace')

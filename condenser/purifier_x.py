@@ -24,7 +24,7 @@ What the API actually does, measured 2026-09-17 — the code below leans on each
   UTF-16; not for X), and a note tweet's media facet can point into the legacy
   truncated text — so every facet is checked against the text before it is used.
 
-The only package import is the settings type. ``purifier.py`` hands in the ``link``
+``purifier.py`` hands in the ``link``
 / ``asset`` rewriters, so this module never learns what ``/p`` and ``/pa`` look like.
 The markup is ours end to end — every string from the API is escaped here — which is
 why the page skips the HTML sanitizer: it would also rewrite the links that must stay
@@ -42,6 +42,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 
 from .config import Settings
+from .i18n import plural_key, reader_language, released, t
 
 # x.com / twitter.com, plus the FixTweet-family mirrors serving the same paths —
 # ``forward.py`` itself publishes fixupx.com links.
@@ -107,11 +108,7 @@ async def fetch_conversation(status_id: str, settings: Settings) -> tuple[int, O
     return resp.status_code, resp.json()
 
 
-_FAILURES = {
-    401: '这条推文受保护或有年龄限制，无法匿名读取。',
-    404: '这条推文不存在：可能已被删除，或作者的账号不可用。',
-    429: 'FxEmbed 暂时限流了，稍后再试。',
-}
+_FAILURES = {401: 'x.private', 404: 'x.missing', 429: 'x.rateLimited'}
 
 
 def check_conversation(http_status: int, payload) -> dict:
@@ -121,7 +118,7 @@ def check_conversation(http_status: int, payload) -> dict:
     if code == 200 and isinstance(payload.get('status'), dict):
         return payload
     code = code if isinstance(code, int) else http_status
-    raise FxEmbedError(_FAILURES.get(code) or f'FxEmbed 没有返回这条推文（{code}）。', code)
+    raise FxEmbedError(t(_FAILURES.get(code, 'x.failure'), code=code), code)
 
 
 # --- the conversation's shape ---------------------------------------------------
@@ -227,14 +224,18 @@ def sized(url: str, name: str) -> str:
     return urlunsplit(parts._replace(query='&'.join(query)))
 
 
-def _count(value) -> str:
-    if not isinstance(value, int):
-        return ''
-    if value >= 100_000_000:
-        return f'{value / 100_000_000:.1f}'.removesuffix('.0') + '亿'
-    if value >= 10_000:
-        return f'{value / 10_000:.1f}'.removesuffix('.0') + '万'
-    return str(value)
+def _count_label(label: str, value: int) -> str:
+    # Fall back as a unit: the divisor, suffix and label must agree.
+    lang = reader_language.get()
+    required = ('x.compactLarge', 'x.compactSmall') if value >= 1000 else ()
+    lang = released(lang, plural_key(label, value, lang), *required)
+    large, small = (1_000_000, 1_000) if lang == 'en' else (100_000_000, 10_000)
+    number = str(value)
+    for scale, key in ((large, 'x.compactLarge'), (small, 'x.compactSmall')):
+        if value >= scale:
+            number = t(key, lang, value=f'{value / scale:.1f}'.removesuffix('.0'))
+            break
+    return t(label, lang, count=value, number=number)
 
 
 def _when(timestamp) -> str:
@@ -331,13 +332,7 @@ def facet_spans(text: str, facets) -> list[tuple[int, int, dict]]:
 
 # --- markup -----------------------------------------------------------------------------
 
-_TOMBSTONES = {
-    'deleted': '引用的推文已被删除',
-    'suspended': '引用的推文来自一个已被封禁的账号',
-    'private': '引用的推文受保护，无法查看',
-    'blocked': '引用的推文无法查看（被屏蔽）',
-    'unavailable': '引用的推文不可用',
-}
+_TOMBSTONES = {'deleted', 'suspended', 'private', 'blocked', 'unavailable'}
 
 
 @dataclass(frozen=True)
@@ -383,7 +378,7 @@ class _Markup:
             if _is_http(avatar)
             else '<span class="cd-x-avatar"></span>'
         )
-        badge_html = '<span class="cd-x-badge">作者</span>' if badge else ''
+        badge_html = f'<span class="cd-x-badge">{escape(t("x.author"))}</span>' if badge else ''
         return (
             f'<header class="cd-x-head">{img}<span class="cd-x-name">{escape(name)}</span>'
             f'<span class="cd-x-handle">@{escape(handle)}</span>{badge_html}</header>'
@@ -433,12 +428,14 @@ class _Markup:
                 parts.append(self.video(video, status))
         external = media.get('external')
         if isinstance(external, dict) and _is_http(external.get('url')):
-            parts.append(f'<a class="cd-x-external" href="{_attr(self.link(external["url"]))}">▶ 外部视频</a>')
+            parts.append(
+                f'<a class="cd-x-external" href="{_attr(self.link(external["url"]))}">{escape(t("x.external"))}</a>'
+            )
         if not parts:
             return ''
         html = f'<div class="cd-x-media">{"".join(parts)}</div>'
         if gated:
-            return f'<details class="cd-x-sensitive"><summary>可能含敏感内容 · 点按显示</summary>{html}</details>'
+            return f'<details class="cd-x-sensitive"><summary>{escape(t("x.sensitive"))}</summary>{html}</details>'
         return html
 
     def photos(self, photos: list[dict]) -> str:
@@ -463,13 +460,13 @@ class _Markup:
             if _is_http(thumb)
             else ''
         )
-        label = 'GIF' if video.get('type') == 'gif' else '视频'
+        label = 'GIF' if video.get('type') == 'gif' else t('x.video')
         duration = _duration(video.get('duration'))
         playable = playable_video_url(video)
         if playable:
             href, caption = playable, f'▶ {label}' + (f' · {duration}' if duration else '')
         else:
-            href, caption = status.get('url'), f'▶ {label} · 在 X 上看'
+            href, caption = status.get('url'), t('x.watch', label=label)
         play = f'<span class="cd-x-play">{escape(caption)}</span>'
         if not _is_http(href):
             return f'<div class="cd-x-video">{poster}{play}</div>'
@@ -490,7 +487,7 @@ class _Markup:
         preview = article.get('preview_text') or ''
         article_id = str(article.get('id') or '')
         more = (
-            f'<a href="{_attr(self.link("https://x.com/i/article/" + article_id))}">在 X 上读全文 ↗</a>'
+            f'<a href="{_attr(self.link("https://x.com/i/article/" + article_id))}">{escape(t("x.read"))}</a>'
             if article_id.isdigit()
             else ''
         )
@@ -503,7 +500,8 @@ class _Markup:
         if not isinstance(quote, dict):
             return ''
         if quote.get('type') == 'tombstone':
-            message = _TOMBSTONES.get(quote.get('reason')) or '引用的推文不可用'
+            reason = quote.get('reason')
+            message = t('x.quote.' + (reason if reason in _TOMBSTONES else 'unavailable'))
             return f'<div class="cd-x-quote cd-x-tombstone">{escape(message)}</div>'
         parts = [self.head(quote)]
         text = self.text(quote)
@@ -516,17 +514,19 @@ class _Markup:
     def meta(self, status: dict, *, focus: bool) -> str:
         when = escape(_when(status.get('created_timestamp')))
         if focus:
-            stats = [('回复', 'replies'), ('转帖', 'reposts'), ('引用', 'quotes'), ('喜欢', 'likes'), ('浏览', 'views')]
+            stats = ('replies', 'reposts', 'quotes', 'likes', 'views')
             items = [when] if when else []
         else:
             # Any tweet but the open one links to its own discussion page.
             url = status.get('url')
-            items = [f'<a href="{_attr(self.link(url))}">{when or "打开"}</a>'] if _is_http(url) else [when]
-            stats = [('回复', 'replies'), ('喜欢', 'likes')]
-        for label, key in stats:
+            items = (
+                [f'<a href="{_attr(self.link(url))}">{when or escape(t("x.open"))}</a>'] if _is_http(url) else [when]
+            )
+            stats = ('replies', 'likes')
+        for key in stats:
             value = status.get(key)
             if isinstance(value, int) and value > 0:
-                items.append(f'{_count(value)} {label}')
+                items.append(escape(_count_label('x.' + key, value)))
         return f'<footer class="cd-x-meta">{" · ".join(i for i in items if i)}</footer>'
 
     def replies(self, status: dict, modules: list[ReplyNode], *, hidden: int, shown: int) -> str:
@@ -539,12 +539,12 @@ class _Markup:
         more = ''
         url = status.get('url')
         if _is_http(url) and (hidden > 0 or (isinstance(total, int) and total > shown)):
-            count = f'共 {_count(total)} 条回复' if isinstance(total, int) and total > 0 else '更多回复'
+            count = _count_label('x.total', total) if isinstance(total, int) and total > 0 else t('x.more')
             # Absolute on purpose: through the proxy it would be this page again.
-            more = f'<p class="cd-x-more">{count} · <a href="{_attr(url)}">在 X 上看全部 ↗</a></p>'
+            more = f'<p class="cd-x-more">{escape(count)} · <a href="{_attr(url)}">{escape(t("x.seeAll"))}</a></p>'
         if not blocks and not more:
             return ''
-        heading = '<h2 class="cd-x-section">回复</h2>' if blocks else ''
+        heading = f'<h2 class="cd-x-section">{escape(t("x.heading"))}</h2>' if blocks else ''
         return f'<section class="cd-x-replies">{heading}{"".join(blocks)}{more}</section>'
 
 

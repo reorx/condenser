@@ -119,7 +119,9 @@ def test_apple_substitution_review_state_and_verbatim(tmp_path):
         'ios/Condenser/Localizable.xcstrings',
         {'strings': {'list': {'localizations': {'zh-Hans': zh, 'en': en}}}},
     )
-    (tmp_path / SOURCE['ios'][0]).write_text('Text(verbatim: "SpecialBrand") // 中文')
+    (tmp_path / SOURCE['ios'][0]).write_text(
+        'Text(verbatim: "SpecialBrand").accessibilityIdentifier("feed.save") // 中文'
+    )
     assert '有' in check(tmp_path, 'ios', '--todo')
     assert not check(tmp_path, 'ios')
 
@@ -127,3 +129,30 @@ def test_apple_substitution_review_state_and_verbatim(tmp_path):
 def test_banned_can_be_deferred_during_migration(tmp_path):
     catalogs(tmp_path, 'web', 'banned')
     assert not check(tmp_path, 'web', '--skip-banned')
+
+
+def test_server_catalog():
+    assert not check(ROOT, 'server', '--langs', 'zh')
+
+
+def test_missing_source_key(tmp_path):
+    catalogs(tmp_path, 'server')
+    (tmp_path / SOURCE['server'][0]).write_text("t('reader.missing')")
+    assert 'missing zh reader.missing' in check(tmp_path, 'server', '--langs', 'zh', expected=1)
+
+
+def test_chinese_caption_with_proper_name_and_variables_only(tmp_path):
+    write(tmp_path, 'condenser/locales/zh.json', {'forward.hn': 'Hacker News · {{score}} · {{comments}}'})
+    assert not check(tmp_path, 'server', '--todo')
+
+
+def test_react_component_placeholders_must_survive_translation(tmp_path):
+    write(tmp_path, 'frontend/src/locales/zh/auth.json', {'prompt': '为 <device/> 授权'})
+    write(tmp_path, 'frontend/src/locales/en/auth.json', {'prompt': 'Authorize'})
+    assert 'placeholder' in check(tmp_path, 'web', expected=1)
+
+
+def test_server_checks_new_ui_modules_too(tmp_path):
+    catalogs(tmp_path, 'server')
+    (tmp_path / 'condenser/new_page.py').write_text("title = '重试'")
+    assert 'new_page.py:1: hardcoded' in check(tmp_path, 'server', expected=1)

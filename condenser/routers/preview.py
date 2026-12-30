@@ -9,6 +9,7 @@ from fastapi.responses import RedirectResponse
 
 from .. import preview
 from ..auth import require_auth
+from ..errors import api_error
 from ..config import get_settings
 from .purifier import ASSET_HEADERS
 
@@ -32,7 +33,7 @@ async def message_previews(channel_id: int, message_id: int) -> list[preview.Lin
     """Previews for every URL in a message (album-aware, Telegram preview as a bonus)."""
     result = await preview.get_message_previews(channel_id, message_id)
     if result is None:
-        raise HTTPException(status_code=404, detail='message not found')
+        raise api_error(404, 'item_not_found', 'message not found')
     return result
 
 

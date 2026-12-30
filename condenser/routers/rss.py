@@ -9,10 +9,11 @@ PATCH/DELETE identify the feed with a ``url`` query parameter instead of
 same contract the other sources have.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from .. import db, records
 from ..auth import require_auth
+from ..errors import api_error
 from ..items import rss_envelope
 from ..rss import RssManager, describe_subscription, normalize_feed_url, parse_opml
 from ..sources import rss as rss_source
@@ -32,14 +33,14 @@ def _require_source_enabled(rss: RssManager) -> None:
     """With the master switch off the polling loop does not exist — accepting a
     subscribe/enable would archive nothing while reporting success (HN's B2)."""
     if not rss.settings.condenser_rss_enabled:
-        raise HTTPException(status_code=503, detail='rss source is disabled by server config (CONDENSER_RSS_ENABLED)')
+        raise api_error(503, 'source_disabled', 'rss source is disabled by server config (CONDENSER_RSS_ENABLED)')
 
 
 def _normalize_or_422(url: str) -> str:
     try:
         return normalize_feed_url(url)
     except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
+        raise api_error(422, 'invalid_feed_url', str(e))
 
 
 @router.get('/sources/rss/subscriptions')
@@ -70,7 +71,7 @@ def patch_rss_subscription(
     url = _normalize_or_422(url)
     sub = db.get_rss_subscription(url)
     if sub is None:
-        raise HTTPException(status_code=404, detail='rss subscription not found')
+        raise api_error(404, 'subscription_not_found', 'rss subscription not found')
     if body.enabled:
         _require_source_enabled(rss)
     db.update_rss_subscription(url, enabled=body.enabled, config=body.config)
@@ -95,7 +96,7 @@ async def refresh_rss_subscription(url: str = _URL_QUERY, rss: RssManager = Depe
     url = _normalize_or_422(url)
     sub = db.get_rss_subscription(url)
     if sub is None:
-        raise HTTPException(status_code=404, detail='rss subscription not found')
+        raise api_error(404, 'subscription_not_found', 'rss subscription not found')
     outcome = await rss.refresh_feed(sub)
     return {**outcome, 'subscription': describe_subscription(db.get_rss_subscription(url))}
 
@@ -104,7 +105,7 @@ async def refresh_rss_subscription(url: str = _URL_QUERY, rss: RssManager = Depe
 def delete_rss_subscription(url: str = _URL_QUERY):
     url = _normalize_or_422(url)
     if db.get_rss_subscription(url) is None:
-        raise HTTPException(status_code=404, detail='rss subscription not found')
+        raise api_error(404, 'subscription_not_found', 'rss subscription not found')
     # unsubscribe stops polling; archived entries are kept (TG/HN/X semantics)
     db.delete_rss_subscription(url)
     return {'ok': True}
@@ -124,7 +125,7 @@ def import_opml(body: RssOpmlBody, rss: RssManager = Depends(get_rss)):
     try:
         outlines = parse_opml(body.opml)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise api_error(400, 'invalid_feed_url', str(e))
     counts = {'added': 0, 'skipped_existing': 0, 'invalid': 0}
     for outline in outlines:
         try:
@@ -161,7 +162,7 @@ def get_rss_entry(entry_id: int):
         return records.stamp_notes([envelope])[0]
     saved = records.rss_article(entry_id)
     if saved is None:
-        raise HTTPException(status_code=404, detail='rss entry not found')
+        raise api_error(404, 'item_not_found', 'rss entry not found')
     return saved
 
 

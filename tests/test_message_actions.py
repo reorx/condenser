@@ -116,7 +116,7 @@ def test_message_stats_503_when_unauthorized(env):
 
         r = client.get('/api/messages/5/100/stats')
         assert r.status_code == 503
-        assert r.json()['detail'] == 'telegram not authorized'
+        assert r.json() == {'detail': 'telegram not authorized', 'code': 'telegram_unauthorized'}
 
 
 def test_message_stats_429_on_flood_wait(env):
@@ -129,6 +129,7 @@ def test_message_stats_429_on_flood_wait(env):
         r = client.get('/api/messages/5/100/stats')
         assert r.status_code == 429
         assert r.headers['Retry-After'] == '17'
+        assert r.json() == {'detail': 'rate limited by telegram', 'code': 'telegram_rate_limited'}
 
 
 # --- POST /api/messages/{cid}/{mid}/forward ---------------------------------
@@ -205,7 +206,7 @@ def test_forward_422_when_target_not_configured(env):
 
         r = client.post('/api/messages/5/100/forward', json={})
         assert r.status_code == 422
-        assert r.json()['detail'] == 'forward target channel not configured'
+        assert r.json() == {'detail': 'forward target channel not configured', 'code': 'forward_target_missing'}
 
 
 def test_forward_503_when_unauthorized(env):

@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import search
 from ..auth import require_auth
+from ..errors import api_error
 from ..sources.x import normalize_feed
 
 router = APIRouter(prefix='/api', tags=['search'], dependencies=[Depends(require_auth)])
@@ -43,7 +44,7 @@ def get_search(
     limit: int = Query(20, ge=1, le=100),
 ):
     if not search.available():
-        raise HTTPException(status_code=503, detail='search is unavailable: this SQLite build has no FTS5')
+        raise api_error(503, 'search_unavailable', 'search is unavailable: this SQLite build has no FTS5')
     # A scope that contradicts itself would otherwise AND into an unsatisfiable
     # predicate and answer 200 with an empty page — which reads as "nothing matched"
     # rather than "you asked for something impossible". Same reasoning as the 422 on
@@ -62,7 +63,7 @@ def get_search(
     if match is None:
         # Punctuation and emoji carry no token, so there is nothing to look for.
         # A 422 rather than an empty page: "no results" would read as an answer.
-        raise HTTPException(status_code=422, detail='query contains nothing searchable')
+        raise api_error(422, 'query_empty', 'query contains nothing searchable')
     rows, total = search.search(
         match,
         source=source,

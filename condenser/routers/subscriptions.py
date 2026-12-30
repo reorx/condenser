@@ -8,6 +8,7 @@ from telememo import db as tdb
 
 from .. import db, filters, timeline
 from ..auth import get_tg, require_auth
+from ..errors import api_error
 from ..tg import TgManager
 from ..types import (
     BatchSubscribeBody,
@@ -105,7 +106,7 @@ def list_all_filters():
 @router.post('/filters')
 def create_filter(body: FilterScopeBody):
     if filters.parse_rule(body.pattern) is None:
-        raise HTTPException(status_code=422, detail='Keyword is empty — * alone matches nothing')
+        raise api_error(422, 'keyword_empty', 'Keyword is empty — * alone matches nothing')
     f = db.add_filter(body.channel_id, body.pattern.strip())
     filters.recompute_for_rule_change(body.channel_id)
     title = None
@@ -123,7 +124,7 @@ def preview_filter(body: FilterScopeBody):
 
     parsed = filters.parse_rule(pattern)
     if parsed is None:
-        raise HTTPException(status_code=422, detail='Keyword is empty — * alone matches nothing')
+        raise api_error(422, 'keyword_empty', 'Keyword is empty — * alone matches nothing')
     matcher = filters.compile_rules([pattern])
 
     if body.channel_id is None:

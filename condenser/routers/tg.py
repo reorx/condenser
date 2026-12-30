@@ -1,9 +1,10 @@
 """Telegram step-login endpoints (spec C2 — TG login)."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from .. import db
 from ..auth import get_tg, require_auth
+from ..errors import api_error
 from ..tg import TgManager
 from ..types import CodeBody, PasswordBody, PhoneBody
 
@@ -24,7 +25,7 @@ def status(tg: TgManager = Depends(get_tg)):
 async def list_dialogs(refresh: bool = False, tg: TgManager = Depends(get_tg)):
     """The account's joined broadcast channels (newest-activity first), with subscribed + unread flags."""
     if tg.service is None or not tg.service.is_authorized:
-        raise HTTPException(status_code=503, detail='telegram not authorized')
+        raise api_error(503, 'telegram_unauthorized', 'telegram not authorized')
     channels = await tg.list_joined_channels(force=refresh)
     subscribed = {s.channel_id for s in db.list_subscriptions()}
     return [
@@ -43,7 +44,7 @@ async def list_dialogs(refresh: bool = False, tg: TgManager = Depends(get_tg)):
 async def refresh_all(tg: TgManager = Depends(get_tg)):
     """Fan out a background recent-window re-pull for every enabled channel."""
     if tg.service is None or not tg.service.is_authorized:
-        raise HTTPException(status_code=503, detail='telegram not authorized')
+        raise api_error(503, 'telegram_unauthorized', 'telegram not authorized')
     queued = tg.refresh_all()
     return {'status': 'started', 'channels': queued}
 
@@ -52,7 +53,7 @@ async def refresh_all(tg: TgManager = Depends(get_tg)):
 async def refresh_channel(channel_id: int, tg: TgManager = Depends(get_tg)):
     """Synchronously re-pull one channel's recent window; returns the new-message count."""
     if tg.service is None or not tg.service.is_authorized:
-        raise HTTPException(status_code=503, detail='telegram not authorized')
+        raise api_error(503, 'telegram_unauthorized', 'telegram not authorized')
     new_count = await tg.refresh_channel(channel_id)
     return {'status': 'ok', 'new': new_count}
 
@@ -61,7 +62,7 @@ async def refresh_channel(channel_id: int, tg: TgManager = Depends(get_tg)):
 async def fetch_older(channel_id: int, count: int = 200, tg: TgManager = Depends(get_tg)):
     """Synchronously page further back into a channel's history; returns rows fetched."""
     if tg.service is None or not tg.service.is_authorized:
-        raise HTTPException(status_code=503, detail='telegram not authorized')
+        raise api_error(503, 'telegram_unauthorized', 'telegram not authorized')
     fetched = await tg.fetch_older(channel_id, count=count)
     return {'status': 'ok', 'fetched': fetched}
 
@@ -70,7 +71,7 @@ async def fetch_older(channel_id: int, count: int = 200, tg: TgManager = Depends
 async def reset_channel(channel_id: int, tg: TgManager = Depends(get_tg)):
     """Destructive: wipe a channel's cached messages + read state, then re-sync from scratch."""
     if tg.service is None or not tg.service.is_authorized:
-        raise HTTPException(status_code=503, detail='telegram not authorized')
+        raise api_error(503, 'telegram_unauthorized', 'telegram not authorized')
     result = await tg.reset_channel(channel_id)
     return {'status': 'ok', **result}
 

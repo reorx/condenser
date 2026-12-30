@@ -1670,6 +1670,11 @@ def effective_backfill_days(env_default: int) -> int:
     return days if days > 0 else env_default
 
 
+def get_content_language() -> str:
+    """One server-wide preference for new summaries and channel captions."""
+    return 'en' if get_meta('content_language') == 'en' else 'zh'
+
+
 def get_languages() -> list[str]:
     """The global language whitelist (app_meta ``languages``, a JSON array).
 

@@ -73,7 +73,8 @@ class Entry:
 
     def placeholders(self):
         if self.path.suffix != '.xcstrings':
-            return sorted(VARIABLE.findall(self.value))
+            tags = re.findall(r'</?\w+\s*/?>', self.value)
+            return sorted(VARIABLE.findall(self.value) + [tag.replace(' ', '') for tag in tags])
         # Positional arguments may change order but must keep the same type.
         args = [m.groups() for m in FORMAT.finditer(self.value) if m[0] != '%%']
         substitutions = dict(self.arguments)
@@ -82,7 +83,7 @@ class Entry:
     def todo(self):
         if self.path.suffix == '.xcstrings':
             return self.state != 'translated'
-        plain = FORMAT.sub('', VARIABLE.sub('', self.value)).strip()
+        plain = re.sub(r'</?\w+\s*/?>', '', VARIABLE.sub('', self.value)).strip(' ·—:：/()↗→')
         return not HAN.search(plain) and plain not in NAMES and re.search('[A-Za-z]', plain)
 
 
@@ -198,23 +199,11 @@ TOKENS = re.compile(
 SWIFT_UI = re.compile(
     r'\b(?:Text|Label|Button|Menu|Toggle|TextField|SecureField|Section|Picker|Tab|'
     r'Link|LabeledContent|ContentUnavailableView|navigationTitle|alert|confirmationDialog|'
-    r'accessibility\w*|help)\(\s*#*"([^"]*)"'
+    r'accessibility(?!Identifier)\w*|help)\(\s*#*"([^"]*)"'
 )
 
 
-def hardcoded(path, surface):
-    src = path.read_text()
-    if surface == 'server':
-        # Only these modules emit HTML / forward captions. LLM prompts,
-        # exception details, logs and tokenization regexes aren't UI.
-        tree = ast.parse(src)
-        docs = {n.value for n in ast.walk(tree) if isinstance(n, ast.Expr)}
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Constant) or not isinstance(node.value, str) or node in docs:
-                continue
-            if HAN.search(node.value) or re.search(r'>\s*[a-zA-Z]{2,}[^<{]*</', node.value):
-                yield node.lineno
-        return
+def hardcoded(src, surface):
     code = TOKENS.sub(lambda m: '\n' * m[0].count('\n') if m[0].startswith('/') else m[0], src)
     for i, line in enumerate(code.splitlines(), 1):
         if HAN.search(line):
@@ -226,11 +215,36 @@ def hardcoded(path, surface):
                 yield code.count('\n', 0, match.start(1)) + 1
 
 
-def check_source(surface):
+def check_python(path, src, known):
+    tree = ast.parse(src)
+    docs = {n.value for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+    lines = src.splitlines()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node not in docs:
+            # CJK ranges in text.py and ngram.py are tokenization patterns.
+            if node.value in ('㐀-鿿぀-ヿ가-힯', '[㐀-鿿぀-ヿ가-힯]+'):
+                continue
+            if HAN.search(node.value) or re.search(r'>\s*[a-zA-Z]{2,}[^<{]*</', node.value):
+                yield f'{path}:{node.lineno}: hardcoded: {lines[node.lineno - 1].strip()}'
+        if (
+            not isinstance(node, ast.Call)
+            or not isinstance(node.func, ast.Name)
+            or node.func.id != 't'
+            or not node.args
+        ):
+            continue
+        key = node.args[0]
+        for literal in (key.body, key.orelse) if isinstance(key, ast.IfExp) else (key,):
+            if isinstance(literal, ast.Constant) and literal.value not in known:
+                yield f'{path}:{literal.lineno}: missing zh {literal.value}: {ast.get_source_segment(src, node)}'
+
+
+def check_source(surface, known):
     glob = {'web': '*.ts*', 'server': '*.py', 'ios': '*.swift'}[surface]
     for root in ROOTS[surface]:
         for path in sorted(root.rglob(glob)):
-            if surface == 'server' and path.stem not in {'purifier', 'purifier_html', 'purifier_x', 'forward'}:
+            # LLM prompts are private instructions, not UI.
+            if surface == 'server' and path.name in {'summary.py', 'hn_summary.py'}:
                 continue
             if surface == 'web' and (
                 set(path.parts) & {'preview', 'test', '__tests__'}
@@ -238,27 +252,31 @@ def check_source(surface):
                 or path.name.endswith('.d.ts')
             ):
                 continue
-            found = sorted(set(hardcoded(path, surface)))
+            src = path.read_text()
+            if surface == 'server':
+                yield from check_python(path, src, known)
+                continue
+            found = sorted(set(hardcoded(src, surface)))
             if found:
-                lines = path.read_text().splitlines()
+                lines = src.splitlines()
                 for i in found:
                     yield f'{path}:{i}: hardcoded: {lines[i - 1].strip()}'
 
 
 def check(surface, langs, todo):
-    count = 0
+    known = set()
     for files in catalogs(surface, langs):
         catalog = defaultdict(lambda: defaultdict(dict))
         for lang, path in files:
             if path.exists():
                 read_catalog(path, lang, catalog)
-        count += len(catalog)
+        known.update(catalog)
         for key, translations in catalog.items():
             yield from check_key(key, translations, langs, todo)
-    if not count:
+    if not known:
         yield f'{ROOTS[surface][0]}:1: missing {surface} catalogs'
     if not todo:
-        yield from check_source(surface)
+        yield from check_source(surface, known)
 
 
 def main():

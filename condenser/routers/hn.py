@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import db
 from ..auth import require_auth
+from ..errors import api_error
 from ..hn import DEFAULT_FEED_CONFIG, FRONT_FEED_NAME, HNManager, sub_config
 from ..types import HNSubscribeBody, HNSubscriptionPatch
 
@@ -24,7 +25,7 @@ def _require_source_enabled(hn: HNManager) -> None:
     """With the master switch off the sampling loop doesn't exist — accepting a
     subscribe/enable would silently archive nothing while reporting success."""
     if not hn.settings.condenser_hn_enabled:
-        raise HTTPException(status_code=503, detail='hn source is disabled by server config (CONDENSER_HN_ENABLED)')
+        raise api_error(503, 'source_disabled', 'hn source is disabled by server config (CONDENSER_HN_ENABLED)')
 
 
 @router.post('/sources/hn/subscriptions')
@@ -46,7 +47,7 @@ def add_hn_subscription(body: HNSubscribeBody, hn: HNManager = Depends(get_hn)):
 def patch_hn_subscription(feed: str, body: HNSubscriptionPatch, hn: HNManager = Depends(get_hn)):
     sub = db.get_hn_subscription(feed)
     if sub is None:
-        raise HTTPException(status_code=404, detail='hn subscription not found')
+        raise api_error(404, 'subscription_not_found', 'hn subscription not found')
     if body.enabled:
         _require_source_enabled(hn)
     config = None
@@ -62,7 +63,7 @@ def patch_hn_subscription(feed: str, body: HNSubscriptionPatch, hn: HNManager = 
 def delete_hn_subscription(feed: str):
     # unsubscribe stops sampling; archived stories are kept (same as TG unsubscribe)
     if db.get_hn_subscription(feed) is None:
-        raise HTTPException(status_code=404, detail='hn subscription not found')
+        raise api_error(404, 'subscription_not_found', 'hn subscription not found')
     db.delete_hn_subscription(feed)
     return {'ok': True}
 
