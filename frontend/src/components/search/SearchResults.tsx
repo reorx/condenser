@@ -35,7 +35,7 @@ export function SearchResults({ query }: { query: SearchQuery }) {
     // no token to look for. Saying so beats a red "search failed".
     const unsearchable = query.error instanceof ApiError && query.error.status === 422;
     return (
-      <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
+      <div className="flex flex-col items-center gap-3 px-6 py-16 text-center text-sm text-muted-foreground">
         <p>{unsearchable ? t('search:unsearchable') : errorMessage(query.error, t('search:failed'))}</p>
         {!unsearchable && (
           <Button variant="outline" size="sm" onClick={() => query.refetch()}>
@@ -48,7 +48,7 @@ export function SearchResults({ query }: { query: SearchQuery }) {
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
+      <div className="flex flex-col items-center gap-2 px-6 py-24 text-center text-balance text-muted-foreground">
         <SearchX className="size-8" />
         <p className="text-sm">{t('search:noMatch')}</p>
       </div>

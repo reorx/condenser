@@ -22,7 +22,7 @@ struct SettingsScreen: View {
                 fontScaleSlider
                 FontScalePreviewCard(scale: fontScale)
                 LabeledContent { Text(.settingsAppearanceSystem) } label: { Text(.settingsAppearance) }
-                if InterfaceLanguageRow.isAvailable { InterfaceLanguageRow() }
+                InterfaceLanguageRow()
                 Toggle(.settingsReaderProxy, isOn: $purifierEnabled)
                     .frame(minHeight: 44)
                     .onChange(of: purifierEnabled) { _, on in
@@ -168,9 +168,6 @@ struct SettingsScreen: View {
 
 /// 界面语言由系统的单 app 语言设置决定，这里只负责带路，app 内不做切换。
 private struct InterfaceLanguageRow: View {
-    /// 英文资源写好之前不显示这一行：只有一种语言时系统设置里没有可选项
-    static let isAvailable = false
-
     @Environment(\.openURL) private var openURL
 
     var body: some View {

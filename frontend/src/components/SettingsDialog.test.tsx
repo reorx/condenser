@@ -214,7 +214,7 @@ describe('SettingsDialog display and content language', () => {
     open.splice(0, open.length, 'zh', 'en');
     renderDialog();
     const section = screen.getByText(t('settings:displayLanguage.title')).parentElement!;
-    await userEvent.click(within(section).getByRole('button', { name: t('languageName.en') }));
+    await userEvent.click(within(section).getByRole('button', { name: t('displayLanguageName.en') }));
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
     expect(reload).toHaveBeenCalledOnce();
   });
@@ -224,7 +224,7 @@ describe('SettingsDialog display and content language', () => {
     vi.mocked(api.patchAppMeta).mockResolvedValue(meta([]));
     renderDialog();
     const section = screen.getByText(t('settings:contentLanguage.title')).parentElement!;
-    await userEvent.click(within(section).getByRole('button', { name: t('languageName.en') }));
+    await userEvent.click(within(section).getByRole('button', { name: t('displayLanguageName.en') }));
     expect(api.patchAppMeta).toHaveBeenCalledWith({ content_language: 'en' });
     expect(reload).not.toHaveBeenCalled();
   });

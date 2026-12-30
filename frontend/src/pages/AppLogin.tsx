@@ -27,7 +27,7 @@ export function AppLogin() {
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">{APP_NAME}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t('auth:unlock.tagline')}</p>
+          <p className="mt-1 text-sm text-balance text-muted-foreground">{t('auth:unlock.tagline')}</p>
         </div>
         <form
           className="space-y-3"

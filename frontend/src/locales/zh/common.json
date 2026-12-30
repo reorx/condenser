@@ -16,6 +16,10 @@
     "monthDay": "M月d日",
     "full": "yyyy年M月d日 · HH:mm"
   },
+  "displayLanguageName": {
+    "zh": "中文",
+    "en": "English"
+  },
   "languageName": {
     "zh": "中文",
     "en": "English",

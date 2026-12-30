@@ -55,11 +55,6 @@ targets:
     info:
       path: Condenser/Info.plist
       properties:
-        # 临时：英文资源写好之前声明成中文，否则英文系统会选中没有资源的英文，界面显示键名。
-        # 英文资源齐了一起改三处：删掉这一行（默认取上面的 developmentLanguage），
-        # CondenserKit/Package.swift 的 defaultLocalization 改成 "en"，
-        # SettingsScreen.swift 的 InterfaceLanguageRow.isAvailable 改成 true
-        CFBundleDevelopmentRegion: zh-Hans
         CFBundleDisplayName: Condenser
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

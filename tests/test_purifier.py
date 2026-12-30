@@ -922,7 +922,7 @@ def test_hn_is_proxied_and_query_is_forwarded_raw(env, monkeypatch):
     _install(monkeypatch, fetch)
     with _client() as client:
         _login(client)
-        r = client.get('/p/news.ycombinator.com/item?id=49537553&p=2&x=a%2Fb')
+        r = client.get('/p/news.ycombinator.com/item?id=49537553&p=2&x=a%2Fb', headers={'Accept-Language': 'zh-CN'})
         assert r.status_code == 200
         assert seen == ['https://news.ycombinator.com/item?id=49537553&p=2&x=a%2Fb']
         assert 'cd-purifier-bar' in r.text

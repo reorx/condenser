@@ -67,7 +67,7 @@ export function ChannelFilter({ channels, hidden, onToggle, onClear, className }
 /** Empty state shown when every channel in the current view is toggled off. */
 export function AllChannelsHidden({ icon: Icon, onClear }: { icon: LucideIcon; onClear: () => void }) {
   return (
-    <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
+    <div className="flex flex-col items-center gap-2 px-6 py-24 text-center text-balance text-muted-foreground">
       <Icon className="size-8" />
       <p className="text-sm">
         {t('timeline:channelFilter.allHidden')}{' '}

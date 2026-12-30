@@ -106,7 +106,7 @@ export function Timeline({
 
   if (query.isError) {
     return (
-      <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
+      <div className="flex flex-col items-center gap-3 px-6 py-16 text-center text-sm text-muted-foreground">
         <p>{t('timeline:loadFailed')}</p>
         <Button variant="outline" size="sm" onClick={() => query.refetch()}>
           {t('retry')}
@@ -117,7 +117,7 @@ export function Timeline({
 
   if (items.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
+      <div className="flex flex-col items-center gap-2 px-6 py-24 text-center text-balance text-muted-foreground">
         <Inbox className="size-8" />
         <p className="text-sm">{emptyLabel ?? t('timeline:empty')}</p>
       </div>

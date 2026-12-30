@@ -133,8 +133,8 @@ def test_banned_can_be_deferred_during_migration(tmp_path):
 
 @pytest.mark.parametrize('surface', SOURCE)
 def test_shipped_catalogs(surface):
-    # Needs neither Xcode nor node_modules. English joins `--langs` when it is released.
-    assert not check(ROOT, surface, '--langs', 'zh')
+    # Needs neither Xcode nor node_modules.
+    assert not check(ROOT, surface, '--langs', 'zh,en')
 
 
 def test_missing_source_key(tmp_path):
