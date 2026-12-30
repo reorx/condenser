@@ -1,41 +1,41 @@
 {
   "title": "条目详情",
   "subtitle": {
-    "hn": "该 Hacker News 条目的完整信息。",
-    "x": "该推文的完整信息。",
-    "rss": "该文章的完整信息。",
-    "telegram": "该消息的完整信息。"
+    "hn": "查看这篇 Hacker News 帖子的详细信息。",
+    "x": "查看这条推文的详细信息。",
+    "rss": "查看这篇文章的详细信息。",
+    "telegram": "查看这条消息的详细信息。"
   },
   "actions": {
     "save": "收藏",
     "saved": "已收藏",
     "saveFailed": "收藏失败",
     "unsaveFailed": "取消收藏失败",
-    "note": "评论",
+    "note": "笔记",
     "forward": "转发",
     "hide": "隐藏",
-    "hideTooltip": "从时间线中永久隐藏该条目（所有客户端生效）",
+    "hideTooltip": "在所有设备的时间线中永久隐藏此条目",
     "hidden": "已隐藏",
-    "hiddenDescription": "该条目不会再出现在时间线中。",
+    "hiddenDescription": "此条目将从所有设备的时间线中移除。",
     "undoHide": "撤销",
     "hideFailed": "隐藏失败",
-    "openHn": "Open comments on Hacker News",
-    "openX": "Open original on X",
-    "openRss": "Open original article",
-    "openTelegram": "Open original in Telegram"
+    "openHn": "打开 HN 评论",
+    "openX": "打开原推",
+    "openRss": "打开原文",
+    "openTelegram": "在 Telegram 中打开原消息"
   },
   "linkPreview": {
     "title": "链接预览",
     "loadFailed": "链接预览加载失败。",
-    "emptyHn": "自荐帖，无外部链接 — 讨论即内容。",
+    "emptyHn": "这篇帖子没有外部链接，可在 Hacker News 查看讨论。",
     "emptyX": "该推文没有外部链接。",
-    "emptyRss": "该条目没有原文链接。",
+    "emptyRss": "这篇文章没有原文链接。",
     "emptyTelegram": "消息中没有链接。"
   },
   "body": {
     "loading": "正在加载全文…",
     "loadFailed": "正文加载失败",
-    "xArticleMissing": "未获取到 article 正文"
+    "xArticleMissing": "暂无长文正文"
   },
   "label": {
     "channel": "频道",
@@ -45,16 +45,16 @@
     "forwardedFrom": "转发自",
     "media": "媒体",
     "itemId": "条目 ID",
-    "xSource": "信息源",
+    "xSource": "来源",
     "fetchedAt": "抓取时间",
     "engagement": "互动",
     "retweetedFrom": "转推自",
-    "quotedTweet": "引用",
+    "quotedTweet": "引用推文",
     "reply": "回复",
-    "feedback": "反馈",
+    "feedback": "我的反馈",
     "verdict": "判定",
     "feed": "订阅源",
-    "feedUrl": "Feed",
+    "feedUrl": "订阅地址",
     "sortedAt": "排序时间",
     "source": "来源",
     "submittedAt": "提交时间",
@@ -66,21 +66,21 @@
   },
   "value": {
     "unknownSource": "未知来源",
-    "unknownAuthor": "未知",
+    "unknownAuthor": "未知作者",
     "mediaCount_other": "{{count}} 项",
     "xForYouSource": "X · For You（算法推荐）",
-    "xLikes_other": "{{value}} 赞",
+    "xLikes_other": "{{value}} 喜欢",
     "xRetweets_other": "{{value}} 转推",
     "xReplies_other": "{{value}} 回复",
     "isReply": "该推文是一条回复",
-    "feedbackMore": "赞",
-    "feedbackLess": "踩",
-    "untrustedTime": "源站声明的时间不可信，已按抓取时间排列",
-    "job": "(招聘)",
+    "feedbackMore": "多看这类",
+    "feedbackLess": "少看这类",
+    "untrustedTime": "发布时间不可靠，已按抓取时间排序",
+    "job": "（招聘）",
     "hnPoints_other": "{{count}} 分",
     "hnComments_other": "{{count}} 条评论",
-    "dailyRank": "当日入选第 {{rank}} 条",
-    "peakRank": "首页峰值 #{{rank}}"
+    "dailyRank": "当日 #{{rank}}",
+    "peakRank": "首页最高 #{{rank}}"
   },
   "verdict": {
     "overall": {
@@ -89,9 +89,9 @@
       "negative": "可能不感兴趣"
     },
     "vote": {
-      "positive": "判正",
+      "positive": "正向",
       "neutral": "中性",
-      "negative": "判负"
+      "negative": "负向"
     },
     "signal": {
       "author": "作者记录",
@@ -100,57 +100,57 @@
       "words": "词面特征"
     },
     "reason": {
-      "outOfDomain": "与你标注过的内容都不相似，不作判断",
-      "noText": "没有可判断的文本"
+      "outOfDomain": "与已反馈或收藏的推文差异较大，暂不判定",
+      "noText": "没有可供判定的文字"
     },
-    "score": "score {{score}}",
+    "score": "得分 {{score}}",
     "neighborTooltip": "{{id}} · 距离 {{distance}}",
-    "neighborsTitle": "依据（你标注过的最近邻）：",
-    "signalsTitle": "各通道投票：",
-    "authorHistory": "@{{handle}} · 你踩过 {{less}} 次，赞过 {{more}} 次",
-    "observing": "影子（不参与投票）"
+    "neighborsTitle": "判定参考的相似推文",
+    "signalsTitle": "各信号投票",
+    "authorHistory": "@{{handle}} · 正向 {{more}} 分，负向 {{less}} 分",
+    "observing": "观察中（不参与投票）"
   },
   "note": {
-    "title": "条目评论",
-    "description": "写给自己的看法，保存在这条内容上。",
-    "placeholder": "对这条内容写点什么…",
-    "placeholderExisting": "清空保存 = 删除评论",
+    "title": "我的笔记",
+    "description": "笔记仅自己可见。选择「保存并转发」会把笔记填入附言，发布前可以修改。",
+    "placeholder": "写下你的笔记…",
+    "placeholderExisting": "清空后保存即可删除笔记",
     "saveAndForward": "保存并转发",
-    "saveAndForwardTooltip": "先保存评论，再带着它打开转发",
+    "saveAndForwardTooltip": "先保存笔记，再将笔记作为附言填入转发窗口",
     "saveFailed": "保存失败，请重试",
     "deleteFailed": "删除失败，请重试",
-    "savedNeedsForwardChannel": "评论已保存。转发需要先在设置中配置目标频道。"
+    "savedNeedsForwardChannel": "笔记已保存。请先在设置中填写转发频道。"
   },
   "highlight": {
     "create": "高亮",
     "createFailed": "高亮失败，请重试",
     "delete": "删除",
     "deleteFailed": "删除失败，请重试",
-    "deleteNamed": "删除这条高亮",
+    "deleteNamed": "删除高亮",
     "unmatchedTitle": "失效的高亮",
     "unmatchedHint": "原文已变，引文保留"
   },
   "highlightNote": {
-    "action": "评论",
-    "title": "高亮评论",
-    "description": "对这段高亮写下你的看法。",
-    "placeholder": "对这段高亮写点什么…",
-    "placeholderExisting": "清空保存 = 删除评论（高亮保留）",
-    "saveFailed": "评论保存失败，请重试",
-    "confirm": "确认"
+    "action": "批注",
+    "title": "高亮批注",
+    "description": "批注仅自己可见。",
+    "placeholder": "为这段高亮添加批注…",
+    "placeholderExisting": "清空后保存会删除批注，保留高亮",
+    "saveFailed": "批注保存失败，请重试",
+    "confirm": "保存批注"
   },
   "forward": {
-    "title": "转发到我的频道",
-    "descriptionTelegram": "写上自己的看法会通过文字 + 链接引用的形式发布新消息。",
-    "descriptionOther": "写上自己的看法会和标题、链接一起发布成一条新消息。",
-    "captionPlaceholderTelegram": "留空则原样转发…",
-    "captionPlaceholderOther": "留空则只发标题和链接…",
+    "title": "转发到频道",
+    "descriptionTelegram": "附言会与原消息链接一起发布。留空则原样转发。",
+    "descriptionOther": "附言会显示在转发内容之前，频道读者都能看到。",
+    "captionPlaceholderTelegram": "附言（选填）",
+    "captionPlaceholderOther": "附言（选填）",
     "confirm": "确认转发",
-    "sentWithCaption": "已发布带评论的新消息",
-    "sent": "已转发到你的频道",
-    "sentNotRecorded": "已发送，但本地转发记录保存失败",
+    "sentWithCaption": "已将条目和附言转发到频道",
+    "sent": "已转发到频道",
+    "sentNotRecorded": "已发送，但未能保存转发记录",
     "open": "打开",
     "failed": "转发失败",
-    "needsForwardChannel": "请先在设置中配置转发的目标频道。"
+    "needsForwardChannel": "请先在设置中填写转发频道"
   }
 }

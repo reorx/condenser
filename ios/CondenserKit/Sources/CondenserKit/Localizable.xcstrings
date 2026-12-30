@@ -29,8 +29,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "invalid feed URL"
+            "state" : "translated",
+            "value" : "订阅源地址或 OPML 文件格式不正确"
           }
         }
       }
@@ -40,8 +40,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "invalid X handle"
+            "state" : "translated",
+            "value" : "X 用户名格式不正确"
           }
         }
       }
@@ -51,8 +51,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "invalid password"
+            "state" : "translated",
+            "value" : "应用密码不正确"
           }
         }
       }
@@ -64,7 +64,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原消息不存在，可能已被删除"
+            "value" : "找不到该条目，可能已被删除"
           }
         }
       }
@@ -74,8 +74,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Keyword is empty"
+            "state" : "translated",
+            "value" : "请输入关键词，不能只填 *"
           }
         }
       }
@@ -85,8 +85,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "query contains nothing searchable"
+            "state" : "translated",
+            "value" : "请输入可搜索的文字或数字"
           }
         }
       }
@@ -97,7 +97,7 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "请求失败"
           }
         }
@@ -108,8 +108,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "this SQLite build has no FTS5"
+            "state" : "translated",
+            "value" : "当前服务器不支持搜索"
           }
         }
       }
@@ -119,8 +119,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "source is disabled by server config"
+            "state" : "translated",
+            "value" : "服务器已禁用此来源"
           }
         }
       }
@@ -130,8 +130,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "subscription not found"
+            "state" : "translated",
+            "value" : "找不到该订阅"
           }
         }
       }
@@ -142,7 +142,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "操作太频繁，请稍后再试"
+            "value" : "Telegram 操作过于频繁，请稍后再试"
           }
         }
       }
@@ -153,7 +153,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Telegram 未连接，请在网页版重新登录"
+            "value" : "请先在网页版设置中连接 Telegram"
           }
         }
       }
@@ -302,7 +302,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已发送"
+            "value" : "已转发到频道"
           }
         }
       }
@@ -313,7 +313,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已发送，转发记录未保存"
+            "value" : "已发送，但未能保存转发记录"
           }
         }
       }
@@ -325,7 +325,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存失败，请重试"
+            "value" : "转发频道保存失败"
           }
         }
       }
@@ -348,8 +348,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Unknown"
+            "state" : "translated",
+            "value" : "未知作者"
           }
         }
       }
@@ -360,8 +360,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "(untitled)"
+            "state" : "translated",
+            "value" : "无标题"
           }
         }
       }
@@ -383,7 +383,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请输入有效的服务器地址，例如 https://reader.example"
+            "value" : "请输入有效的服务器地址，如 reader.example"
           }
         }
       }
@@ -429,7 +429,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已标记不喜欢"
+            "value" : "已选择「少看这类」"
           }
         }
       }
@@ -441,7 +441,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已标记喜欢"
+            "value" : "已选择「多看这类」"
           }
         }
       }
@@ -488,7 +488,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法验证站点证书"
+            "value" : "无法验证订阅源的证书"
           }
         }
       }
@@ -499,7 +499,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接订阅站点"
+            "value" : "无法连接订阅源"
           }
         }
       }
@@ -511,7 +511,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅站点返回 HTTP %@"
+            "value" : "订阅源返回 HTTP %@"
           }
         }
       }
@@ -522,7 +522,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "暂时无法获取订阅内容"
+            "value" : "暂时无法抓取文章"
           }
         }
       }
@@ -533,7 +533,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法解析订阅内容"
+            "value" : "无法解析订阅源内容"
           }
         }
       }
@@ -544,7 +544,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "连接订阅站点超时"
+            "value" : "连接订阅源超时"
           }
         }
       }
@@ -568,7 +568,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "转发"
+            "value" : "转发消息"
           }
         }
       }
@@ -579,8 +579,8 @@
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Forwarded by %1$@ · %2$@"
+            "state" : "translated",
+            "value" : "由 %1$@ 转发 · %2$@"
           }
         }
       }
@@ -664,7 +664,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "@%1$@ · 你踩过 %2$lld 次，赞过 %3$lld 次"
+            "value" : "@%1$@ · 正向 %3$lld 分，负向 %2$lld 分"
           }
         }
       }

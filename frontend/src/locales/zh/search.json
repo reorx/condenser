@@ -1,24 +1,24 @@
 {
-  "title": "Search",
-  "results_other": "{{value}} results",
-  "placeholder": "Search everything you've archived…",
-  "clear": "Clear search",
-  "intro": "Search across Telegram, Hacker News and X — including what the timeline no longer shows.",
-  "allSources": "All sources",
-  "scopeTooltip": "Limit the search to one source",
+  "title": "搜索",
+  "results_other": "{{value}} 条结果",
+  "placeholder": "搜索已归档的内容…",
+  "clear": "清空搜索",
+  "intro": "搜索 Telegram、Hacker News、X 和 RSS 的归档，也能找到已退订的内容。",
+  "allSources": "全部来源",
+  "scopeTooltip": "只搜索一个来源",
   "status": {
-    "all": "All",
-    "unread": "Unread",
-    "saved": "Saved"
+    "all": "全部",
+    "unread": "未读",
+    "saved": "收藏"
   },
   "sort": {
-    "newest": "Newest",
-    "relevance": "Relevance",
-    "newestTooltip": "Sorted newest first — switch to relevance",
-    "relevanceTooltip": "Sorted by relevance — switch to newest"
+    "newest": "最新优先",
+    "relevance": "相关度",
+    "newestTooltip": "当前按时间从新到旧排列，点击按相关度排序",
+    "relevanceTooltip": "当前按相关度排序，点击切换到最新优先"
   },
-  "unsearchable": "Nothing searchable in that query.",
-  "failed": "Search failed.",
-  "noMatch": "No matches. Try fewer words, or widen the filters.",
-  "end": "End of results"
+  "unsearchable": "请输入可搜索的文字或数字",
+  "failed": "搜索失败，请重试",
+  "noMatch": "没有匹配的结果。请减少关键词或放宽筛选条件。",
+  "end": "已显示全部结果"
 }
