@@ -1991,13 +1991,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Read Telegram, Hacker News, X, and RSS in one timeline."
+            "value" : "Read Telegram, Hacker\u00a0News, X, and RSS in one timeline."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在一条时间线阅读 Telegram、Hacker News、X 和 RSS"
+            "value" : "在一条时间线阅读 Telegram、Hacker\u00a0News、X 和 RSS"
           }
         }
       }
