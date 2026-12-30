@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { rssRefetchInterval, sortRssSubscriptions } from '@/components/subscriptions/RssSection';
 import { rssFeedStatusParts } from '@/components/subscriptions/RssSubscriptionRow';
+import { t } from '@/lib/i18n';
 import type { RssSubscription } from '@/lib/types';
 
 function sub(url: string, over: Partial<RssSubscription> = {}): RssSubscription {
@@ -110,14 +111,14 @@ describe('rss feed status line', () => {
   const now = new Date('2026-09-16T08:00:00Z');
 
   it('reads "waiting for the first fetch" before any attempt', () => {
-    expect(rssFeedStatusParts(sub('https://a.example/feed'), now)).toEqual(['waiting for the first fetch']);
+    expect(rssFeedStatusParts(sub('https://a.example/feed'), now)).toEqual([t('subscriptions:rss.waitingFirstFetch')]);
   });
 
   it('shows the last check and, on a healthy feed, nothing about a next one', () => {
     // A healthy feed is polled on the round timer; only a backed-off feed has a
     // time of its own worth showing.
     expect(rssFeedStatusParts(sub('https://a.example/feed', { ...OK, checked_at: '2026-09-16 07:00:00' }), now)).toEqual(
-      ['last check 1 hour ago'],
+      [t('subscriptions:rss.lastCheck', { when: '1 小时前' })],
     );
   });
 
@@ -125,7 +126,10 @@ describe('rss feed status line', () => {
     // Miniflux's "Last check … | Next check …" — the two facts that let the reader
     // tell "backed off to next week" from "the poller is stuck".
     const failing = sub('https://a.example/feed', { ...BROKEN, next_attempt_at: '2026-09-16 10:00:00' });
-    expect(rssFeedStatusParts(failing, now)).toEqual(['last check 2 hours ago', 'next check in 2 hours']);
+    expect(rssFeedStatusParts(failing, now)).toEqual([
+      t('subscriptions:rss.lastCheck', { when: '2 小时前' }),
+      t('subscriptions:rss.nextCheck', { when: '2 小时内' }),
+    ]);
   });
 
   it('distinguishes never-fetched from fetched-then-broken', () => {
@@ -137,9 +141,9 @@ describe('rss feed status line', () => {
       next_attempt_at: '2026-09-16 10:00:00',
     });
     expect(rssFeedStatusParts(once, now)).toEqual([
-      'last check 2 hours ago',
-      'last seen 15 days ago',
-      'next check in 2 hours',
+      t('subscriptions:rss.lastCheck', { when: '2 小时前' }),
+      t('subscriptions:rss.lastSeen', { when: '15 天前' }),
+      t('subscriptions:rss.nextCheck', { when: '2 小时内' }),
     ]);
   });
 });

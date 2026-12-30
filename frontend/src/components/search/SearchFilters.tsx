@@ -3,6 +3,7 @@ import { ArrowDownWideNarrow, Bookmark, Clock, Inbox, Sparkles } from 'lucide-re
 import { SearchFilterChip } from '@/components/search/SearchFilterChip';
 import { SearchScopeMenu } from '@/components/search/SearchScopeMenu';
 import type { SearchScope } from '@/hooks/useSearch';
+import { t, type TextKey } from '@/lib/i18n';
 import type { SearchSort, SearchStatus } from '@/lib/types';
 
 interface SearchFiltersProps {
@@ -14,10 +15,10 @@ interface SearchFiltersProps {
   onSort: (sort: SearchSort) => void;
 }
 
-const STATUSES: { value: SearchStatus | null; label: string; icon: typeof Inbox }[] = [
-  { value: null, label: 'All', icon: Inbox },
-  { value: 'unread', label: 'Unread', icon: Sparkles },
-  { value: 'saved', label: 'Saved', icon: Bookmark },
+const STATUSES: { value: SearchStatus | null; labelKey: TextKey; icon: typeof Inbox }[] = [
+  { value: null, labelKey: 'search:status.all', icon: Inbox },
+  { value: 'unread', labelKey: 'search:status.unread', icon: Sparkles },
+  { value: 'saved', labelKey: 'search:status.saved', icon: Bookmark },
 ];
 
 /**
@@ -35,9 +36,9 @@ export function SearchFilters({ scope, status, sort, onScope, onStatus, onSort }
       <span className="mx-1 h-4 w-px bg-border" />
       {STATUSES.map((s) => (
         <SearchFilterChip
-          key={s.label}
+          key={s.labelKey}
           icon={s.icon}
-          label={s.label}
+          label={t(s.labelKey)}
           active={status === s.value}
           onClick={() => onStatus(s.value)}
         />
@@ -45,12 +46,10 @@ export function SearchFilters({ scope, status, sort, onScope, onStatus, onSort }
       <SearchFilterChip
         className="ml-auto"
         icon={sort === 'recent' ? Clock : ArrowDownWideNarrow}
-        label={sort === 'recent' ? 'Newest' : 'Relevance'}
+        label={sort === 'recent' ? t('search:sort.newest') : t('search:sort.relevance')}
         // A two-state toggle rather than a menu: with only two orders, a dropdown
         // costs a click to say what the button already says.
-        title={
-          sort === 'recent' ? 'Sorted newest first — switch to relevance' : 'Sorted by relevance — switch to newest'
-        }
+        title={sort === 'recent' ? t('search:sort.newestTooltip') : t('search:sort.relevanceTooltip')}
         onClick={() => onSort(sort === 'recent' ? 'relevance' : 'recent')}
       />
     </div>

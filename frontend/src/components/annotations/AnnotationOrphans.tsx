@@ -1,5 +1,6 @@
 import { Highlighter, Trash2 } from 'lucide-react';
 
+import { t } from '@/lib/i18n';
 import type { ItemAnnotation } from '@/lib/types';
 
 interface RowProps {
@@ -19,7 +20,7 @@ function OrphanRow({ annotation, onDelete }: RowProps) {
       <button
         type="button"
         onClick={() => onDelete(annotation.id)}
-        aria-label="删除这条高亮"
+        aria-label={t('detail:highlight.deleteNamed')}
         className="shrink-0 rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
       >
         <Trash2 className="size-4" />
@@ -43,7 +44,8 @@ export function AnnotationOrphans({ orphans, onDelete }: Props) {
     <div className="mt-4 space-y-2">
       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
         <Highlighter className="size-3.5" />
-        失效的高亮（原文已变，引文保留）
+        {t('detail:highlight.unmatchedTitle')}
+        <span className="font-normal">{t('detail:highlight.unmatchedHint')}</span>
       </p>
       {orphans.map((a) => (
         <OrphanRow key={a.id} annotation={a} onDelete={onDelete} />

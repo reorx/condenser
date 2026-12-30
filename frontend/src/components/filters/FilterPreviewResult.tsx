@@ -1,4 +1,6 @@
+
 import { Spinner } from '@/components/Spinner';
+import { t, Trans } from '@/lib/i18n';
 import type { FilterNearMisses, FilterPreviewResult as FilterPreviewResultData } from '@/lib/types';
 
 import { FilterPreviewSample } from './FilterPreviewSample';
@@ -18,7 +20,7 @@ export function FilterPreviewResult({ scope, isPending, error, result, onUseSugg
     return (
       <div className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-3 text-sm text-muted-foreground">
         <Spinner className="size-4" />
-        Scanning recent messages…
+        {t('filters:preview.scanning')}
       </div>
     );
   }
@@ -34,16 +36,20 @@ export function FilterPreviewResult({ scope, isPending, error, result, onUseSugg
   if (result.scanned === 0) {
     return (
       <div className="rounded-md border bg-muted/40 px-3 py-3 text-sm text-muted-foreground">
-        Nothing to scan yet — no cached messages for this scope.
+        {t('filters:preview.nothingToScan')}
       </div>
     );
   }
 
-  const where = scope === 'global' ? 'across all channels' : 'in this channel';
+  const numbers = { count: result.scanned, matched: result.matched };
   const summary =
     result.matched === 0
-      ? `No matches in the last ${result.scanned} messages ${where}.`
-      : `Will hide ${result.matched} of the last ${result.scanned} messages ${where}.`;
+      ? scope === 'global'
+        ? t('filters:preview.noMatchGlobal', numbers)
+        : t('filters:preview.noMatchChannel', numbers)
+      : scope === 'global'
+        ? t('filters:preview.willHideGlobal', numbers)
+        : t('filters:preview.willHideChannel', numbers);
 
   return (
     <div className="space-y-2">
@@ -60,7 +66,7 @@ export function FilterPreviewResult({ scope, isPending, error, result, onUseSugg
       )}
       {result.matched > result.samples.length && (
         <p className="text-xs text-muted-foreground">
-          Showing {result.samples.length} of {result.matched} matches.
+          {t('filters:preview.showing', { count: result.matched, shown: result.samples.length })}
         </p>
       )}
     </div>
@@ -83,17 +89,19 @@ function NearMissHint({
   onUse: (pattern: string) => void;
 }) {
   // "more" only reads right on top of real matches.
-  const one = count === 1;
-  const lead = `${count}${hasMatches ? ' more' : ''} ${one ? 'message only contains' : 'messages only contain'}`;
+  const text = { count, keyword: core, example };
   return (
     <p className="px-1 text-xs text-muted-foreground">
-      {lead} "{core}" inside a longer word, like "{example}". {one ? 'It stays' : 'They stay'} visible.{' '}
+      {hasMatches ? t('filters:preview.nearMissMore', text) : t('filters:preview.nearMiss', text)}{' '}
       <button
         type="button"
         className="font-medium text-primary underline underline-offset-2"
         onClick={() => onUse(suggestion)}
       >
-        Use <code className="font-mono">{suggestion}</code>
+        <Trans
+          i18nKey="filters:preview.useSuggestion"
+          components={{ suggestion: <code className="font-mono">{suggestion}</code> }}
+        />
       </button>
     </p>
   );

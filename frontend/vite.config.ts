@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+import { OPEN_LANGUAGES } from './src/lib/openLanguages';
 import { NAVIGATE_FALLBACK_DENYLIST } from './src/lib/swDenylist';
 
 // Dev server proxies /api to the FastAPI backend so the signed session cookie
@@ -13,6 +14,11 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    // The inline script in index.html runs before any module, so it cannot import the list.
+    {
+      name: 'open-languages',
+      transformIndexHtml: (html) => html.replace('__OPEN_LANGUAGES__', JSON.stringify(OPEN_LANGUAGES)),
+    },
     // Prompt-mode service worker: precache the app shell so the installed PWA
     // opens instantly from local cache, then toast when a new build is waiting
     // (src/lib/swUpdate.ts) — updates only apply on user confirm, so SW caching

@@ -1,0 +1,66 @@
+{
+  "title": "Settings",
+  "description": "Telegram account and appearance.",
+  "telegram": {
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "connect": "Connect Telegram",
+    "disconnect": "Disconnect Telegram",
+    "disconnectTitle": "Disconnect Telegram?",
+    "disconnectDescription": "This logs out your Telegram session — you'll sign in again with a code to read channels. Saved items remain.",
+    "disconnectConfirm": "Disconnect"
+  },
+  "displayLanguage": {
+    "title": "界面语言",
+    "system": "跟随系统"
+  },
+  "contentLanguage": {
+    "title": "摘要与转发语言",
+    "hint": "AI 摘要，以及转发到频道时附带的说明。只影响之后的新内容。",
+    "saveFailed": "Could not save language"
+  },
+  "tweetLanguage": {
+    "title": "推文过滤语言",
+    "hint": "全局语言偏好；X For You 开启「按语言过滤」后只保留所选语言。",
+    "saveFailed": "Could not save languages"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "unreadMarker": {
+    "title": "Unread",
+    "divider": "Divider",
+    "dot": "Dot"
+  },
+  "forwardChannel": {
+    "title": "Forward",
+    "placeholder": "@channel or t.me/… (empty to clear)",
+    "hint": "Target channel for \"forward to my channel\".",
+    "saved": "Forward channel saved",
+    "saveFailed": "Could not save forward channel"
+  },
+  "vibeReader": {
+    "linked": "已连接 · 联动开启",
+    "unlinked": "已连接 · 联动关闭",
+    "versionMismatch": "已连接 · 协议版本不匹配 (v{{version}})",
+    "notDetected": "未检测到扩展",
+    "switchLabel": "Vibe Reader 联动",
+    "hint": "开启后，从这里点开的链接会在 Vibe Reader 侧栏自动生成摘要。开关的状态由扩展保存。"
+  },
+  "devices": {
+    "title": "Devices",
+    "lastActive": "Active {{when}}",
+    "neverUsed": "Never used",
+    "revoke": "Revoke device",
+    "revokeFailed": "Failed to revoke device",
+    "empty": "No authorized devices.",
+    "revokeTitle": "Revoke {{name}}?",
+    "genericName": "device",
+    "revokeDescription": "The device's token stops working immediately; it will need to authorize again.",
+    "revokeConfirm": "Revoke"
+  },
+  "lockApp": "Lock app"
+}

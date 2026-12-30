@@ -20,7 +20,8 @@ import { useRefreshAll, useRefreshChannel } from '@/hooks/useRefresh';
 import { useSources } from '@/hooks/useSources';
 import { useChannelLabels, useSubscriptions } from '@/hooks/useSubscriptions';
 import { useTimeline } from '@/hooks/useTimeline';
-import { channelName } from '@/lib/format';
+import { channelName, fullNumber } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { isSource, isXSyntheticFeed, rssFeedLabel, sourceLabel, subRowLabel } from '@/lib/sources';
 import type { TimelineItem } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -54,7 +55,7 @@ export function TimelineView() {
     cid != null
       ? sub
         ? channelName(sub)
-        : `Channel ${cid}`
+        : t('channel.numbered', { id: cid })
       : feed
         ? feedSub
           ? subRowLabel(source!, feedSub)
@@ -64,8 +65,8 @@ export function TimelineView() {
         : source
           ? sourceLabel(source)
           : unreadOnly
-            ? 'Unread'
-            : 'All';
+            ? t('shell:nav.unread')
+            : t('shell:nav.all');
 
   // Unread count for the header: the channel's own count, one feed's (/s/:source/:feed),
   // one source group's sum (/s/:source), or the sum across every source for the
@@ -88,7 +89,7 @@ export function TimelineView() {
   const nameOf = useCallback(
     (it: TimelineItem) => {
       const cid2 = it.telegram?.channel_id;
-      return cid2 != null ? (labels.get(cid2) ?? `Channel ${cid2}`) : 'Hacker News';
+      return cid2 != null ? (labels.get(cid2) ?? t('channel.numbered', { id: cid2 })) : sourceLabel('hn');
     },
     [labels],
   );
@@ -141,7 +142,7 @@ export function TimelineView() {
       <PageHeader
         icon={icon}
         title={title}
-        meta={unreadCount > 0 ? `${unreadCount.toLocaleString()} unread` : undefined}
+        meta={unreadCount > 0 ? t('timeline:unreadCount', { count: unreadCount, value: fullNumber(unreadCount) }) : undefined}
         actions={
           <>
             {source === 'hn' && <HnFeedRulesMenu rules={hnFeedRulesOf(sources)} />}
@@ -159,7 +160,7 @@ export function TimelineView() {
                 className="size-8 text-muted-foreground"
                 onClick={onRefresh}
                 disabled={refreshing}
-                title={cid != null ? 'Fetch new posts for this channel' : 'Fetch new posts across all channels'}
+                title={cid != null ? t('timeline:refresh.channelTooltip') : t('timeline:refresh.allTooltip')}
               >
                 <RefreshCw className={cn('size-4', refreshing && 'animate-spin')} />
               </Button>
@@ -170,7 +171,7 @@ export function TimelineView() {
               className="size-8 text-muted-foreground"
               onClick={() => bulkRead.mutate({ channel_id: cid ?? null, source: source ?? null, feed: feed ?? null })}
               disabled={bulkRead.isPending}
-              title="Mark all read"
+              title={t('timeline:markAllRead')}
             >
               <CheckCheck className="size-4" />
             </Button>
@@ -198,7 +199,7 @@ export function TimelineView() {
                   }
                 })
               }
-              title={unreadOnly ? 'Show all messages' : 'Show unread only'}
+              title={unreadOnly ? t('timeline:showAll') : t('timeline:showUnreadOnly')}
             >
               <Sparkles className="size-4" />
             </Button>
@@ -216,7 +217,7 @@ export function TimelineView() {
         items={items}
         visible={visible}
         onClearFilter={filter.clear}
-        emptyLabel={unreadOnly ? 'Nothing unread. You are all caught up.' : undefined}
+        emptyLabel={unreadOnly ? t('timeline:emptyUnread') : undefined}
       />
     </>
   );

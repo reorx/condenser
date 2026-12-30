@@ -13,6 +13,7 @@ import { useSaveToggle } from '@/hooks/useSaveToggle';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { errorMessage } from '@/lib/api';
 import { tgMessageUrl } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { useItemDetailPane } from '@/lib/itemDetailPane';
 import { hnCommentsUrl, xPreviewUrls, xTweetUrl } from '@/lib/sources';
 import { hnLinkAttrs } from '@/lib/vibeReader';
@@ -122,7 +123,7 @@ export function ItemDetailPane() {
       {
         onError: (e) => {
           setSavedOverride({ item, saved: !next });
-          toast.error(errorMessage(e, next ? '收藏失败' : '取消收藏失败'));
+          toast.error(errorMessage(e, next ? t('detail:actions.saveFailed') : t('detail:actions.unsaveFailed')));
         },
       },
     );
@@ -132,13 +133,13 @@ export function ItemDetailPane() {
     if (!open) return;
     const key = open.key;
     hide.mutate(key, {
-      onError: (e) => toast.error(errorMessage(e, '隐藏失败')),
+      onError: (e) => toast.error(errorMessage(e, t('detail:actions.hideFailed'))),
     });
     close();
     setForwardOpen(false);
-    toast('已隐藏', {
-      description: '该条目不会再出现在时间线中。',
-      action: { label: '撤销', onClick: () => unhide.mutate(key) },
+    toast(t('detail:actions.hidden'), {
+      description: t('detail:actions.hiddenDescription'),
+      action: { label: t('detail:actions.undoHide'), onClick: () => unhide.mutate(key) },
     });
   };
 
@@ -159,16 +160,16 @@ export function ItemDetailPane() {
       <SheetContent side="right" className="gap-0 p-0 sm:max-w-xl">
         <SheetHeader className="border-b">
           <SheetTitle className="flex items-center gap-2">
-            <Info className="size-4" /> 条目详情
+            <Info className="size-4" /> {t('detail:title')}
           </SheetTitle>
           <SheetDescription>
             {story
-              ? '该 Hacker News 条目的完整信息。'
+              ? t('detail:subtitle.hn')
               : tweet
-                ? '该推文的完整信息。'
+                ? t('detail:subtitle.x')
                 : entry
-                  ? '该文章的完整信息。'
-                  : '该消息的完整信息。'}
+                  ? t('detail:subtitle.rss')
+                  : t('detail:subtitle.telegram')}
           </SheetDescription>
         </SheetHeader>
 
@@ -189,7 +190,7 @@ export function ItemDetailPane() {
               onClick={toggleSaved}
             >
               <Bookmark className={cn('size-4', isSaved && 'fill-current')} />
-              {isSaved ? '已收藏' : '收藏'}
+              {isSaved ? t('detail:actions.saved') : t('detail:actions.save')}
             </Button>
             {/* iOS 的动作行顺序：收藏、评论、转发。有评论时按钮转靛蓝实心。 */}
             <Button
@@ -199,7 +200,7 @@ export function ItemDetailPane() {
               onClick={() => setNoteOpen(true)}
             >
               <MessageSquare className={cn('size-4', currentNote && 'fill-current')} />
-              评论
+              {t('detail:actions.note')}
             </Button>
             <Button
               variant="outline"
@@ -207,7 +208,7 @@ export function ItemDetailPane() {
               className="shrink-0"
               onClick={() => {
                 if (!meta.data?.forward_channel) {
-                  toast.info('请先在设置中配置转发的目标频道。');
+                  toast.info(t('detail:forward.needsForwardChannel'));
                   return;
                 }
                 setForwardComment(undefined);
@@ -215,7 +216,7 @@ export function ItemDetailPane() {
               }}
             >
               <Forward className="size-4" />
-              转发
+              {t('detail:actions.forward')}
             </Button>
           </div>
         )}
@@ -225,7 +226,9 @@ export function ItemDetailPane() {
           {open && <ItemDetailBody item={open} annotations={annotations} />}
 
           <div className="space-y-3 p-4">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">链接预览</p>
+            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {t('detail:linkPreview.title')}
+            </p>
             {pending ? (
               <>
                 <CardSkeleton />
@@ -235,20 +238,20 @@ export function ItemDetailPane() {
               </>
             ) : query.isError ? (
               <div className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
-                <p>{errorMessage(query.error, '链接预览加载失败。')}</p>
+                <p>{errorMessage(query.error, t('detail:linkPreview.loadFailed'))}</p>
                 <Button variant="outline" size="sm" onClick={() => query.refetch()}>
-                  重试
+                  {t('retry')}
                 </Button>
               </div>
             ) : previews.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 {story
-                  ? '自荐帖，无外部链接 — 讨论即内容。'
+                  ? t('detail:linkPreview.emptyHn')
                   : tweet
-                    ? '该推文没有外部链接。'
+                    ? t('detail:linkPreview.emptyX')
                     : entry
-                      ? '该条目没有原文链接。'
-                      : '消息中没有链接。'}
+                      ? t('detail:linkPreview.emptyRss')
+                      : t('detail:linkPreview.emptyTelegram')}
               </p>
             ) : (
               previews.map((p, i) => (
@@ -277,22 +280,22 @@ export function ItemDetailPane() {
             >
               <ExternalLink className="size-4" />
               {story
-                ? 'Open comments on Hacker News'
+                ? t('detail:actions.openHn')
                 : tweet
-                  ? 'Open original on X'
+                  ? t('detail:actions.openX')
                   : entry
-                    ? 'Open original article'
-                    : 'Open original in Telegram'}
+                    ? t('detail:actions.openRss')
+                    : t('detail:actions.openTelegram')}
             </a>
             <Button
               variant="outline"
               size="sm"
               className="shrink-0 text-muted-foreground hover:text-destructive"
-              title="从时间线中永久隐藏该条目（所有客户端生效）"
+              title={t('detail:actions.hideTooltip')}
               onClick={hideOpenItem}
             >
               <EyeOff className="size-4" />
-              隐藏
+              {t('detail:actions.hide')}
             </Button>
           </div>
         )}
@@ -311,7 +314,7 @@ export function ItemDetailPane() {
               // 评论已落库；带着它进转发弹窗（在那边再改只影响发出的消息）。
               setNoteOpen(false);
               if (!meta.data?.forward_channel) {
-                toast.info('评论已保存。转发需要先在设置中配置目标频道。');
+                toast.info(t('detail:note.savedNeedsForwardChannel'));
                 return;
               }
               setForwardComment(note);

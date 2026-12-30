@@ -211,6 +211,13 @@ saved or has a note or annotations, so these writes also move the Saved list.
 
 ## Theme and new-content poll
 
+- UI copy lives in `src/locales/{zh,en}/<namespace>.json`, Chinese first. English falls back to
+  Chinese until its file has the key. `lib/openLanguages.ts` decides what readers can get: while it
+  lists only `zh` the UI ignores the system language and Settings hides both language choices.
+  `condenser-language` (`system` / `zh` / `en`) is per device and switching reloads the page, so no
+  cached label survives. 摘要与转发语言 is the server's `content_language` in app meta.
+  `index.html` repeats the resolution inline to set `<html lang>` before paint, with the list filled
+  in by `vite.config.ts`.
 - `lib/theme.tsx` provides light / dark / system (default system), stored in localStorage
   under `condenser-theme`. An inline script in `index.html` sets the class before mount
   to avoid a flash.
@@ -293,9 +300,9 @@ for placement and generated UI exclusions. Related Swift views are noted below.
 | `ChannelAvatar` / `XAvatar` | Proxied avatars with colored initial fallback |
 | `HnGlyph` / `TgGlyph` / `XGlyph` / `RssGlyph` | Matching colored squares (RSS uses em) |
 | `HnFeedRulesMenu` | Future HN admissions (day quota, score floor, peak rank). Server merges one-key PATCHes |
-| `SettingsDialog` | Telegram, theme, unread, 语言, forward channel, Vibe Reader, devices, lock. Only post-gate login via Connect Telegram → `/connect-telegram` |
-| `LanguageOption` | Global 语言 pill, PATCH whole list per toggle |
-| `SegmentedOption` | Settings theme/unread segment, icon above label |
+| `SettingsDialog` | Telegram, theme, unread, 界面语言 + 摘要与转发语言 (once `OPEN_LANGUAGES` has two), 推文过滤语言, forward channel, Vibe Reader, devices, lock. Only post-gate login via Connect Telegram → `/connect-telegram` |
+| `LanguageOption` | 推文过滤语言 pill, PATCH whole list per toggle |
+| `SegmentedOption` | Settings single-choice segment (theme, unread, languages), optional icon above label |
 | `DeviceList` | List and revoke device tokens in Settings |
 | `ConfirmDialog` | Confirm modal with destructive and pending states |
 | `VibeReaderPrompt` | Renders nothing, raises one-time 「开启联动？」 toast on unlinked hello. Only dismissal persists locally |
@@ -431,14 +438,17 @@ for placement and generated UI exclusions. Related Swift views are noted below.
 
 | Module | Purpose |
 |---|---|
-| `api.ts` | Typed fetch (`ApiError`, `errorMessage`) and proxy URLs |
+| `api.ts` | Typed fetch (`ApiError` with the server's `code`, `errorMessage` = copy for that code or the caller's fallback, raw `detail` to the console) and proxy URLs |
 | `types.ts` | Backend JSON mirror |
 | `queryClient.ts` | Query client and global 401 handling |
 | `itemCaches.ts` | All item caches, `patchItem`, `removeItem`, `findItem`, `invalidateItemLists` |
 | `itemDetailPane.tsx` | Open envelope context |
 | `sources.ts` | Source/row labels, URLs (`hnCommentsUrl`, `xTweetUrl`), synthetic X keys, `FEEDBACK_REASONS` |
 | `xUrls.ts` | t.co expansion and shared `xBodyText` for `XCard` and pane |
-| `format.ts` | UTC day keys, dates, `tgMessageUrl`, `channelName`, `compactNumber` |
+| `format.ts` | UTC day keys, dates and numbers in the UI language, `tgMessageUrl`, `channelName`, `compactNumber`, `fullNumber` |
+| `i18n.ts` | i18next setup over `src/locales/`, `t`, `Trans`, `TextKey`, `uiLanguage` (typed by `src/i18next.d.ts`) |
+| `language.ts` / `openLanguages.ts` | Per-device language preference and its resolution / the languages readers can get |
+| `names.ts` | Product names that are never translated |
 | `linkify.tsx` / `extractUrls.ts` | Render links / extract URLs for links and pane |
 | `sanitize.ts` | DOMPurify for HN, RSS and X articles, `proxyImages` |
 | `annotate.ts` | Quote relocation matching Kit `Annotations.swift`, `selectionContext`, `hasNotes` |

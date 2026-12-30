@@ -2,6 +2,7 @@ import { Check } from 'lucide-react';
 
 import { ChannelAvatar } from '@/components/ChannelAvatar';
 import { channelName } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import type { JoinedChannel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -33,13 +34,13 @@ export function BrowseChannelRow({ channel, selected, onToggle }: BrowseChannelR
         {channel.unread > 0 && (
           <span
             className="shrink-0 rounded-full bg-muted px-1.5 text-[11px] tabular-nums text-muted-foreground"
-            title={`${channel.unread} unread on Telegram`}
+            title={t('subscriptions:telegram.unreadOnTelegram', { count: channel.unread })}
           >
             {channel.unread > 999 ? '999+' : channel.unread}
           </span>
         )}
         {channel.subscribed ? (
-          <span className="shrink-0 text-xs text-muted-foreground">Added</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{t('subscriptions:telegram.added')}</span>
         ) : (
           <span
             className={cn(

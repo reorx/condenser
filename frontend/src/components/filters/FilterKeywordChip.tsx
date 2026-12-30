@@ -2,6 +2,7 @@ import { Trash2 } from 'lucide-react';
 
 import { Spinner } from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18n';
 import type { KeywordFilter } from '@/lib/types';
 
 interface FilterKeywordChipProps {
@@ -22,7 +23,7 @@ export function FilterKeywordChip({ filter, deleting, onDelete }: FilterKeywordC
         className="size-6 text-muted-foreground hover:text-destructive"
         disabled={deleting}
         onClick={() => onDelete(filter.id)}
-        aria-label={`Remove keyword ${filter.pattern}`}
+        aria-label={t('filters:removeKeyword', { keyword: filter.pattern })}
       >
         {deleting ? <Spinner className="size-3" /> : <Trash2 className="size-3.5" />}
       </Button>

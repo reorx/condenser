@@ -1,5 +1,6 @@
 import { Loader2, Zap, ZapOff } from 'lucide-react';
 
+import { t } from '@/lib/i18n';
 import { useVibeReaderStatus, type VibeReaderStatusState } from '@/lib/vibeReader';
 
 /**
@@ -40,14 +41,16 @@ export function VibeReaderBadge({ urls }: { urls: readonly string[] }) {
 function describe(state: VibeReaderStatusState, modes?: string[]): string {
   switch (state) {
     case 'queued':
-      return 'Vibe Reader 排队中';
+      return t('timeline:vibeReader.queued');
     case 'extracting':
-      return 'Vibe Reader 正在提取正文';
+      return t('timeline:vibeReader.extracting');
     case 'generating':
-      return 'Vibe Reader 正在生成';
+      return t('timeline:vibeReader.generating');
     case 'done':
-      return modes && modes.length > 0 ? `Vibe Reader 已就绪 · ${modes.join(', ')}` : 'Vibe Reader 已就绪';
+      return modes && modes.length > 0
+        ? t('timeline:vibeReader.doneWithModes', { modes: modes.join(', ') })
+        : t('timeline:vibeReader.done');
     case 'error':
-      return 'Vibe Reader 生成失败';
+      return t('timeline:vibeReader.error');
   }
 }

@@ -1,6 +1,7 @@
 import { Globe } from 'lucide-react';
 
 import { ChannelAvatar } from '@/components/ChannelAvatar';
+import { t } from '@/lib/i18n';
 import type { KeywordFilter } from '@/lib/types';
 
 import { FilterKeywordChip } from './FilterKeywordChip';
@@ -33,7 +34,7 @@ export function FilterGroupSection({ group, onDelete, deletingIds }: FilterGroup
         )}
         <span className="font-medium">{group.title}</span>
         <span className="text-xs text-muted-foreground">
-          {group.filters.length} {group.filters.length === 1 ? 'keyword' : 'keywords'}
+          {t('filters:keywords', { count: group.filters.length })}
         </span>
       </header>
       <ul className="flex flex-wrap gap-1.5">

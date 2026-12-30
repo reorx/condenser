@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
+import { t } from '@/lib/i18n';
 import { AiSummaryBlock, displaySummary } from './AiSummaryBlock';
 
 describe('AiSummaryBlock', () => {
   it('puts the 「AI 摘要」 label before the summary, inside the same block', () => {
     const { container } = render(<AiSummaryBlock summary="文章讲了三件事。" />);
-    const label = screen.getByText('AI 摘要');
+    const label = screen.getByText(t('timeline:card.aiSummary'));
     const text = screen.getByText('文章讲了三件事。');
     // The eye meets "a machine wrote this" first, then the words.
     expect(label.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

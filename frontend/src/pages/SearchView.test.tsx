@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { t } from '@/lib/i18n';
 import { ItemDetailPaneProvider } from '@/lib/itemDetailPane';
 import { SearchView } from '@/pages/SearchView';
 
@@ -57,7 +58,7 @@ function setup(url = '/search', firstStatus = 200) {
   return userEvent.setup();
 }
 
-const box = () => screen.getByRole('textbox', { name: /search/i });
+const box = () => screen.getByRole('textbox', { name: t('search:title') });
 const location = () => new URLSearchParams(screen.getByTestId('location').textContent ?? '');
 const lastCall = () => searchCalls.at(-1);
 const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
@@ -76,8 +77,8 @@ describe('SearchView', () => {
   it('commits once 300ms after the last character and clears back to the prompt', async () => {
     vi.useFakeTimers();
     setup();
-    expect(screen.getByText(/search across telegram/i)).toBeInTheDocument();
-    expect(screen.queryByText(/no matches/i)).not.toBeInTheDocument();
+    expect(screen.getByText(t('search:intro'))).toBeInTheDocument();
+    expect(screen.queryByText(t('search:noMatch'))).not.toBeInTheDocument();
 
     fireEvent.change(box(), { target: { value: '模' } });
     await advance(200);
@@ -89,25 +90,25 @@ describe('SearchView', () => {
     expect(searchCalls.map((p) => p.get('q'))).toEqual(['模型']);
     expect(location().get('q')).toBe('模型');
 
-    fireEvent.click(screen.getByRole('button', { name: /clear search/i }));
+    fireEvent.click(screen.getByRole('button', { name: t('search:clear') }));
     await advance(300);
-    expect(screen.getByText(/search across telegram/i)).toBeInTheDocument();
+    expect(screen.getByText(t('search:intro'))).toBeInTheDocument();
     expect(location().has('q')).toBe(false);
     expect(searchCalls).toHaveLength(1);
   });
 
   it('keeps filters in the request and omits defaults from the share link', async () => {
     const user = setup('/search?q=rust');
-    await user.click(screen.getByRole('button', { name: 'Unread' }));
+    await user.click(screen.getByRole('button', { name: t('search:status.unread') }));
     await waitFor(() => expect(lastCall()?.get('status')).toBe('unread'));
-    await user.click(screen.getByRole('button', { name: 'Newest' }));
+    await user.click(screen.getByRole('button', { name: t('search:sort.newest') }));
     await waitFor(() => expect(lastCall()?.get('sort')).toBe('relevance'));
     expect(lastCall()?.get('status')).toBe('unread');
     expect(location().get('status')).toBe('unread');
     expect(location().get('sort')).toBe('relevance');
 
-    await user.click(screen.getByRole('button', { name: 'All' }));
-    await user.click(screen.getByRole('button', { name: 'Relevance' }));
+    await user.click(screen.getByRole('button', { name: t('search:status.all') }));
+    await user.click(screen.getByRole('button', { name: t('search:sort.relevance') }));
     await waitFor(() => expect(lastCall()?.get('sort')).toBe('recent'));
     expect(lastCall()?.has('status')).toBe(false);
     expect(location().toString()).toBe('q=rust');
@@ -115,7 +116,7 @@ describe('SearchView', () => {
 
   it('sends the selected Telegram channel as channel_id', async () => {
     const user = setup('/search?q=rust');
-    await user.click(screen.getByRole('button', { name: /all sources/i }));
+    await user.click(screen.getByRole('button', { name: t('search:allSources') }));
     await user.click(await screen.findByRole('menuitem', { name: /alpha/i }));
     await waitFor(() => expect(lastCall()?.get('channel_id')).toBe('42'));
     expect(lastCall()?.get('source')).toBe('telegram');
@@ -135,7 +136,7 @@ describe('SearchView', () => {
   ])('restores the scope from /search?q=rust%s', async (scope, source, expectedFeed) => {
     setup(`/search?q=rust${scope}`);
     expect(box()).toHaveValue('rust');
-    await screen.findByText(/no matches/i);
+    await screen.findByText(t('search:noMatch'));
     expect(searchCalls).toHaveLength(1);
     const [request] = searchCalls;
     expect(request.get('q')).toBe('rust');
@@ -146,16 +147,16 @@ describe('SearchView', () => {
 
   it('explains punctuation-only input without offering a retry', async () => {
     setup('/search?q=!!!', 422);
-    expect(await screen.findByText('Nothing searchable in that query.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(await screen.findByText(t('search:unsearchable'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t('retry') })).toBeNull();
   });
 
   it('retries the same search after a server error and shows the empty result', async () => {
     const user = setup('/search?q=rust', 503);
-    expect(await screen.findByText('Search failed.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText(/no matches/i)).toBeInTheDocument();
+    expect(await screen.findByText(t('search:failed'))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t('retry') }));
+    expect(await screen.findByText(t('search:noMatch'))).toBeInTheDocument();
     expect(searchCalls.map((p) => p.get('q'))).toEqual(['rust', 'rust']);
-    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('retry') })).toBeNull();
   });
 });

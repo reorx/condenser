@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { XGlyph } from '@/components/XGlyph';
 import { fullDateLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { isXSyntheticFeed, X_FORYOU_FEED, xFeedLabel } from '@/lib/sources';
 import type { XPushCount, XSubscription } from '@/lib/types';
 
@@ -24,16 +25,16 @@ export function XSubscriptionRow({
   onDelete: () => void;
   busy?: boolean;
 }) {
-  const parts: string[] = [`${sub.tweets} archived`];
-  if (push) parts.push(`pushed ${fullDateLabel(push.at)}`);
-  else parts.push('waiting for the first probe push');
-  if (push?.parse_errors) parts.push(`${push.parse_errors} parse errors`);
+  const parts: string[] = [t('subscriptions:archived', { count: sub.tweets })];
+  if (push) parts.push(t('subscriptions:x.pushed', { when: fullDateLabel(push.at) }));
+  else parts.push(t('subscriptions:x.waitingForPush'));
+  if (push?.parse_errors) parts.push(t('subscriptions:x.parseErrors', { count: push.parse_errors }));
   // Following only, and worth showing: these are the two things X pads the feed
   // with, and a count of 0 where you expected some means a filter stopped working.
-  if (push?.filtered_ads) parts.push(`${push.filtered_ads} 条广告已滤除`);
-  if (push?.filtered_old) parts.push(`${push.filtered_old} 条超期（只存档）`);
+  if (push?.filtered_ads) parts.push(t('subscriptions:x.adsFiltered', { count: push.filtered_ads }));
+  if (push?.filtered_old) parts.push(t('subscriptions:x.oldArchivedOnly', { count: push.filtered_old }));
   // For You only: the global-language ingest filter's work on the last push.
-  if (push?.filtered_lang) parts.push(`${push.filtered_lang} 条外语已滤除`);
+  if (push?.filtered_lang) parts.push(t('subscriptions:x.langFiltered', { count: push.filtered_lang }));
 
   return (
     <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
@@ -64,13 +65,13 @@ export function XSubscriptionRow({
           checked={sub.enabled}
           disabled={busy}
           onCheckedChange={onToggle}
-          aria-label={sub.enabled ? 'Pause this feed' : 'Resume this feed'}
+          aria-label={sub.enabled ? t('subscriptions:pauseFeed') : t('subscriptions:resumeFeed')}
         />
         <Button
           variant="ghost"
           size="icon"
           className="size-8 text-muted-foreground hover:text-destructive"
-          aria-label={`Unsubscribe ${sub.channel_id}`}
+          aria-label={t('subscriptions:unsubscribeNamed', { name: sub.channel_id })}
           onClick={onDelete}
         >
           <Trash2 className="size-4" />

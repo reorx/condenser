@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -22,6 +22,9 @@ vi.stubGlobal(
 );
 
 import { api } from '@/lib/api';
+import { t } from '@/lib/i18n';
+import { LANGUAGE_STORAGE_KEY } from '@/lib/language';
+import { type Language, OPEN_LANGUAGES } from '@/lib/openLanguages';
 import { ThemeProvider } from '@/lib/theme';
 import { UnreadIndicatorProvider } from '@/lib/unreadIndicator';
 import { BRIDGE_NS, PAGE_NS, PROTOCOL_VERSION, listenToBridge, resetForTests } from '@/lib/vibeReader';
@@ -49,6 +52,7 @@ const meta = (languages: string[]) => ({
   backfill_days: 7,
   forward_channel: null,
   languages,
+  content_language: 'zh' as const,
 });
 
 describe('SettingsDialog Telegram section', () => {
@@ -62,7 +66,7 @@ describe('SettingsDialog Telegram section', () => {
     renderDialog();
 
     expect(await screen.findByText('+8613800000000')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /disconnect telegram/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('settings:telegram.disconnect') })).toBeInTheDocument();
   });
 
   // The gate stopped forcing the Telegram login on a multi-source install, so this
@@ -72,9 +76,9 @@ describe('SettingsDialog Telegram section', () => {
     vi.mocked(api.tgStatus).mockResolvedValue({ status: 'unauthorized' });
     renderDialog();
 
-    const link = await screen.findByRole('link', { name: /connect telegram/i });
+    const link = await screen.findByRole('link', { name: t('settings:telegram.connect') });
     expect(link).toHaveAttribute('href', '/connect-telegram');
-    expect(screen.queryByRole('button', { name: /disconnect telegram/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t('settings:telegram.disconnect') })).not.toBeInTheDocument();
   });
 });
 
@@ -88,7 +92,7 @@ describe('SettingsDialog 语言 section', () => {
     vi.mocked(api.getAppMeta).mockResolvedValue(meta(['zh']));
     renderDialog();
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: 'English' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: t('languageName.en') }));
 
     await waitFor(() => expect(api.patchAppMeta).toHaveBeenCalledWith({ languages: ['zh', 'en'] }));
   });
@@ -97,7 +101,7 @@ describe('SettingsDialog 语言 section', () => {
     vi.mocked(api.getAppMeta).mockResolvedValue(meta(['zh', 'en']));
     renderDialog();
 
-    await userEvent.click(await screen.findByRole('checkbox', { name: '中文' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: t('languageName.zh') }));
 
     await waitFor(() => expect(api.patchAppMeta).toHaveBeenCalledWith({ languages: ['en'] }));
   });
@@ -107,8 +111,8 @@ describe('SettingsDialog 语言 section', () => {
     renderDialog();
 
     // findBy + checked waits out the app-meta fetch (all pills start unchecked)
-    expect(await screen.findByRole('checkbox', { name: '日本語', checked: true })).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: '中文' })).toHaveAttribute('aria-checked', 'false');
+    expect(await screen.findByRole('checkbox', { name: t('languageName.ja'), checked: true })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: t('languageName.zh') })).toHaveAttribute('aria-checked', 'false');
   });
 });
 
@@ -142,8 +146,8 @@ describe('SettingsDialog Vibe Reader section', () => {
 
   it('says no extension was detected and keeps the switch disabled', async () => {
     renderDialog();
-    expect(await screen.findByText('未检测到扩展')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Vibe Reader 联动' })).toBeDisabled();
+    expect(await screen.findByText(t('settings:vibeReader.notDetected'))).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: t('settings:vibeReader.switchLabel') })).toBeDisabled();
   });
 
   // The switch only asks; the extension answers with vibe-reader:link. Until it
@@ -151,8 +155,8 @@ describe('SettingsDialog Vibe Reader section', () => {
   it('mirrors the bridge and asks the extension to flip the link', async () => {
     renderDialog();
     fromBridge({ type: 'vibe-reader:hello', linked: false });
-    expect(await screen.findByText('已连接 · 联动关闭')).toBeInTheDocument();
-    const sw = screen.getByRole('switch', { name: 'Vibe Reader 联动' });
+    expect(await screen.findByText(t('settings:vibeReader.unlinked'))).toBeInTheDocument();
+    const sw = screen.getByRole('switch', { name: t('settings:vibeReader.switchLabel') });
     expect(sw).toBeEnabled();
 
     await userEvent.click(sw);
@@ -160,23 +164,68 @@ describe('SettingsDialog Vibe Reader section', () => {
     expect(sw).toHaveAttribute('aria-checked', 'false');
 
     fromBridge({ type: 'vibe-reader:link', linked: true });
-    expect(await screen.findByText('已连接 · 联动开启')).toBeInTheDocument();
+    expect(await screen.findByText(t('settings:vibeReader.linked'))).toBeInTheDocument();
     expect(sw).toHaveAttribute('aria-checked', 'true');
   });
 
   it('goes back to "no extension" when the sidepanel closes — not to a phantom version mismatch', async () => {
     renderDialog();
     fromBridge({ type: 'vibe-reader:hello', linked: true });
-    expect(await screen.findByText('已连接 · 联动开启')).toBeInTheDocument();
+    expect(await screen.findByText(t('settings:vibeReader.linked'))).toBeInTheDocument();
     fromBridge({ type: 'vibe-reader:bye' });
-    expect(await screen.findByText('未检测到扩展')).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Vibe Reader 联动' })).toBeDisabled();
+    expect(await screen.findByText(t('settings:vibeReader.notDetected'))).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: t('settings:vibeReader.switchLabel') })).toBeDisabled();
   });
 
   it('names a protocol mismatch instead of offering a switch that cannot work', async () => {
     renderDialog();
     fromBridge({ type: 'vibe-reader:hello', linked: true, v: PROTOCOL_VERSION + 1 });
-    expect(await screen.findByText(`已连接 · 协议版本不匹配 (v${PROTOCOL_VERSION + 1})`)).toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'Vibe Reader 联动' })).toBeDisabled();
+    expect(await screen.findByText(t('settings:vibeReader.versionMismatch', { version: PROTOCOL_VERSION + 1 }))).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: t('settings:vibeReader.switchLabel') })).toBeDisabled();
+  });
+});
+
+describe('SettingsDialog display and content language', () => {
+  const open = OPEN_LANGUAGES as Language[];
+  const closed = [...open];
+  const reload = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+    vi.mocked(api.getAppMeta).mockResolvedValue(meta([]));
+    vi.stubGlobal('location', { ...window.location, reload });
+  });
+
+  afterEach(() => {
+    open.splice(0, open.length, ...closed);
+    vi.stubGlobal('location', window.location);
+  });
+
+  it('offers neither while Chinese is the only open language', () => {
+    open.splice(0, open.length, 'zh');
+    renderDialog();
+    expect(screen.queryByText(t('settings:displayLanguage.title'))).toBeNull();
+    expect(screen.queryByText(t('settings:contentLanguage.title'))).toBeNull();
+    expect(screen.getByText(t('settings:tweetLanguage.title'))).toBeInTheDocument();
+  });
+
+  it('stores the display language on this device and reloads', async () => {
+    open.splice(0, open.length, 'zh', 'en');
+    renderDialog();
+    const section = screen.getByText(t('settings:displayLanguage.title')).parentElement!;
+    await userEvent.click(within(section).getByRole('button', { name: t('languageName.en') }));
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe('en');
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('saves the content language on the server', async () => {
+    open.splice(0, open.length, 'zh', 'en');
+    vi.mocked(api.patchAppMeta).mockResolvedValue(meta([]));
+    renderDialog();
+    const section = screen.getByText(t('settings:contentLanguage.title')).parentElement!;
+    await userEvent.click(within(section).getByRole('button', { name: t('languageName.en') }));
+    expect(api.patchAppMeta).toHaveBeenCalledWith({ content_language: 'en' });
+    expect(reload).not.toHaveBeenCalled();
   });
 });

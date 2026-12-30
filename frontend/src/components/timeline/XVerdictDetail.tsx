@@ -4,34 +4,35 @@
 // tweets voted, how close each one was, and the score they produced. That trail
 // is the whole reason Phase 4 badges instead of hiding: a verdict you can audit
 // is one you can learn to trust (or catch being wrong and correct with a thumb).
+import { t, type TextKey } from '@/lib/i18n';
 import { xTweetUrl } from '@/lib/sources';
 import type { XVerdict, XVerdictChannel, XVerdictMeta, XVerdictNeighbor } from '@/lib/types';
 
-const VERDICT_LABEL: Record<XVerdict, string> = {
-  positive: '推荐',
-  neutral: '中性',
-  negative: '可能不感兴趣',
+const VERDICT_LABEL: Record<XVerdict, TextKey> = {
+  positive: 'detail:verdict.overall.positive',
+  neutral: 'detail:verdict.overall.neutral',
+  negative: 'detail:verdict.overall.negative',
 };
 
 // The channels in the reader's terms. Keyed by the backend's channel letters; an
 // unknown key (a future channel) degrades to the letter rather than hiding the row.
-const CHANNEL_LABEL: Record<string, string> = {
-  a: '作者记录',
-  b: '话题相似',
-  c: '内容属性',
-  d: '词面特征',
+const CHANNEL_LABEL: Record<string, TextKey> = {
+  a: 'detail:verdict.signal.author',
+  b: 'detail:verdict.signal.topic',
+  c: 'detail:verdict.signal.attributes',
+  d: 'detail:verdict.signal.words',
 };
 
-const VOTE_LABEL: Record<XVerdict, string> = {
-  positive: '判正',
-  neutral: '中性',
-  negative: '判负',
+const VOTE_LABEL: Record<XVerdict, TextKey> = {
+  positive: 'detail:verdict.vote.positive',
+  neutral: 'detail:verdict.vote.neutral',
+  negative: 'detail:verdict.vote.negative',
 };
 
 // The two ways the judge declines to commit, in the reader's terms.
-const REASON_LABEL: Record<string, string> = {
-  out_of_domain: '与你标注过的内容都不相似，不作判断',
-  no_text: '没有可判断的文本',
+const REASON_LABEL: Record<string, TextKey> = {
+  out_of_domain: 'detail:verdict.reason.outOfDomain',
+  no_text: 'detail:verdict.reason.noText',
 };
 
 const LABEL_MARK: Record<XVerdictNeighbor['label'], string> = {
@@ -49,7 +50,7 @@ function NeighborRow({ neighbor }: { neighbor: XVerdictNeighbor }) {
         target="_blank"
         rel="noreferrer"
         className="truncate hover:underline"
-        title={`${neighbor.tweet_id} · 距离 ${neighbor.distance}`}
+        title={t('detail:verdict.neighborTooltip', { id: neighbor.tweet_id, distance: neighbor.distance })}
       >
         {neighbor.handle ? `@${neighbor.handle}` : neighbor.tweet_id}
       </a>
@@ -63,7 +64,11 @@ function evidenceLine(channel: XVerdictChannel): string | null {
   // and your record with it; channel B's neighbours are rendered above from the
   // meta's top level, so its row is just the vote.
   if (channel.handle) {
-    return `@${channel.handle} · 你踩过 ${channel.down ?? 0} 次，赞过 ${channel.up ?? 0} 次`;
+    return t('detail:verdict.authorHistory', {
+      handle: channel.handle,
+      less: channel.down ?? 0,
+      more: channel.up ?? 0,
+    });
   }
   const pairs = channel.tokens ?? channel.flags ?? [];
   if (pairs.length === 0) return null;
@@ -72,16 +77,17 @@ function evidenceLine(channel: XVerdictChannel): string | null {
 
 function ChannelRow({ channelKey, channel }: { channelKey: string; channel: XVerdictChannel }) {
   const evidence = evidenceLine(channel);
+  const signalKey = CHANNEL_LABEL[channelKey];
   return (
     <li>
       <div className="flex items-center gap-2">
-        <span>{CHANNEL_LABEL[channelKey] ?? channelKey}</span>
+        <span>{signalKey ? t(signalKey) : channelKey}</span>
         {channel.verdict && (
           <span className={channel.verdict === 'negative' ? 'text-destructive' : 'text-muted-foreground'}>
-            {VOTE_LABEL[channel.verdict]}
+            {t(VOTE_LABEL[channel.verdict])}
           </span>
         )}
-        {channel.shadow && <span className="text-muted-foreground">影子（不参与投票）</span>}
+        {channel.shadow && <span className="text-muted-foreground">{t('detail:verdict.observing')}</span>}
         <span className="ml-auto shrink-0 text-muted-foreground tabular-nums">{channel.score.toFixed(2)}</span>
       </div>
       {evidence && <div className="truncate text-xs text-muted-foreground">{evidence}</div>}
@@ -96,21 +102,23 @@ interface Props {
 
 export function XVerdictDetail({ verdict, meta }: Props) {
   const neighbors = meta?.neighbors ?? [];
-  const reason = meta?.reason ? REASON_LABEL[meta.reason] : null;
+  const reasonKey = meta?.reason ? REASON_LABEL[meta.reason] : null;
   const channels = Object.entries(meta?.channels ?? {});
 
   return (
     <div className="space-y-1">
       <div>
-        {VERDICT_LABEL[verdict]}
+        {t(VERDICT_LABEL[verdict])}
         {typeof meta?.score === 'number' && (
-          <span className="ml-1.5 text-muted-foreground tabular-nums">score {meta.score.toFixed(2)}</span>
+          <span className="ml-1.5 text-muted-foreground tabular-nums">
+            {t('detail:verdict.score', { score: meta.score.toFixed(2) })}
+          </span>
         )}
       </div>
-      {reason && <div className="text-muted-foreground">{reason}</div>}
+      {reasonKey && <div className="text-muted-foreground">{t(reasonKey)}</div>}
       {neighbors.length > 0 && (
         <>
-          <div className="text-muted-foreground">依据（你标注过的最近邻）：</div>
+          <div className="text-muted-foreground">{t('detail:verdict.neighborsTitle')}</div>
           <ul className="space-y-0.5">
             {neighbors.map((neighbor) => (
               <NeighborRow key={neighbor.tweet_id} neighbor={neighbor} />
@@ -120,7 +128,7 @@ export function XVerdictDetail({ verdict, meta }: Props) {
       )}
       {channels.length > 0 && (
         <>
-          <div className="text-muted-foreground">各通道投票：</div>
+          <div className="text-muted-foreground">{t('detail:verdict.signalsTitle')}</div>
           <ul className="space-y-0.5">
             {channels.map(([key, channel]) => (
               <ChannelRow key={key} channelKey={key} channel={channel} />

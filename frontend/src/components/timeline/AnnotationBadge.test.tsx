@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
+import { t } from '@/lib/i18n';
 import type { ItemAnnotation, TimelineItem } from '@/lib/types';
 
 import { AnnotationBadge } from './AnnotationBadge';
@@ -30,8 +31,8 @@ describe('AnnotationBadge', () => {
 
   it('marks an item carrying a note or a highlight', () => {
     render(<AnnotationBadge item={makeItem({ note: '想法' })} />);
-    expect(screen.getByLabelText('有评论或高亮')).toBeInTheDocument();
+    expect(screen.getByLabelText(t('timeline:card.hasNotes'))).toBeInTheDocument();
     render(<AnnotationBadge item={makeItem({ annotations: [highlight] })} />);
-    expect(screen.getAllByLabelText('有评论或高亮')).toHaveLength(2);
+    expect(screen.getAllByLabelText(t('timeline:card.hasNotes'))).toHaveLength(2);
   });
 });

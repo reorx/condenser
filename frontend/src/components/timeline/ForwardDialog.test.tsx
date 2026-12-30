@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { t } from '@/lib/i18n';
 import type { ForwardResult, TimelineItem } from '@/lib/types';
 
 vi.mock('@/lib/api', () => ({
@@ -47,9 +48,9 @@ describe('ForwardDialog', () => {
 
   it('shows the hint copy and both actions', () => {
     renderDialog();
-    expect(screen.getByText(/写上自己的看法/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '取消' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '确认转发' })).toBeInTheDocument();
+    expect(screen.getByText(t('detail:forward.descriptionTelegram'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('cancel') })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('detail:forward.confirm') })).toBeInTheDocument();
   });
 
   it('sends the trimmed comment and closes with a toast on success', async () => {
@@ -57,8 +58,8 @@ describe('ForwardDialog', () => {
     const { onOpenChange } = renderDialog();
     const user = userEvent.setup();
 
-    await user.type(screen.getByPlaceholderText(/留空则原样转发/), '值得一读');
-    await user.click(screen.getByRole('button', { name: '确认转发' }));
+    await user.type(screen.getByPlaceholderText(t('detail:forward.captionPlaceholderTelegram')), '值得一读');
+    await user.click(screen.getByRole('button', { name: t('detail:forward.confirm') }));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(forwardItem).toHaveBeenCalledWith('tg:1:2', '值得一读');
@@ -69,7 +70,7 @@ describe('ForwardDialog', () => {
     forwardItem.mockResolvedValue(ok('forward'));
     const { onOpenChange } = renderDialog();
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '确认转发' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t('detail:forward.confirm') }));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(forwardItem).toHaveBeenCalledWith('tg:1:2', undefined);
@@ -80,8 +81,8 @@ describe('ForwardDialog', () => {
     renderDialog();
     const user = userEvent.setup();
 
-    await user.type(screen.getByPlaceholderText(/留空则原样转发/), '   ');
-    await user.click(screen.getByRole('button', { name: '确认转发' }));
+    await user.type(screen.getByPlaceholderText(t('detail:forward.captionPlaceholderTelegram')), '   ');
+    await user.click(screen.getByRole('button', { name: t('detail:forward.confirm') }));
 
     await waitFor(() => expect(forwardItem).toHaveBeenCalledWith('tg:1:2', undefined));
   });
@@ -89,7 +90,7 @@ describe('ForwardDialog', () => {
   it('cancel closes without calling the API', async () => {
     const { onOpenChange } = renderDialog();
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '取消' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t('cancel') }));
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(forwardItem).not.toHaveBeenCalled();
@@ -101,10 +102,10 @@ describe('ForwardDialog', () => {
     const user = userEvent.setup();
 
     // "留空则原样转发" would be a lie: HN has no Telegram original to forward.
-    expect(screen.getByPlaceholderText(/留空则只发标题和链接/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(t('detail:forward.captionPlaceholderOther'))).toBeInTheDocument();
 
-    await user.type(screen.getByPlaceholderText(/留空则只发标题和链接/), '值得一读');
-    await user.click(screen.getByRole('button', { name: '确认转发' }));
+    await user.type(screen.getByPlaceholderText(t('detail:forward.captionPlaceholderOther')), '值得一读');
+    await user.click(screen.getByRole('button', { name: t('detail:forward.confirm') }));
 
     await waitFor(() => expect(forwardItem).toHaveBeenCalledWith('hn:101', '值得一读'));
   });

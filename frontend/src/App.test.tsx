@@ -9,6 +9,7 @@ vi.stubGlobal(
   vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }),
 );
 
+import { t } from '@/lib/i18n';
 import { ThemeProvider } from '@/lib/theme';
 import { UnreadIndicatorProvider } from '@/lib/unreadIndicator';
 
@@ -64,29 +65,29 @@ function setup(path = '/') {
   );
 }
 
-const wall = () => screen.queryByText('Connect Telegram');
-const shell = () => screen.queryByRole('link', { name: /subscriptions/i });
+const wall = () => screen.queryByText(t('auth:telegram.phoneTitle'));
+const shell = () => screen.queryByRole('link', { name: t('shell:nav.subscriptions') });
 
 describe('auth gate — the Telegram login is a wall only for a Telegram-only install', () => {
   it('walls off a fresh install (no subscriptions at all)', async () => {
     stubFetch({ sources: [] });
     setup();
 
-    expect(await screen.findByText('Connect Telegram')).toBeInTheDocument();
+    expect(await screen.findByText(t('auth:telegram.phoneTitle'))).toBeInTheDocument();
   });
 
   it('walls off an install whose only source is Telegram', async () => {
     stubFetch({ sources: TG_SOURCES });
     setup();
 
-    expect(await screen.findByText('Connect Telegram')).toBeInTheDocument();
+    expect(await screen.findByText(t('auth:telegram.phoneTitle'))).toBeInTheDocument();
   });
 
   it('lets an HN-only install read, with no Telegram session', async () => {
     stubFetch({ sources: HN_SOURCES });
     setup();
 
-    expect(await screen.findByRole('link', { name: /subscriptions/i })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: t('shell:nav.subscriptions') })).toBeInTheDocument();
     expect(wall()).not.toBeInTheDocument();
   });
 
@@ -106,7 +107,7 @@ describe('auth gate — the Telegram login is a wall only for a Telegram-only in
     stubFetch({ sources: [] });
     setup('/authorize');
 
-    expect(await screen.findByRole('heading', { name: /authorize device/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t('auth:authorize.title') })).toBeInTheDocument();
     expect(wall()).not.toBeInTheDocument();
   });
 
@@ -114,14 +115,14 @@ describe('auth gate — the Telegram login is a wall only for a Telegram-only in
     stubFetch({ sources: HN_SOURCES });
     setup('/connect-telegram');
 
-    expect(await screen.findByText('Connect Telegram')).toBeInTheDocument();
+    expect(await screen.findByText(t('auth:telegram.phoneTitle'))).toBeInTheDocument();
   });
 
   it('redirects /connect-telegram home once Telegram is connected', async () => {
     stubFetch({ tg: { status: 'authorized', phone: '+1' }, sources: HN_SOURCES });
     setup('/connect-telegram');
 
-    expect(await screen.findByRole('link', { name: /subscriptions/i })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: t('shell:nav.subscriptions') })).toBeInTheDocument();
     expect(wall()).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 import { MessageSquareText } from 'lucide-react';
 
 import { hasNotes } from '@/lib/annotate';
+import { t } from '@/lib/i18n';
 import type { TimelineItem } from '@/lib/types';
 
 /**
@@ -13,8 +14,8 @@ export function AnnotationBadge({ item }: { item: TimelineItem }) {
   if (!hasNotes(item)) return null;
   return (
     <span
-      title="有评论或高亮"
-      aria-label="有评论或高亮"
+      title={t('timeline:card.hasNotes')}
+      aria-label={t('timeline:card.hasNotes')}
       className="inline-flex shrink-0 items-center text-indigo-500/80 dark:text-indigo-400/80"
     >
       <MessageSquareText className="size-3.5" />

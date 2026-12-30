@@ -12,6 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { hnFeedRules } from '@/hooks/useHnFeedRules';
 import { api, errorMessage } from '@/lib/api';
 import { fullDateLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import type { HnStatus } from '@/lib/types';
 
 /** The Hacker News block on the Subscriptions page: Front Page subscribe/unsubscribe,
@@ -33,20 +34,20 @@ export function HackerNewsSection() {
   const subscribe = useMutation({
     mutationFn: api.hnSubscribe,
     onSuccess: () => {
-      toast.success('Hacker News Front Page subscribed — sampling starts now');
+      toast.success(t('subscriptions:hn.subscribed'));
       invalidate();
     },
-    onError: (e) => toast.error(errorMessage(e, 'Could not subscribe')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:subscribeFailed'))),
   });
   const setEnabled = useMutation({
     mutationFn: api.hnSetEnabled,
-    onError: (e) => toast.error(errorMessage(e, 'Could not update')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:updateFailed'))),
     onSettled: invalidate,
   });
   const unsubscribe = useMutation({
     mutationFn: api.hnUnsubscribe,
-    onSuccess: () => toast.success('Unsubscribed — archived stories are kept'),
-    onError: (e) => toast.error(errorMessage(e, 'Could not unsubscribe')),
+    onSuccess: () => toast.success(t('subscriptions:hn.unsubscribed')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:unsubscribeFailed'))),
     onSettled: invalidate,
   });
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -55,13 +56,9 @@ export function HackerNewsSection() {
     <section>
       <div className="flex items-start justify-between gap-3 px-4 py-3 sm:px-5">
         <div>
-          <p className="text-xs text-muted-foreground">
-            每日首页 story 采样存档 —— 订阅后才开始采集，官方 API 无历史，订阅一天才有一天的数据。
-          </p>
+          <p className="text-xs text-muted-foreground">{t('subscriptions:hn.description')}</p>
           {status && !status.source_enabled && (
-            <p className="mt-1 text-xs text-destructive">
-              服务端已禁用 HN 信源（CONDENSER_HN_ENABLED=false），采样不会运行。
-            </p>
+            <p className="mt-1 text-xs text-destructive">{t('subscriptions:hn.disabled')}</p>
           )}
         </div>
         {status && !status.subscribed && (
@@ -73,7 +70,7 @@ export function HackerNewsSection() {
             onClick={() => subscribe.mutate()}
           >
             {subscribe.isPending ? <Spinner className="size-4" /> : <Plus className="size-4" />}
-            Add Front Page
+            {t('subscriptions:hn.add')}
           </Button>
         )}
       </div>
@@ -86,7 +83,7 @@ export function HackerNewsSection() {
         <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
           <HnGlyph className="size-9 shrink-0 rounded-full text-base" />
           <div className="min-w-0">
-            <div className="truncate text-sm font-medium">Front Page</div>
+            <div className="truncate text-sm font-medium">{t('subscriptions:hn.frontPage')}</div>
             <HnStatusLine status={status} />
           </div>
           <div className="ml-auto flex items-center gap-2">
@@ -94,13 +91,13 @@ export function HackerNewsSection() {
             <Switch
               checked={status.enabled}
               onCheckedChange={(enabled) => setEnabled.mutate(enabled)}
-              aria-label={status.enabled ? 'Pause sampling' : 'Resume sampling'}
+              aria-label={status.enabled ? t('subscriptions:hn.pause') : t('subscriptions:hn.resume')}
             />
             <Button
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-destructive"
-              aria-label="Unsubscribe Hacker News"
+              aria-label={t('subscriptions:hn.unsubscribe')}
               onClick={() => setConfirmOpen(true)}
             >
               <Trash2 className="size-4" />
@@ -112,10 +109,10 @@ export function HackerNewsSection() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Unsubscribe from Hacker News?"
-        description="采样停止，已存档的 story 保留。重新订阅即可恢复采集。"
+        title={t('subscriptions:hn.unsubscribeTitle')}
+        description={t('subscriptions:hn.unsubscribeDescription')}
         destructive
-        confirmLabel="Unsubscribe"
+        confirmLabel={t('subscriptions:unsubscribe')}
         pending={unsubscribe.isPending}
         onConfirm={() => unsubscribe.mutate(undefined, { onSuccess: () => setConfirmOpen(false) })}
       />
@@ -125,10 +122,13 @@ export function HackerNewsSection() {
 
 /** One-line sampling summary under the feed name (archive size, last poll, backfill/error state). */
 function HnStatusLine({ status }: { status: HnStatus }) {
-  const parts: string[] = [`${status.stories_total} archived`, `${status.stories_today} today`];
-  if (status.last_poll_at) parts.push(`sampled ${fullDateLabel(status.last_poll_at)}`);
+  const parts: string[] = [
+    t('subscriptions:archived', { count: status.stories_total }),
+    t('subscriptions:hn.today', { count: status.stories_today }),
+  ];
+  if (status.last_poll_at) parts.push(t('subscriptions:hn.lastFetched', { when: fullDateLabel(status.last_poll_at) }));
   if (status.backfill_pending_days.length > 0)
-    parts.push(`backfill pending: ${status.backfill_pending_days.length} days`);
+    parts.push(t('subscriptions:hn.backfillPending', { count: status.backfill_pending_days.length }));
   return (
     <div className="truncate text-xs text-muted-foreground">
       {parts.join(' · ')}

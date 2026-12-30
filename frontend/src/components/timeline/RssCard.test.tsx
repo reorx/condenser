@@ -9,6 +9,7 @@ vi.mock('@/lib/api', () => ({
   errorMessage: (_e: unknown, fallback: string) => fallback,
 }));
 
+import { t } from '@/lib/i18n';
 import { api } from '@/lib/api';
 import { ItemDetailPaneProvider, useItemDetailPane } from '@/lib/itemDetailPane';
 import { UnreadIndicatorProvider } from '@/lib/unreadIndicator';
@@ -100,7 +101,7 @@ describe('RssCard', () => {
     expect(screen.getByText('这篇文章讲了三件事。')).toBeInTheDocument();
     // The label leads the block (iOS `AiSummaryBlock`), under the title.
     const title = screen.getByRole('link', { name: 'An entry' });
-    const label = screen.getByText('AI 摘要');
+    const label = screen.getByText(t('timeline:card.aiSummary'));
     const summary = screen.getByText('这篇文章讲了三件事。');
     expect(title.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(label.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -110,7 +111,7 @@ describe('RssCard', () => {
 
   it('falls back to the excerpt when the summary is only whitespace', () => {
     wrap(<RssCard item={makeItem({ summary: '  \n' })} />);
-    expect(screen.queryByText('AI 摘要')).toBeNull();
+    expect(screen.queryByText(t('timeline:card.aiSummary'))).toBeNull();
     expect(screen.getByText('the feed body')).toBeInTheDocument();
   });
 
@@ -119,14 +120,14 @@ describe('RssCard', () => {
     // here — what arrives is prose the backend already stripped.
     wrap(<RssCard item={makeItem()} />);
     expect(screen.getByText('the feed body')).toBeInTheDocument();
-    expect(screen.queryByText('AI 摘要')).toBeNull();
+    expect(screen.queryByText(t('timeline:card.aiSummary'))).toBeNull();
   });
 
   it('does not offer 查看全文 for a body that already fits', () => {
     // content_truncated is the server saying "this is the whole thing"; an entry
     // over it would open a pane to reveal nothing new.
     wrap(<RssCard item={makeItem()} />);
-    expect(screen.queryByRole('button', { name: '查看全文' })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('timeline:card.readFullText') })).toBeNull();
   });
 
   it('opens the detail pane on 查看全文 instead of expanding in place', async () => {
@@ -138,7 +139,7 @@ describe('RssCard', () => {
         <OpenProbe />
       </ItemDetailPaneProvider>,
     );
-    await userEvent.setup().click(screen.getByRole('button', { name: '查看全文' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t('timeline:card.readFullText') }));
 
     expect(screen.getByTestId('open-key')).toHaveTextContent('rss:77');
     expect(api.rssEntry).not.toHaveBeenCalled();
@@ -148,7 +149,7 @@ describe('RssCard', () => {
     // A summary replaces the excerpt entirely, so without this button an entry
     // with one has no path from the card to what the feed actually said.
     wrap(<RssCard item={makeItem({ summary: '摘要。' })} />);
-    expect(screen.getByRole('button', { name: '查看全文' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('timeline:card.readFullText') })).toBeInTheDocument();
   });
 
   it('renders a plain title when the entry has no link', () => {
@@ -159,6 +160,6 @@ describe('RssCard', () => {
 
   it('opens entry details from the time', () => {
     wrap(<RssCard item={makeItem()} />);
-    expect(screen.getByRole('button', { name: 'Open entry details' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('timeline:card.openArticleDetails') })).toBeInTheDocument();
   });
 });

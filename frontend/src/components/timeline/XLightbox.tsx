@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react';
 
 import { previewImageUrl } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import type { XMediaItem } from '@/lib/types';
 
 interface XLightboxProps {
@@ -48,7 +49,7 @@ export function XLightbox({ items, index, onIndexChange, onClose }: XLightboxPro
         type="button"
         onClick={onClose}
         className="absolute top-3 right-3 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
-        aria-label="Close"
+        aria-label={t('close')}
       >
         <X className="size-5" />
       </button>
@@ -61,7 +62,7 @@ export function XLightbox({ items, index, onIndexChange, onClose }: XLightboxPro
             onIndexChange((index - 1 + count) % count);
           }}
           className="absolute left-2 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white sm:left-4"
-          aria-label="Previous"
+          aria-label={t('previous')}
         >
           <ChevronLeft className="size-7" />
         </button>
@@ -85,7 +86,7 @@ export function XLightbox({ items, index, onIndexChange, onClose }: XLightboxPro
             onIndexChange((index + 1) % count);
           }}
           className="absolute right-2 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white sm:right-4"
-          aria-label="Next"
+          aria-label={t('next')}
         >
           <ChevronRight className="size-7" />
         </button>
@@ -100,7 +101,7 @@ export function XLightbox({ items, index, onIndexChange, onClose }: XLightboxPro
           className="absolute bottom-14 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/90 hover:bg-white/20"
         >
           <ExternalLink className="size-3.5" />
-          Open video
+          {t('timeline:media.openVideo')}
         </a>
       )}
 

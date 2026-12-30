@@ -10,6 +10,7 @@ import { useNewContent } from '@/hooks/useNewContent';
 import { useScrollToRead } from '@/hooks/useScrollToRead';
 import { useChannelLabels, useSubscriptions } from '@/hooks/useSubscriptions';
 import { dayKey } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import type { Source, TimelineItem } from '@/lib/types';
 import type { TimelineQuery } from '@/hooks/useTimeline';
 
@@ -106,9 +107,9 @@ export function Timeline({
   if (query.isError) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
-        <p>Failed to load the timeline.</p>
+        <p>{t('timeline:loadFailed')}</p>
         <Button variant="outline" size="sm" onClick={() => query.refetch()}>
-          Retry
+          {t('retry')}
         </Button>
       </div>
     );
@@ -118,7 +119,7 @@ export function Timeline({
     return (
       <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
         <Inbox className="size-8" />
-        <p className="text-sm">{emptyLabel ?? 'No messages here yet.'}</p>
+        <p className="text-sm">{emptyLabel ?? t('timeline:empty')}</p>
       </div>
     );
   }
@@ -137,7 +138,7 @@ export function Timeline({
           className="fixed top-14 left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground shadow-lg transition hover:bg-primary/90 md:top-3 md:left-[calc(50%+8rem)]"
         >
           <ArrowUp className="size-4" />
-          {newCount} new message{newCount > 1 ? 's' : ''}
+          {t('timeline:newItems', { count: newCount })}
         </button>
       )}
       {groups.map((g) => (
@@ -150,7 +151,7 @@ export function Timeline({
           <Spinner className="text-muted-foreground" />
         </div>
       )}
-      {!query.hasNextPage && <p className="py-8 text-center text-xs text-muted-foreground">End of timeline</p>}
+      {!query.hasNextPage && <p className="py-8 text-center text-xs text-muted-foreground">{t('timeline:end')}</p>}
     </div>
   );
 }

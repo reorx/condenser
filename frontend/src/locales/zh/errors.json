@@ -1,0 +1,14 @@
+{
+  "telegram_unauthorized": "telegram not authorized",
+  "telegram_rate_limited": "rate limited by telegram",
+  "forward_target_missing": "forward target channel not configured",
+  "item_not_found": "item not found",
+  "source_disabled": "source is disabled by server config",
+  "subscription_not_found": "subscription not found",
+  "invalid_password": "Incorrect password",
+  "keyword_empty": "Keyword is empty",
+  "query_empty": "query contains nothing searchable",
+  "search_unavailable": "this SQLite build has no FTS5",
+  "invalid_feed_url": "feed url must be an http(s) URL",
+  "invalid_handle": "invalid x handle"
+}

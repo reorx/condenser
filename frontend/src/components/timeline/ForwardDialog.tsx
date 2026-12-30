@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { patchItem } from '@/lib/itemCaches';
 import type { TimelineItem } from '@/lib/types';
 
@@ -39,22 +40,22 @@ export function ForwardDialog({ open, onOpenChange, item, initialComment }: Forw
     onSuccess: (res) => {
       setComment('');
       onOpenChange(false);
-      const openAction = { label: '打开', onClick: () => window.open(res.link, '_blank') };
+      const openAction = { label: t('detail:forward.open'), onClick: () => window.open(res.link, '_blank') };
       // recorded=false：消息发出去了，但服务端没能落下那行记录（依然 200 —— 重试会发
       // 第二条）。此时角标不能亮：它下一次刷新就会无声熄灭，评论也不在 /forwards 里。
       if (res.recorded === false) {
-        toast.warning('已发送，但本地转发记录保存失败', { action: openAction });
+        toast.warning(t('detail:forward.sentNotRecorded'), { action: openAction });
         return;
       }
       // 服务端已经落了一行记录（schema v17）：角标立刻亮，转发列表下次打开是新的。
       // 这个 patch 只会把 false 改成 true，所以不需要回滚 —— 发送已经成功了。
       patchItem(qc, item.key, { forwarded_by_me: true });
       void qc.invalidateQueries({ queryKey: ['forwards'] });
-      toast.success(res.mode === 'quote' ? '已发布带评论的新消息' : '已转发到你的频道', {
+      toast.success(res.mode === 'quote' ? t('detail:forward.sentWithCaption') : t('detail:forward.sent'), {
         action: openAction,
       });
     },
-    onError: (e) => toast.error(errorMessage(e, '转发失败')),
+    onError: (e) => toast.error(errorMessage(e, t('detail:forward.failed'))),
   });
 
   return (
@@ -70,11 +71,9 @@ export function ForwardDialog({ open, onOpenChange, item, initialComment }: Forw
     >
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>转发到我的频道</DialogTitle>
+          <DialogTitle>{t('detail:forward.title')}</DialogTitle>
           <DialogDescription>
-            {isTelegram
-              ? '写上自己的看法会通过文字 + 链接引用的形式发布新消息。'
-              : '写上自己的看法会和标题、链接一起发布成一条新消息。'}
+            {isTelegram ? t('detail:forward.descriptionTelegram') : t('detail:forward.descriptionOther')}
           </DialogDescription>
         </DialogHeader>
 
@@ -82,15 +81,17 @@ export function ForwardDialog({ open, onOpenChange, item, initialComment }: Forw
           <Textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder={isTelegram ? '留空则原样转发…' : '留空则只发标题和链接…'}
+            placeholder={
+              isTelegram ? t('detail:forward.captionPlaceholderTelegram') : t('detail:forward.captionPlaceholderOther')
+            }
             autoFocus
           />
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={forward.isPending}>
-              取消
+              {t('cancel')}
             </Button>
             <Button onClick={() => forward.mutate()} disabled={forward.isPending}>
-              {forward.isPending ? <Spinner /> : '确认转发'}
+              {forward.isPending ? <Spinner /> : t('detail:forward.confirm')}
             </Button>
           </div>
         </div>

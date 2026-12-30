@@ -2,6 +2,7 @@ import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-q
 import { toast } from 'sonner';
 
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import type { Source, SourceGroup, SourceSub, Subscription, TimelineItem, TimelinePage } from '@/lib/types';
 
 export interface BulkReadArgs {
@@ -83,8 +84,8 @@ export function useBulkRead() {
       // can't be counted optimistically, so we let the onSettled refetch correct it.
       if (!args.before_date) zeroUnread(qc, args);
     },
-    onError: (e) => toast.error(errorMessage(e, 'Could not mark read')),
-    onSuccess: () => toast.success('Marked as read'),
+    onError: (e) => toast.error(errorMessage(e, t('timeline:markRead.failed'))),
+    onSuccess: () => toast.success(t('timeline:markRead.done')),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['subscriptions'] });
       qc.invalidateQueries({ queryKey: ['sources'] });

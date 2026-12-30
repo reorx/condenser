@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import type { HnDisplayMode, HnFeedConfig, SourceGroup } from '@/lib/types';
 
 /** Which stories reach the timeline. Three independent knobs on one config blob:
@@ -30,34 +31,14 @@ export type HnFeedRules = {
   maxPeakRank: number; // 0 = off
 };
 
-type Option<T> = { value: T; label: string };
-
-export const HN_DISPLAY_MODES: Option<HnDisplayMode>[] = [
-  { value: 'top10', label: 'Top 10' },
-  { value: 'top20', label: 'Top 20' },
-  { value: 'half', label: 'Top half' },
-  { value: 'all', label: 'All' },
-];
-
-export const HN_MIN_SCORES: Option<number>[] = [
-  { value: 0, label: 'No minimum' },
-  { value: 30, label: '≥ 30' },
-  { value: 50, label: '≥ 50' },
-  { value: 100, label: '≥ 100' },
-  { value: 150, label: '≥ 150' },
-];
-
-export const HN_MAX_PEAK_RANKS: Option<number>[] = [
-  { value: 0, label: 'Any rank' },
-  { value: 10, label: '#10 or better' },
-  { value: 20, label: '#20 or better' },
-  { value: 30, label: '#30 or better' },
-];
+export const HN_DISPLAY_MODES: HnDisplayMode[] = ['top10', 'top20', 'half', 'all'];
+export const HN_MIN_SCORES = [0, 30, 50, 100, 150];
+export const HN_MAX_PEAK_RANKS = [0, 10, 20, 30];
 
 const DEFAULTS: HnFeedRules = { mode: 'top20', minScore: 50, maxPeakRank: 0 };
 
 function asMode(v: unknown): HnDisplayMode {
-  return typeof v === 'string' && HN_DISPLAY_MODES.some((m) => m.value === v) ? (v as HnDisplayMode) : DEFAULTS.mode;
+  return typeof v === 'string' && HN_DISPLAY_MODES.some((m) => m === v) ? (v as HnDisplayMode) : DEFAULTS.mode;
 }
 
 /** A stored floor, or its default. An absent key means "written before the floor
@@ -80,12 +61,16 @@ export function hnFeedRulesOf(sources: SourceGroup[] | undefined): HnFeedRules {
   return hnFeedRules(front?.config);
 }
 
-function labelOf<T>(options: Option<T>[], value: T): string {
-  return options.find((o) => o.value === value)?.label ?? String(value);
+export function hnModeLabel(mode: HnDisplayMode): string {
+  return t(`subscriptions:hnRules.mode.${mode}`);
 }
 
-export function hnModeLabel(mode: HnDisplayMode): string {
-  return labelOf(HN_DISPLAY_MODES, mode);
+export function hnMinScoreLabel(score: number): string {
+  return score === 0 ? t('subscriptions:hnRules.noMinimum') : t('subscriptions:hnRules.scoreAtLeast', { score });
+}
+
+export function hnPeakRankLabel(rank: number): string {
+  return rank === 0 ? t('subscriptions:hnRules.anyRank') : t('subscriptions:hnRules.rankOrBetter', { rank });
 }
 
 /** One line naming all three rules — the trigger shows only the day quota, so
@@ -93,10 +78,10 @@ export function hnModeLabel(mode: HnDisplayMode): string {
  *  says "from now on", because that is the one thing about these rules a reader
  *  can get wrong: they decide what is *let in*, not what is *shown*. */
 export function hnRulesSummary(rules: HnFeedRules): string {
-  const parts = [`${hnModeLabel(rules.mode).toLowerCase()} a day`];
-  if (rules.minScore > 0) parts.push(`score ≥ ${rules.minScore}`);
-  if (rules.maxPeakRank > 0) parts.push(`peaked at #${rules.maxPeakRank} or better`);
-  return `What gets let in from now on: ${parts.join(' · ')}. Stories already on the timeline stay.`;
+  const parts: string[] = [t(`subscriptions:hnRules.summary.mode.${rules.mode}`)];
+  if (rules.minScore > 0) parts.push(t('subscriptions:hnRules.summary.minScore', { score: rules.minScore }));
+  if (rules.maxPeakRank > 0) parts.push(t('subscriptions:hnRules.summary.maxPeakRank', { rank: rules.maxPeakRank }));
+  return t('subscriptions:hnRules.summary.sentence', { rules: parts.join(' · ') });
 }
 
 /** PATCH one rule. The server merges into the stored config, so sending a single
@@ -113,6 +98,6 @@ export function useSetHnFeedRules() {
       qc.invalidateQueries({ queryKey: ['timeline-days'] });
       qc.invalidateQueries({ queryKey: ['hn-status'] });
     },
-    onError: (e) => toast.error(errorMessage(e, 'Could not change the story rules')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:hnRules.saveFailed'))),
   });
 }

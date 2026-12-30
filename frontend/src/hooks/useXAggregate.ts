@@ -2,10 +2,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { api, errorMessage } from '@/lib/api';
+import { t, type TextKey } from '@/lib/i18n';
 import { X_FOLLOWING_FEED } from '@/lib/sources';
 import type { XAggregateMode } from '@/lib/types';
 
-type ModeOption = { value: XAggregateMode; label: string; hint: string };
+type ModeOption = { value: XAggregateMode; labelKey: TextKey; hintKey: TextKey };
 
 /** How much of a synthetic feed reaches the aggregate timeline.
  *
@@ -20,14 +21,18 @@ type ModeOption = { value: XAggregateMode; label: string; hint: string };
  *  (~100-200/day, all from accounts you picked by hand) and it is never judged, so
  *  「只进推荐的」 would silently hide the whole feed. */
 const FORYOU_MODES: ModeOption[] = [
-  { value: 'none', label: '不进主时间线', hint: '只在 X 视图里看 For You' },
-  { value: 'positive', label: '只进推荐的', hint: '判定为「推荐」的推文并入 All / Unread' },
-  { value: 'all', label: '全部并入', hint: '整个 For You 并入主时间线' },
+  { value: 'none', labelKey: 'subscriptions:xAggregate.none', hintKey: 'subscriptions:xAggregate.hint.forYouNone' },
+  {
+    value: 'positive',
+    labelKey: 'subscriptions:xAggregate.positive',
+    hintKey: 'subscriptions:xAggregate.hint.forYouPositive',
+  },
+  { value: 'all', labelKey: 'subscriptions:xAggregate.all', hintKey: 'subscriptions:xAggregate.hint.forYouAll' },
 ];
 
 const FOLLOWING_MODES: ModeOption[] = [
-  { value: 'none', label: '不进主时间线', hint: '只在 X 视图里看 Following' },
-  { value: 'all', label: '全部并入', hint: '关注的人发的都并入主时间线' },
+  { value: 'none', labelKey: 'subscriptions:xAggregate.none', hintKey: 'subscriptions:xAggregate.hint.followingNone' },
+  { value: 'all', labelKey: 'subscriptions:xAggregate.all', hintKey: 'subscriptions:xAggregate.hint.followingAll' },
 ];
 
 export function xAggregateModes(feed: string): ModeOption[] {
@@ -35,7 +40,8 @@ export function xAggregateModes(feed: string): ModeOption[] {
 }
 
 export function xAggregateLabel(feed: string, mode: XAggregateMode): string {
-  return xAggregateModes(feed).find((m) => m.value === mode)?.label ?? mode;
+  const option = xAggregateModes(feed).find((m) => m.value === mode);
+  return option ? t(option.labelKey) : mode;
 }
 
 /** PATCH a feed's aggregate mode. The admitted set is query-time on the backend,
@@ -51,6 +57,6 @@ export function useSetXAggregate(feed: string) {
       qc.invalidateQueries({ queryKey: ['timeline'] });
       qc.invalidateQueries({ queryKey: ['timeline-days'] });
     },
-    onError: (e) => toast.error(errorMessage(e, '没能修改并入主时间线的方式')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:xAggregate.saveFailed'))),
   });
 }

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { channelName } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import type { Subscription } from '@/lib/types';
 
 import { ChannelPickerOption } from './ChannelPickerOption';
@@ -46,7 +47,7 @@ export function ChannelPicker({ subs, selected, onSelect }: ChannelPickerProps) 
               <span className="truncate">{channelName(selectedSub)}</span>
             </span>
           ) : (
-            <span className="text-muted-foreground">Select a channel…</span>
+            <span className="text-muted-foreground">{t('filters:picker.select')}</span>
           )}
           <ChevronsUpDown className="size-4 opacity-60" />
         </Button>
@@ -66,14 +67,14 @@ export function ChannelPicker({ subs, selected, onSelect }: ChannelPickerProps) 
               autoFocus
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search channels…"
+              placeholder={t('filters:picker.search')}
               className="pl-8"
             />
           </div>
         </div>
         <div className="max-h-64 overflow-y-auto p-1">
           {filtered.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No channels match.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{t('filters:picker.noMatch')}</p>
           ) : (
             filtered.map((s) => (
               <ChannelPickerOption

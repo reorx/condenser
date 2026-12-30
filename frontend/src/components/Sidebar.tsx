@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { VibeReaderDot } from '@/components/VibeReaderDot';
 import { useCollapsedSources } from '@/hooks/useCollapsedSources';
 import { useSources } from '@/hooks/useSources';
+import { t } from '@/lib/i18n';
+import { APP_NAME } from '@/lib/names';
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { data: sources } = useSources();
@@ -31,39 +33,39 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col gap-4 p-3">
       <div className="flex items-center gap-2 px-1.5 pt-1">
         <Sparkles className="size-5 text-amber-500" />
-        <span className="font-semibold tracking-tight">Condenser</span>
+        <span className="font-semibold tracking-tight">{APP_NAME}</span>
       </div>
 
       <nav className="flex flex-col gap-0.5">
         <NavLink to="/" end className={navLinkClass({ isActive: unreadActive })} onClick={onNavigate}>
           <Sparkles className="size-4" />
-          Unread
+          {t('shell:nav.unread')}
           <UnreadBadge count={totalUnread} />
         </NavLink>
         <NavLink to="/?all=1" className={navLinkClass({ isActive: allActive })} onClick={onNavigate}>
           <Inbox className="size-4" />
-          All
+          {t('shell:nav.all')}
         </NavLink>
         <NavLink to="/saved" className={navLinkClass} onClick={onNavigate}>
           <Bookmark className="size-4" />
-          Saved
+          {t('shell:nav.saved')}
         </NavLink>
         {/* 转发记录紧跟 Saved：两个都是「我对这条做过什么」的档案，一个是收藏，一个是发布。 */}
         <NavLink to="/forwards" className={navLinkClass} onClick={onNavigate}>
           <Repeat2 className="size-4" />
-          Forwards
+          {t('shell:nav.forwardLog')}
         </NavLink>
         <NavLink to="/search" className={navLinkClass} onClick={onNavigate}>
           <Search className="size-4" />
-          Search
+          {t('shell:nav.search')}
         </NavLink>
         <NavLink to="/filters" className={navLinkClass} onClick={onNavigate}>
           <Filter className="size-4" />
-          Filters
+          {t('shell:nav.filters')}
         </NavLink>
         <NavLink to="/subscriptions" className={navLinkClass} onClick={onNavigate}>
           <Radio className="size-4" />
-          Subscriptions
+          {t('shell:nav.subscriptions')}
         </NavLink>
       </nav>
 
@@ -78,7 +80,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           />
         ))}
         {sources && sources.length === 0 && (
-          <p className="px-2.5 py-1 text-xs text-muted-foreground/70">No subscriptions yet.</p>
+          <p className="px-2.5 py-1 text-xs text-muted-foreground/70">{t('shell:sidebar.noSubscriptions')}</p>
         )}
       </div>
 
@@ -89,7 +91,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         onClick={() => setSettingsOpen(true)}
       >
         <Settings className="size-4" />
-        Settings
+        {t('shell:nav.settings')}
         <VibeReaderDot className="ml-auto" />
       </Button>
 

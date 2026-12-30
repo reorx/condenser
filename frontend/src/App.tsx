@@ -15,13 +15,14 @@ import { SearchView } from '@/pages/SearchView';
 import { SubscriptionsView } from '@/pages/SubscriptionsView';
 import { TgLogin } from '@/pages/TgLogin';
 import { TimelineView } from '@/pages/TimelineView';
+import { t } from '@/lib/i18n';
 
 function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
       <p className="text-sm text-muted-foreground">{message}</p>
       <Button variant="outline" onClick={onRetry}>
-        Retry
+        {t('retry')}
       </Button>
     </div>
   );
@@ -37,7 +38,7 @@ export default function App() {
 
   if (isError) {
     if (error instanceof ApiError && error.status === 401) return <AppLogin />;
-    return <ErrorScreen message="Cannot reach the server." onRetry={() => refetch()} />;
+    return <ErrorScreen message={t('shell:serverUnreachable')} onRetry={() => refetch()} />;
   }
   if (isPending || !data) return <FullScreenSpinner />;
   // Device authorization only needs the cookie session, not a Telegram login.

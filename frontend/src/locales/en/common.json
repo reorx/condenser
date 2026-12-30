@@ -1,0 +1,13 @@
+{
+  "dateFormat": {
+    "day": "EEE, MMM d",
+    "monthDay": "MMM d",
+    "full": "MMM d, yyyy · HH:mm"
+  },
+  "languageName": {
+    "zh": "中文",
+    "en": "English",
+    "ja": "日本語",
+    "ko": "한국어"
+  }
+}

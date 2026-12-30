@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import type { JoinedChannel } from '@/lib/types';
 
 interface BrowseChannelsDialogProps {
@@ -34,7 +35,7 @@ export function BrowseChannelsDialog({ open, onOpenChange }: BrowseChannelsDialo
       qc.setQueryData(['joined-channels'], data);
       setSelected(new Set());
     },
-    onError: (e) => toast.error(errorMessage(e, 'Could not refresh channels')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:telegram.refreshListFailed'))),
   });
 
   const add = useMutation({
@@ -51,15 +52,15 @@ export function BrowseChannelsDialog({ open, onOpenChange }: BrowseChannelsDialo
       // Drop the added channels from the selection; keep any failures selected for retry.
       setSelected((prev) => new Set([...prev].filter((id) => !addedIds.has(id))));
       if (res.added.length) {
-        toast.success(`Subscribed to ${res.added.length} channel${res.added.length > 1 ? 's' : ''} — backfilling…`);
+        toast.success(t('subscriptions:telegram.subscribedCount', { count: res.added.length }));
       }
       if (res.failed.length) {
-        toast.error(`${res.failed.length} channel${res.failed.length > 1 ? 's' : ''} could not be added`);
+        toast.error(t('subscriptions:telegram.addFailedCount', { count: res.failed.length }));
       } else if (res.added.length) {
         onOpenChange(false);
       }
     },
-    onError: (e) => toast.error(errorMessage(e, 'Could not subscribe')),
+    onError: (e) => toast.error(errorMessage(e, t('subscriptions:subscribeFailed'))),
   });
 
   const filtered = useMemo(() => {
@@ -83,10 +84,8 @@ export function BrowseChannelsDialog({ open, onOpenChange }: BrowseChannelsDialo
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Browse my channels</DialogTitle>
-          <DialogDescription>
-            Pick from the channels your Telegram account already follows, newest activity first.
-          </DialogDescription>
+          <DialogTitle>{t('subscriptions:telegram.browseTitle')}</DialogTitle>
+          <DialogDescription>{t('subscriptions:telegram.browseDescription')}</DialogDescription>
         </DialogHeader>
 
         <div className="flex gap-2">
@@ -95,7 +94,7 @@ export function BrowseChannelsDialog({ open, onOpenChange }: BrowseChannelsDialo
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search channels…"
+              placeholder={t('subscriptions:telegram.searchPlaceholder')}
               className="pl-8"
             />
           </div>
@@ -104,7 +103,7 @@ export function BrowseChannelsDialog({ open, onOpenChange }: BrowseChannelsDialo
             size="icon"
             onClick={() => refresh.mutate()}
             disabled={refresh.isPending}
-            aria-label="Refresh channel list"
+            aria-label={t('subscriptions:telegram.refreshList')}
           >
             {refresh.isPending ? <Spinner /> : <RefreshCw />}
           </Button>
@@ -117,7 +116,9 @@ export function BrowseChannelsDialog({ open, onOpenChange }: BrowseChannelsDialo
             </div>
           ) : filtered.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
-              {(channels ?? []).length === 0 ? 'No channels found on your account.' : 'No channels match your search.'}
+              {(channels ?? []).length === 0
+                ? t('subscriptions:telegram.noJoined')
+                : t('subscriptions:telegram.noMatch')}
             </p>
           ) : (
             <ul className="flex flex-col gap-0.5">
@@ -141,9 +142,9 @@ export function BrowseChannelsDialog({ open, onOpenChange }: BrowseChannelsDialo
           {add.isPending ? (
             <Spinner />
           ) : selected.size > 0 ? (
-            `Add ${selected.size} ${selected.size === 1 ? 'channel' : 'channels'}`
+            t('subscriptions:telegram.addSelectedCount', { count: selected.size })
           ) : (
-            'Add channels'
+            t('subscriptions:telegram.addSelected')
           )}
         </Button>
       </DialogContent>

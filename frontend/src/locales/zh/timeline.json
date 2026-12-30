@@ -1,0 +1,132 @@
+{
+  "unreadCount_other": "{{value}} unread",
+  "markAllRead": "Mark all read",
+  "showAll": "Show all messages",
+  "showUnreadOnly": "Show unread only",
+  "loadFailed": "Failed to load the timeline.",
+  "empty": "No messages here yet.",
+  "emptyUnread": "Nothing unread. You are all caught up.",
+  "newItems_other": "{{count}} new messages",
+  "end": "End of timeline",
+  "calendar": {
+    "filter": "Filter by date",
+    "filtered": "Filtered to {{date}}",
+    "clear": "Clear date"
+  },
+  "channelFilter": {
+    "label": "Filter channels",
+    "labelHidden_other": "Filter channels, {{count}} hidden",
+    "allHidden": "All channels are hidden by the filter."
+  },
+  "markRead": {
+    "done": "Marked as read",
+    "failed": "Could not mark read"
+  },
+  "refresh": {
+    "channelTooltip": "Fetch new posts for this channel",
+    "allTooltip": "Fetch new posts across all channels",
+    "fetched_other": "Fetched {{count}} new posts",
+    "upToDate": "Up to date",
+    "failed": "Could not refresh channel",
+    "fetchedOlder_other": "Fetched {{count}} older posts",
+    "noOlder": "No older posts to fetch",
+    "olderFailed": "Could not fetch older posts",
+    "resetDone_other": "Reset done — re-synced {{count}} posts",
+    "resetFailed": "Could not reset channel",
+    "allStarted_other": "Refreshing {{count}} channels in the background — new posts appear shortly",
+    "allFailed": "Could not start refresh"
+  },
+  "saved": {
+    "title": "Saved",
+    "loadFailed": "Failed to load saved messages.",
+    "empty": "Nothing saved yet. Tap the bookmark on a message to keep it."
+  },
+  "forwardLog": {
+    "title": "Forwards",
+    "loadFailed": "Failed to load forward records.",
+    "empty": "Nothing forwarded yet. Use 转发 in an item's detail pane and it lands here.",
+    "end": "End of records",
+    "noCaption": "原样转发，没有写评论",
+    "openInTelegram": "在 Telegram 里打开这条消息",
+    "delete": "删除这条记录",
+    "noSnapshot": "转发时没有留下条目快照，只保留了这条记录。",
+    "deleteTitle": "删除转发记录？",
+    "deleteDescription": "只删除本地这条记录，频道里已经发出去的那条消息不会被撤回。",
+    "deleteConfirm": "删除记录",
+    "deleted": "已删除转发记录，频道里的消息还在",
+    "deleteFailed": "删除失败"
+  },
+  "card": {
+    "save": "Save",
+    "unsave": "Remove from saved",
+    "readFullText": "查看全文",
+    "fullTextMissing": "未获取到正文",
+    "hasNotes": "有评论或高亮",
+    "forwardedByMe": "已转发到我的频道",
+    "aiSummary": "AI 摘要",
+    "showMore": "more",
+    "showLess": "less",
+    "untitled": "(untitled)",
+    "openMessageDetails": "Open message details",
+    "openStoryDetails": "Open story details",
+    "openTweetDetails": "Open tweet details",
+    "openArticleDetails": "Open entry details",
+    "forwardedMessage": "Forwarded",
+    "retweetedFrom": "Retweeted <handle/>",
+    "unknownAuthor": "Unknown",
+    "job": "Job",
+    "dailyRankTooltip": "Which of the day's slots it took",
+    "points_other": "{{count}} points",
+    "comments_other": "{{count}} comments",
+    "hnTimeTooltip": "{{submitted}} · on front page {{frontPage}}",
+    "rssTimeTooltip": "{{published}} · 时间线位置 {{position}}",
+    "xTimeTooltip": "{{posted}} · seen {{fetched}}",
+    "previewFailed": "Couldn't load a preview for this link."
+  },
+  "media": {
+    "openVideo": "Open video",
+    "type": {
+      "photo": "photo",
+      "document": "document",
+      "poll": "poll",
+      "geo": "geo",
+      "contact": "contact",
+      "file": "file"
+    }
+  },
+  "stats": {
+    "views": "Views",
+    "shares": "Forwards",
+    "customReaction": "custom reaction"
+  },
+  "feedback": {
+    "moreLikeThis": "More like this",
+    "lessLikeThis": "Less like this",
+    "askReason": "为什么？",
+    "skip": "跳过",
+    "reason": {
+      "topic": "不感兴趣",
+      "promo": "广告营销",
+      "ai_slop": "AI Slop",
+      "engagement_farming": "博眼球",
+      "author": "不喜欢作者"
+    }
+  },
+  "verdictBadge": {
+    "label": "Verdict: {{verdict}}",
+    "recommended": "Recommended",
+    "notForYou": "Likely not for you",
+    "closestBoth": "Closest labeled tweets: {{ups}} you liked or saved, {{downs}} you marked down",
+    "closestUps": "Closest labeled tweets: {{ups}} you liked or saved",
+    "closestDowns": "Closest labeled tweets: {{downs}} you marked down",
+    "score": "score {{score}}"
+  },
+  "vibeReader": {
+    "queued": "Vibe Reader 排队中",
+    "extracting": "Vibe Reader 正在提取正文",
+    "generating": "Vibe Reader 正在生成",
+    "done": "Vibe Reader 已就绪",
+    "doneWithModes": "Vibe Reader 已就绪 · {{modes}}",
+    "error": "Vibe Reader 生成失败"
+  }
+}

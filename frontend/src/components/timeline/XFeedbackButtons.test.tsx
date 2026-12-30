@@ -11,8 +11,9 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
+import { t } from '@/lib/i18n';
 import { api } from '@/lib/api';
-import { FEEDBACK_REASONS, FEEDBACK_REASON_LABELS } from '@/lib/sources';
+import { FEEDBACK_REASONS, feedbackReasonLabel } from '@/lib/sources';
 
 import { XFeedbackButtons } from './XFeedbackButtons';
 
@@ -28,9 +29,9 @@ function wrap(ui: ReactNode) {
   };
 }
 
-const up = () => screen.getByLabelText('More like this');
-const down = () => screen.getByLabelText('Less like this');
-const reasonRow = () => screen.queryByText('为什么？');
+const up = () => screen.getByLabelText(t('timeline:feedback.moreLikeThis'));
+const down = () => screen.getByLabelText(t('timeline:feedback.lessLikeThis'));
+const reasonRow = () => screen.queryByText(t('timeline:feedback.askReason'));
 
 describe('XFeedbackButtons', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -87,8 +88,8 @@ describe('XFeedbackButtons', () => {
     expect(reasonRow()).toBeInTheDocument();
     // Derived, not spelled out: a chip added to the taxonomy but not offered here
     // is a value the backend accepts and the reader can never produce.
-    for (const { label } of FEEDBACK_REASONS) {
-      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    for (const { labelKey } of FEEDBACK_REASONS) {
+      expect(screen.getByRole('button', { name: t(labelKey) })).toBeInTheDocument();
     }
   });
 
@@ -102,7 +103,7 @@ describe('XFeedbackButtons', () => {
 
     // Through the label constant, not the string: the wording is cosmetic and has
     // already changed once (钓互动 → 博眼球, 2026-07-27); the value mapping is the contract.
-    await userEvent.click(screen.getByRole('button', { name: FEEDBACK_REASON_LABELS.engagement_farming }));
+    await userEvent.click(screen.getByRole('button', { name: feedbackReasonLabel('engagement_farming') }));
 
     await waitFor(() => expect(api.setFeedback).toHaveBeenLastCalledWith('x:1', 'down', 'engagement_farming'));
   });
@@ -119,7 +120,7 @@ describe('XFeedbackButtons', () => {
     wrap(<XFeedbackButtons itemKey="x:1" feedback={null} />);
     await userEvent.click(down());
 
-    await userEvent.click(screen.getByRole('button', { name: 'AI Slop' }));
+    await userEvent.click(screen.getByRole('button', { name: t('timeline:feedback.reason.ai_slop') }));
 
     await waitFor(() => expect(api.setFeedback).toHaveBeenLastCalledWith('x:1', 'down', 'ai_slop'));
   });
@@ -128,7 +129,7 @@ describe('XFeedbackButtons', () => {
     wrap(<XFeedbackButtons itemKey="x:1" feedback={null} />);
     await userEvent.click(down());
 
-    await userEvent.click(screen.getByRole('button', { name: '不感兴趣' }));
+    await userEvent.click(screen.getByRole('button', { name: t('timeline:feedback.reason.topic') }));
 
     await waitFor(() => expect(reasonRow()).not.toBeInTheDocument());
   });
@@ -137,7 +138,7 @@ describe('XFeedbackButtons', () => {
     wrap(<XFeedbackButtons itemKey="x:1" feedback={null} />);
     await userEvent.click(down());
 
-    await userEvent.click(screen.getByLabelText('跳过'));
+    await userEvent.click(screen.getByLabelText(t('timeline:feedback.skip')));
 
     expect(reasonRow()).not.toBeInTheDocument();
     expect(api.setFeedback).toHaveBeenCalledTimes(1);

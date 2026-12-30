@@ -9,6 +9,7 @@ import { DatedItemRow } from '@/components/timeline/DatedItemRow';
 import { useChannelFilter } from '@/hooks/useChannelFilter';
 import { api } from '@/lib/api';
 import { channelName } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import type { TimelineItem } from '@/lib/types';
 
 export function RecordsView() {
@@ -27,7 +28,7 @@ export function RecordsView() {
     <>
       <PageHeader
         icon={<IconBadge icon={<Bookmark className="size-5 text-amber-500" />} />}
-        title="Saved"
+        title={t('timeline:saved.title')}
         actions={
           showFilter && (
             <ChannelFilter
@@ -49,9 +50,9 @@ export function RecordsView() {
 
       {isError && (
         <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
-          <p>Failed to load saved messages.</p>
+          <p>{t('timeline:saved.loadFailed')}</p>
           <button className="underline" onClick={() => refetch()}>
-            Retry
+            {t('retry')}
           </button>
         </div>
       )}
@@ -59,7 +60,7 @@ export function RecordsView() {
       {data && data.length === 0 && (
         <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
           <Bookmark className="size-8" />
-          <p className="text-sm">Nothing saved yet. Tap the bookmark on a message to keep it.</p>
+          <p className="text-sm">{t('timeline:saved.empty')}</p>
         </div>
       )}
 

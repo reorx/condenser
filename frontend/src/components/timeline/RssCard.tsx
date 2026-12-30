@@ -14,6 +14,7 @@ import { Bookmark } from 'lucide-react';
 import { RssGlyph } from '@/components/RssGlyph';
 import { useSaveToggle } from '@/hooks/useSaveToggle';
 import { fullDateLabel, timeLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { useItemDetailPane } from '@/lib/itemDetailPane';
 import { rssFeedLabel } from '@/lib/sources';
 import { useUnreadIndicator } from '@/lib/unreadIndicator';
@@ -58,7 +59,10 @@ function RssCardImpl({ item, observe, pendingKeys }: Props) {
   const shown = rss.published_at ?? item.datetime;
   const timeTitle =
     rss.published_at && rss.published_at !== item.datetime
-      ? `${fullDateLabel(rss.published_at)} · 时间线位置 ${fullDateLabel(item.datetime)}`
+      ? t('timeline:card.rssTimeTooltip', {
+          published: fullDateLabel(rss.published_at),
+          position: fullDateLabel(item.datetime),
+        })
       : fullDateLabel(item.datetime);
   // 「查看全文」 is offered on the server's word (`content_truncated`) when the card
   // shows the excerpt; a summary hides the excerpt entirely, so with one the entry
@@ -102,7 +106,7 @@ function RssCardImpl({ item, observe, pendingKeys }: Props) {
           type="button"
           onClick={() => openPane(item)}
           title={timeTitle}
-          aria-label="Open entry details"
+          aria-label={t('timeline:card.openArticleDetails')}
           className="shrink-0 cursor-pointer rounded underline-offset-2 transition-colors hover:text-foreground hover:underline"
         >
           <time>{timeLabel(shown)}</time>
@@ -113,7 +117,7 @@ function RssCardImpl({ item, observe, pendingKeys }: Props) {
         <button
           type="button"
           onClick={() => save.mutate({ key: item.key, saved: !item.is_saved })}
-          aria-label={item.is_saved ? 'Remove from saved' : 'Save'}
+          aria-label={item.is_saved ? t('timeline:card.unsave') : t('timeline:card.save')}
           aria-pressed={item.is_saved}
           className={cn(
             'ml-auto shrink-0 rounded p-1 transition-colors hover:bg-accent hover:text-accent-foreground',
@@ -135,7 +139,7 @@ function RssCardImpl({ item, observe, pendingKeys }: Props) {
         </a>
       ) : (
         // A feed that carries the whole post and nothing to point at.
-        <p className="mt-1 text-sm leading-relaxed font-medium break-words">{rss.title || '(untitled)'}</p>
+        <p className="mt-1 text-sm leading-relaxed font-medium break-words">{rss.title || t('timeline:card.untitled')}</p>
       )}
 
       {hasSummary ? (
@@ -155,7 +159,7 @@ function RssCardImpl({ item, observe, pendingKeys }: Props) {
             onClick={() => openPane(item)}
             className="text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
           >
-            查看全文
+            {t('timeline:card.readFullText')}
           </button>
         </div>
       )}

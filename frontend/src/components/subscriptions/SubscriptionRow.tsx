@@ -18,6 +18,7 @@ import { useBulkRead } from '@/hooks/useBulkRead';
 import { useFetchOlder, useRefreshChannel, useResetChannel } from '@/hooks/useRefresh';
 import { useDeleteSubscription, useSetSubscriptionEnabled } from '@/hooks/useSubscriptionMutations';
 import { channelName } from '@/lib/format';
+import { t, Trans } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { Subscription } from '@/lib/types';
 
@@ -47,7 +48,7 @@ export function SubscriptionRow({ sub }: { sub: Subscription }) {
 
       <div className="ml-auto flex items-center gap-2">
         {fetching && <Spinner className="size-3.5 text-muted-foreground" />}
-        {!sub.backfill_done && <span className="text-xs text-amber-500">backfilling…</span>}
+        {!sub.backfill_done && <span className="text-xs text-amber-500">{t('subscriptions:telegram.backfilling')}</span>}
         <Tooltip>
           <TooltipTrigger asChild>
             {/* Wrap in a span so the Trigger's data-state lands here, not on the Switch
@@ -56,57 +57,49 @@ export function SubscriptionRow({ sub }: { sub: Subscription }) {
               <Switch
                 checked={sub.enabled}
                 onCheckedChange={(enabled) => setEnabled.mutate({ channelId: sub.channel_id, enabled })}
-                aria-label={sub.enabled ? 'Disable channel' : 'Enable channel'}
+                aria-label={sub.enabled ? t('subscriptions:telegram.pause') : t('subscriptions:telegram.resume')}
               />
             </span>
           </TooltipTrigger>
           <TooltipContent>
             {sub.enabled ? (
-              <>
-                已启用：实时同步、显示在时间线。
-                <br />
-                点击暂停（历史保留，可随时恢复）
-              </>
+              <Trans i18nKey="subscriptions:telegram.enabledTooltip" />
             ) : (
-              <>
-                已暂停：停止同步、从时间线隐藏。
-                <br />
-                点击恢复同步
-              </>
+              <Trans i18nKey="subscriptions:telegram.pausedTooltip" />
             )}
           </TooltipContent>
         </Tooltip>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-8" aria-label="Channel actions">
+            <Button variant="ghost" size="icon" className="size-8" aria-label={t('subscriptions:telegram.actions')}>
               <MoreVertical className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem disabled={fetching} onClick={() => refresh.mutate(sub.channel_id)}>
               <RefreshCw className={cn(refresh.isPending && 'animate-spin')} />
-              更新数据
+              {t('subscriptions:telegram.refresh')}
             </DropdownMenuItem>
             <DropdownMenuItem
               disabled={fetching}
               onClick={() => fetchOlder.mutate({ channelId: sub.channel_id, count: OLDER_FETCH_COUNT })}
             >
               <History />
-              继续向更早获取（{OLDER_FETCH_COUNT} 条）
+              {t('subscriptions:telegram.fetchOlder', { count: OLDER_FETCH_COUNT })}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => bulkRead.mutate({ channel_id: sub.channel_id })}>
               <CheckCheck />
-              Mark all read
+              {t('subscriptions:telegram.markAllRead')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" disabled={fetching} onClick={() => setResetConfirmOpen(true)}>
               <RotateCcw />
-              重置数据
+              {t('subscriptions:telegram.resetData')}
             </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onClick={() => setConfirmOpen(true)}>
               <Trash2 />
-              Unsubscribe
+              {t('subscriptions:unsubscribe')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -115,20 +108,20 @@ export function SubscriptionRow({ sub }: { sub: Subscription }) {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`Unsubscribe from ${label}?`}
-        description="Already-fetched messages are kept; the channel stops syncing and leaves your timeline. Saved items are never affected."
+        title={t('subscriptions:telegram.unsubscribeTitle', { name: label })}
+        description={t('subscriptions:telegram.unsubscribeDescription')}
         destructive
-        confirmLabel="Unsubscribe"
+        confirmLabel={t('subscriptions:unsubscribe')}
         pending={del.isPending}
         onConfirm={() => del.mutate(sub.channel_id, { onSuccess: () => setConfirmOpen(false) })}
       />
       <ConfirmDialog
         open={resetConfirmOpen}
         onOpenChange={setResetConfirmOpen}
-        title={`重置 ${label} 的数据？`}
-        description="将删除该频道已缓存的全部消息和已读状态，然后重新同步。已保存的内容和关键词过滤规则不受影响。此操作不可撤销。"
+        title={t('subscriptions:telegram.resetTitle', { name: label })}
+        description={t('subscriptions:telegram.resetDescription')}
         destructive
-        confirmLabel="重置数据"
+        confirmLabel={t('subscriptions:telegram.resetData')}
         pending={reset.isPending}
         onConfirm={() => reset.mutate(sub.channel_id, { onSuccess: () => setResetConfirmOpen(false) })}
       />

@@ -1,5 +1,6 @@
 import { Repeat2 } from 'lucide-react';
 
+import { t } from '@/lib/i18n';
 import type { TimelineItem } from '@/lib/types';
 
 /**
@@ -19,8 +20,8 @@ export function ForwardedBadge({ item }: { item: TimelineItem }) {
   if (!item.forwarded_by_me) return null;
   return (
     <span
-      title="已转发到我的频道"
-      aria-label="已转发到我的频道"
+      title={t('timeline:card.forwardedByMe')}
+      aria-label={t('timeline:card.forwardedByMe')}
       className="inline-flex shrink-0 items-center text-muted-foreground/80"
     >
       <Repeat2 className="size-3.5" />

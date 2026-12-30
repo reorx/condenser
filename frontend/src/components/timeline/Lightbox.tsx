@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 import { mediaUrl } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import type { MediaItem } from '@/lib/types';
 
 interface LightboxProps {
@@ -73,7 +74,7 @@ export function Lightbox({ channelId, items, index, onIndexChange, onClose }: Li
         type="button"
         onClick={onClose}
         className="absolute top-3 right-3 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white"
-        aria-label="Close"
+        aria-label={t('close')}
       >
         <X className="size-5" />
       </button>
@@ -86,7 +87,7 @@ export function Lightbox({ channelId, items, index, onIndexChange, onClose }: Li
             onIndexChange((index - 1 + count) % count);
           }}
           className="absolute left-2 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white sm:left-4"
-          aria-label="Previous"
+          aria-label={t('previous')}
         >
           <ChevronLeft className="size-7" />
         </button>
@@ -102,7 +103,7 @@ export function Lightbox({ channelId, items, index, onIndexChange, onClose }: Li
             onIndexChange((index + 1) % count);
           }}
           className="absolute right-2 rounded-full p-2 text-white/80 hover:bg-white/10 hover:text-white sm:right-4"
-          aria-label="Next"
+          aria-label={t('next')}
         >
           <ChevronRight className="size-7" />
         </button>

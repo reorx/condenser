@@ -1,0 +1,34 @@
+{
+  "cancel": "取消",
+  "retry": "重试",
+  "save": "保存",
+  "confirm": "Confirm",
+  "close": "Close",
+  "previous": "Previous",
+  "next": "Next",
+  "showAll": "Show all",
+  "somethingWentWrong": "Something went wrong",
+  "notifications": "Notifications",
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "dateFormat": {
+    "day": "M月d日 EEE",
+    "monthDay": "M月d日",
+    "full": "yyyy年M月d日 · HH:mm"
+  },
+  "languageName": {
+    "zh": "中文",
+    "en": "English",
+    "ja": "日本語",
+    "ko": "한국어"
+  },
+  "channel": {
+    "unknown": "Unknown channel",
+    "numbered": "Channel {{id}}"
+  },
+  "appUpdate": {
+    "title": "发现新版本",
+    "description": "点击更新以加载最新版本",
+    "action": "更新"
+  }
+}

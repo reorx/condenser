@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { toast } from 'sonner';
 
 import { api, errorMessage } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { invalidateItemLists } from '@/lib/itemCaches';
 import type { ForwardRecordPage } from '@/lib/types';
 
@@ -42,8 +43,8 @@ export function useDeleteForward() {
     mutationFn: (id: number) => api.deleteForward(id),
     onSuccess: () => {
       invalidateItemLists(qc);
-      toast.success('已删除转发记录，频道里的消息还在');
+      toast.success(t('timeline:forwardLog.deleted'));
     },
-    onError: (e) => toast.error(errorMessage(e, '删除失败')),
+    onError: (e) => toast.error(errorMessage(e, t('timeline:forwardLog.deleteFailed'))),
   });
 }

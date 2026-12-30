@@ -8,7 +8,7 @@ interface LanguageOptionProps {
   onToggle: () => void;
 }
 
-/** One language checkbox-pill in the Settings 语言 multi-select. */
+/** One language checkbox-pill in the Settings 推文过滤语言 multi-select. */
 export function LanguageOption({ label, selected, onToggle }: LanguageOptionProps) {
   return (
     <button

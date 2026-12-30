@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { t } from '@/lib/i18n';
 import type { TimelineItem, TimelinePage } from '@/lib/types';
 
 vi.mock('@/lib/api', () => ({
@@ -135,23 +136,23 @@ describe('ItemDetailPane', () => {
 
   it('renders the 条目详情 title and the TG item info', async () => {
     renderPane(tgItem);
-    expect(screen.getByText('条目详情')).toBeInTheDocument();
+    expect(screen.getByText(t('detail:title'))).toBeInTheDocument();
     // channel resolved from subscriptions
     expect(await screen.findByText('Tech')).toBeInTheDocument();
     // full publish time is shown
-    expect(screen.getByText(/Jun 1, 2026/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '隐藏' })).toBeInTheDocument();
+    expect(screen.getByText(/2026年6月1日/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t('detail:actions.hide') })).toBeInTheDocument();
   });
 
   it('hide posts the key, drops the item from timeline caches, closes, and offers undo', async () => {
     const qc = renderPane(tgItem);
-    await userEvent.setup().click(screen.getByRole('button', { name: '隐藏' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t('detail:actions.hide') }));
 
     await waitFor(() => expect(api.hideItem).toHaveBeenCalledWith('tg:1:10'));
     const cached = qc.getQueryData<{ pages: TimelinePage[] }>(['timeline', 'all'])!;
     expect(cached.pages[0].items.map((it) => it.key)).toEqual(['hn:101']);
-    await waitFor(() => expect(screen.queryByText('条目详情')).not.toBeInTheDocument());
-    expect(toast).toHaveBeenCalledWith('已隐藏', expect.objectContaining({ action: expect.anything() }));
+    await waitFor(() => expect(screen.queryByText(t('detail:title'))).not.toBeInTheDocument());
+    expect(toast).toHaveBeenCalledWith(t('detail:actions.hidden'), expect.objectContaining({ action: expect.anything() }));
   });
 
   it('renders HN story details and hides by story key', async () => {
@@ -159,7 +160,7 @@ describe('ItemDetailPane', () => {
     expect(screen.getByText('alice')).toBeInTheDocument();
     expect(screen.getByText(/42/)).toBeInTheDocument();
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '隐藏' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t('detail:actions.hide') }));
     await waitFor(() => expect(api.hideItem).toHaveBeenCalledWith('hn:101'));
   });
 
@@ -167,16 +168,16 @@ describe('ItemDetailPane', () => {
     // Two different instants, and the gap between them is what the story spent
     // earning its slot — the pane is the only place a reader can see it.
     renderPane(hnItem);
-    expect(screen.getByText('上榜时间')).toBeInTheDocument();
-    expect(screen.getByText('入选时间')).toBeInTheDocument();
-    expect(screen.getByText('当日入选第 1 条')).toBeInTheDocument();
+    expect(screen.getByText(t('detail:label.frontPageAt'))).toBeInTheDocument();
+    expect(screen.getByText(t('detail:label.includedAt'))).toBeInTheDocument();
+    expect(screen.getByText(t('detail:value.dailyRank', { rank: 1 }))).toBeInTheDocument();
   });
 
   it('omits the admission row for a story that was never admitted', async () => {
     // Search reaches these; the archive timestamp is all they have.
     renderPane({ ...hnItem, hn: { ...hnItem.hn!, qualified_at: null, day_rank: null } });
-    expect(screen.getByText('上榜时间')).toBeInTheDocument();
-    expect(screen.queryByText('入选时间')).not.toBeInTheDocument();
+    expect(screen.getByText(t('detail:label.frontPageAt'))).toBeInTheDocument();
+    expect(screen.queryByText(t('detail:label.includedAt'))).not.toBeInTheDocument();
   });
 
   it('shows the AI summary of a story once — the body block, not an info row too — and nothing without one', async () => {
@@ -184,21 +185,21 @@ describe('ItemDetailPane', () => {
     // `getByText` throws on a second match: the same words twice in one drawer
     // is what the info row used to cause.
     expect(screen.getByText('文章讲了 X。讨论认为 Y。')).toBeInTheDocument();
-    expect(screen.getByText('AI 摘要')).toBeInTheDocument();
+    expect(screen.getByText(t('timeline:card.aiSummary'))).toBeInTheDocument();
     cleanup();
     renderPane(hnItem);
-    expect(screen.queryByText('AI 摘要')).not.toBeInTheDocument();
+    expect(screen.queryByText(t('timeline:card.aiSummary'))).not.toBeInTheDocument();
   });
 
   it('saves by key and flips the label, then unsaves on a second click', async () => {
     renderPane(hnItem);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: '收藏' }));
+    await user.click(screen.getByRole('button', { name: t('detail:actions.save') }));
     await waitFor(() => expect(api.saveRecord).toHaveBeenCalledWith('hn:101'));
 
     // The context holds a snapshot, so the pane mirrors its own mutation locally.
-    await user.click(await screen.findByRole('button', { name: '已收藏' }));
+    await user.click(await screen.findByRole('button', { name: t('detail:actions.saved') }));
     await waitFor(() => expect(api.deleteRecord).toHaveBeenCalledWith('hn:101'));
   });
 
@@ -223,22 +224,22 @@ describe('ItemDetailPane', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: '打开' }));
-    await user.click(await screen.findByRole('button', { name: '收藏' }));
-    await screen.findByRole('button', { name: '已收藏' });
+    await user.click(await screen.findByRole('button', { name: t('detail:actions.save') }));
+    await screen.findByRole('button', { name: t('detail:actions.saved') });
 
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: t('close') }));
     await user.click(await screen.findByRole('button', { name: '打开' }));
 
-    expect(await screen.findByRole('button', { name: '收藏' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: t('detail:actions.save') })).toBeInTheDocument();
   });
 
   it('offers forward on every source, pointing at Settings when no target is configured', async () => {
     renderPane(hnItem);
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '转发' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: t('detail:actions.forward') }));
 
     await waitFor(() => expect(toast.info).toHaveBeenCalled());
-    expect(screen.queryByText('转发到我的频道')).not.toBeInTheDocument();
+    expect(screen.queryByText(t('detail:forward.title'))).not.toBeInTheDocument();
   });
 
   it('opens the forward dialog for a non-TG item once a target channel exists', async () => {
@@ -249,8 +250,8 @@ describe('ItemDetailPane', () => {
     });
     renderPane(hnItem);
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: '转发' }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: t('detail:actions.forward') }));
 
-    expect(await screen.findByText('转发到我的频道')).toBeInTheDocument();
+    expect(await screen.findByText(t('detail:forward.title'))).toBeInTheDocument();
   });
 });

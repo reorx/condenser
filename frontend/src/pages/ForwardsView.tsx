@@ -6,6 +6,7 @@ import { IconBadge, PageHeader } from '@/components/PageHeader';
 import { Spinner } from '@/components/Spinner';
 import { useForwards } from '@/hooks/useForwards';
 import { useInfiniteScrollSentinel } from '@/hooks/useInfiniteScrollSentinel';
+import { t } from '@/lib/i18n';
 
 /**
  * The forward log: which items I published into my own channel, and what I wrote
@@ -13,8 +14,7 @@ import { useInfiniteScrollSentinel } from '@/hooks/useInfiniteScrollSentinel';
  *
  * No channel filter, unlike Saved. This list is ordered by *record* — a row
  * belongs to one act of forwarding rather than to a channel — and its subject is
- * the comment. Chrome stays English like every other view; the row's own copy is
- * Chinese, like `ForwardDialog` and the detail pane it is written next to.
+ * the comment.
  */
 export function ForwardsView() {
   const query = useForwards();
@@ -24,7 +24,7 @@ export function ForwardsView() {
 
   return (
     <>
-      <PageHeader icon={<IconBadge icon={<Repeat2 className="size-5 text-sky-500" />} />} title="Forwards" />
+      <PageHeader icon={<IconBadge icon={<Repeat2 className="size-5 text-sky-500" />} />} title={t('timeline:forwardLog.title')} />
 
       {query.isPending && (
         <div className="flex justify-center py-16">
@@ -34,9 +34,9 @@ export function ForwardsView() {
 
       {query.isError && (
         <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
-          <p>Failed to load forward records.</p>
+          <p>{t('timeline:forwardLog.loadFailed')}</p>
           <button className="underline" onClick={() => query.refetch()}>
-            Retry
+            {t('retry')}
           </button>
         </div>
       )}
@@ -44,7 +44,7 @@ export function ForwardsView() {
       {query.data && entries.length === 0 && (
         <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
           <Repeat2 className="size-8" />
-          <p className="text-sm">Nothing forwarded yet. Use 转发 in an item&apos;s detail pane and it lands here.</p>
+          <p className="text-sm">{t('timeline:forwardLog.empty')}</p>
         </div>
       )}
 
@@ -61,7 +61,9 @@ export function ForwardsView() {
               <Spinner className="text-muted-foreground" />
             </div>
           )}
-          {!query.hasNextPage && <p className="py-8 text-center text-xs text-muted-foreground">End of records</p>}
+          {!query.hasNextPage && (
+            <p className="py-8 text-center text-xs text-muted-foreground">{t('timeline:forwardLog.end')}</p>
+          )}
         </div>
       )}
     </>

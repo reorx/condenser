@@ -1,0 +1,156 @@
+{
+  "title": "条目详情",
+  "subtitle": {
+    "hn": "该 Hacker News 条目的完整信息。",
+    "x": "该推文的完整信息。",
+    "rss": "该文章的完整信息。",
+    "telegram": "该消息的完整信息。"
+  },
+  "actions": {
+    "save": "收藏",
+    "saved": "已收藏",
+    "saveFailed": "收藏失败",
+    "unsaveFailed": "取消收藏失败",
+    "note": "评论",
+    "forward": "转发",
+    "hide": "隐藏",
+    "hideTooltip": "从时间线中永久隐藏该条目（所有客户端生效）",
+    "hidden": "已隐藏",
+    "hiddenDescription": "该条目不会再出现在时间线中。",
+    "undoHide": "撤销",
+    "hideFailed": "隐藏失败",
+    "openHn": "Open comments on Hacker News",
+    "openX": "Open original on X",
+    "openRss": "Open original article",
+    "openTelegram": "Open original in Telegram"
+  },
+  "linkPreview": {
+    "title": "链接预览",
+    "loadFailed": "链接预览加载失败。",
+    "emptyHn": "自荐帖，无外部链接 — 讨论即内容。",
+    "emptyX": "该推文没有外部链接。",
+    "emptyRss": "该条目没有原文链接。",
+    "emptyTelegram": "消息中没有链接。"
+  },
+  "body": {
+    "loading": "正在加载全文…",
+    "loadFailed": "正文加载失败",
+    "xArticleMissing": "未获取到 article 正文"
+  },
+  "label": {
+    "channel": "频道",
+    "author": "作者",
+    "publishedAt": "发布时间",
+    "editedAt": "编辑时间",
+    "forwardedFrom": "转发自",
+    "media": "媒体",
+    "itemId": "条目 ID",
+    "xSource": "信息源",
+    "fetchedAt": "抓取时间",
+    "engagement": "互动",
+    "retweetedFrom": "转推自",
+    "quotedTweet": "引用",
+    "reply": "回复",
+    "feedback": "反馈",
+    "verdict": "判定",
+    "feed": "订阅源",
+    "feedUrl": "Feed",
+    "sortedAt": "排序时间",
+    "source": "来源",
+    "submittedAt": "提交时间",
+    "frontPageAt": "上榜时间",
+    "includedAt": "入选时间",
+    "popularity": "热度",
+    "rank": "排名",
+    "domain": "域名"
+  },
+  "value": {
+    "unknownSource": "未知来源",
+    "unknownAuthor": "未知",
+    "mediaCount_other": "{{count}} 项",
+    "xForYouSource": "X · For You（算法推荐）",
+    "xLikes_other": "{{value}} 赞",
+    "xRetweets_other": "{{value}} 转推",
+    "xReplies_other": "{{value}} 回复",
+    "isReply": "该推文是一条回复",
+    "feedbackMore": "赞",
+    "feedbackLess": "踩",
+    "untrustedTime": "源站声明的时间不可信，已按抓取时间排列",
+    "job": "(招聘)",
+    "hnPoints_other": "{{count}} 分",
+    "hnComments_other": "{{count}} 条评论",
+    "dailyRank": "当日入选第 {{rank}} 条",
+    "peakRank": "首页峰值 #{{rank}}"
+  },
+  "verdict": {
+    "overall": {
+      "positive": "推荐",
+      "neutral": "中性",
+      "negative": "可能不感兴趣"
+    },
+    "vote": {
+      "positive": "判正",
+      "neutral": "中性",
+      "negative": "判负"
+    },
+    "signal": {
+      "author": "作者记录",
+      "topic": "话题相似",
+      "attributes": "内容属性",
+      "words": "词面特征"
+    },
+    "reason": {
+      "outOfDomain": "与你标注过的内容都不相似，不作判断",
+      "noText": "没有可判断的文本"
+    },
+    "score": "score {{score}}",
+    "neighborTooltip": "{{id}} · 距离 {{distance}}",
+    "neighborsTitle": "依据（你标注过的最近邻）：",
+    "signalsTitle": "各通道投票：",
+    "authorHistory": "@{{handle}} · 你踩过 {{less}} 次，赞过 {{more}} 次",
+    "observing": "影子（不参与投票）"
+  },
+  "note": {
+    "title": "条目评论",
+    "description": "写给自己的看法，保存在这条内容上。",
+    "placeholder": "对这条内容写点什么…",
+    "placeholderExisting": "清空保存 = 删除评论",
+    "saveAndForward": "保存并转发",
+    "saveAndForwardTooltip": "先保存评论，再带着它打开转发",
+    "saveFailed": "保存失败，请重试",
+    "deleteFailed": "删除失败，请重试",
+    "savedNeedsForwardChannel": "评论已保存。转发需要先在设置中配置目标频道。"
+  },
+  "highlight": {
+    "create": "高亮",
+    "createFailed": "高亮失败，请重试",
+    "delete": "删除",
+    "deleteFailed": "删除失败，请重试",
+    "deleteNamed": "删除这条高亮",
+    "unmatchedTitle": "失效的高亮",
+    "unmatchedHint": "原文已变，引文保留"
+  },
+  "highlightNote": {
+    "action": "评论",
+    "title": "高亮评论",
+    "description": "对这段高亮写下你的看法。",
+    "placeholder": "对这段高亮写点什么…",
+    "placeholderExisting": "清空保存 = 删除评论（高亮保留）",
+    "saveFailed": "评论保存失败，请重试",
+    "confirm": "确认"
+  },
+  "forward": {
+    "title": "转发到我的频道",
+    "descriptionTelegram": "写上自己的看法会通过文字 + 链接引用的形式发布新消息。",
+    "descriptionOther": "写上自己的看法会和标题、链接一起发布成一条新消息。",
+    "captionPlaceholderTelegram": "留空则原样转发…",
+    "captionPlaceholderOther": "留空则只发标题和链接…",
+    "confirm": "确认转发",
+    "sentWithCaption": "已发布带评论的新消息",
+    "sent": "已转发到你的频道",
+    "sentNotRecorded": "已发送，但本地转发记录保存失败",
+    "open": "打开",
+    "failed": "转发失败",
+    "needsForwardChannel": "请先在设置中配置转发的目标频道。"
+  }
+}

@@ -7,12 +7,14 @@ import { ItemDetailPane } from '@/components/timeline/ItemDetailPane';
 import { LinkPreviewCard } from '@/components/timeline/LinkPreviewCard';
 import { TimelineDayGroup } from '@/components/timeline/TimelineDayGroup';
 import { XVerdictDetail } from '@/components/timeline/XVerdictDetail';
+import { uiLanguage } from '@/lib/i18n';
 import { ItemDetailPaneProvider } from '@/lib/itemDetailPane';
 import { useTheme } from '@/lib/theme';
 import { useUnreadIndicator } from '@/lib/unreadIndicator';
 import { listenToBridge } from '@/lib/vibeReader';
 import type { XVerdictMeta } from '@/lib/types';
 
+import { togglePreviewLanguage } from './language';
 import { CHANNEL_ID, channelLabels, dayItems, sampleFilterPreview, samplePreviews } from './mocks';
 
 // The ensemble meta shape (plan v2 step 4) — mirrors a real vote-v1 row.
@@ -60,6 +62,9 @@ function Toolbar() {
         className="rounded border px-2 py-1 hover:bg-accent"
       >
         unread: {mode}
+      </button>
+      <button type="button" onClick={togglePreviewLanguage} className="rounded border px-2 py-1 hover:bg-accent">
+        language: {uiLanguage()}
       </button>
     </div>
   );

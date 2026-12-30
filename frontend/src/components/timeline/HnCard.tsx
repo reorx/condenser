@@ -9,9 +9,10 @@ import { Bookmark } from 'lucide-react';
 import { HnGlyph } from '@/components/HnGlyph';
 import { useSaveToggle } from '@/hooks/useSaveToggle';
 import { fullDateLabel, timeLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import { useItemDetailPane } from '@/lib/itemDetailPane';
 import { sanitizeHtml } from '@/lib/sanitize';
-import { hnCommentsUrl } from '@/lib/sources';
+import { hnCommentsUrl, sourceLabel } from '@/lib/sources';
 import { useUnreadIndicator } from '@/lib/unreadIndicator';
 import { cn } from '@/lib/utils';
 import { hnLinkAttrs } from '@/lib/vibeReader';
@@ -57,7 +58,7 @@ function HnSelfText({ text }: { text: string }) {
           onClick={() => setExpanded((v) => !v)}
           className="mt-1 text-xs font-medium text-sky-600 hover:underline dark:text-sky-400"
         >
-          {expanded ? 'less' : 'more'}
+          {expanded ? t('timeline:card.showLess') : t('timeline:card.showMore')}
         </button>
       )}
     </div>
@@ -96,7 +97,10 @@ function HnCardImpl({ item, observe, pendingKeys }: Props) {
   const showPreview = !!preview && !!(preview.title || preview.description || preview.image);
   // Three read states: pending (judged read, sync unconfirmed) > unread > read.
   const isPending = pendingKeys?.has(item.key) ?? false;
-  const timeTitle = `${fullDateLabel(hn.submitted_at ?? item.datetime)} · on front page ${fullDateLabel(item.datetime)}`;
+  const timeTitle = t('timeline:card.hnTimeTooltip', {
+    submitted: fullDateLabel(hn.submitted_at ?? item.datetime),
+    frontPage: fullDateLabel(item.datetime),
+  });
 
   return (
     <article
@@ -126,7 +130,7 @@ function HnCardImpl({ item, observe, pendingKeys }: Props) {
             />
           )}
           <HnGlyph />
-          <span className="font-medium text-foreground/80">Hacker News</span>
+          <span className="font-medium text-foreground/80">{sourceLabel('hn')}</span>
         </div>
         <span aria-hidden>·</span>
         {/* Details-pane entry, matching MessageCard: the visible time is the story's
@@ -135,7 +139,7 @@ function HnCardImpl({ item, observe, pendingKeys }: Props) {
           type="button"
           onClick={() => openPane(item)}
           title={timeTitle}
-          aria-label="Open story details"
+          aria-label={t('timeline:card.openStoryDetails')}
           className="cursor-pointer rounded underline-offset-2 transition-colors hover:text-foreground hover:underline"
         >
           <time>{timeLabel(hn.submitted_at ?? item.datetime)}</time>
@@ -144,12 +148,14 @@ function HnCardImpl({ item, observe, pendingKeys }: Props) {
         <AnnotationBadge item={item} />
         <VibeReaderBadge urls={vrUrls} />
         {isJob && (
-          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tracking-wide uppercase">Job</span>
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium tracking-wide uppercase">
+            {t('timeline:card.job')}
+          </span>
         )}
         <button
           type="button"
           onClick={() => save.mutate({ key: item.key, saved: !item.is_saved })}
-          aria-label={item.is_saved ? 'Remove from saved' : 'Save'}
+          aria-label={item.is_saved ? t('timeline:card.unsave') : t('timeline:card.save')}
           aria-pressed={item.is_saved}
           className={cn(
             'ml-auto rounded p-1 transition-colors hover:bg-accent hover:text-accent-foreground',
@@ -183,16 +189,19 @@ function HnCardImpl({ item, observe, pendingKeys }: Props) {
 
       <div className={cn('mt-1 flex items-center gap-2 text-xs text-muted-foreground', isJob && 'opacity-70')}>
         {hn.day_rank != null && (
-          <span title="Which of the day's slots it took" className="font-medium text-orange-600 dark:text-orange-400">
+          <span
+            title={t('timeline:card.dailyRankTooltip')}
+            className="font-medium text-orange-600 dark:text-orange-400"
+          >
             #{hn.day_rank}
           </span>
         )}
         {!isJob && (
           <>
-            <span>{hn.score} points</span>
+            <span>{t('timeline:card.points', { count: hn.score })}</span>
             <span aria-hidden>·</span>
             <a href={commentsUrl} target="_blank" rel="noreferrer" {...vrAttrs} className="hover:underline">
-              {hn.comments_count} comments
+              {t('timeline:card.comments', { count: hn.comments_count })}
             </a>
           </>
         )}

@@ -13,11 +13,14 @@ import {
   HN_DISPLAY_MODES,
   HN_MAX_PEAK_RANKS,
   HN_MIN_SCORES,
+  hnMinScoreLabel,
   hnModeLabel,
+  hnPeakRankLabel,
   hnRulesSummary,
   useSetHnFeedRules,
   type HnFeedRules,
 } from '@/hooks/useHnFeedRules';
+import { t } from '@/lib/i18n';
 import type { HnFeedConfig } from '@/lib/types';
 
 /** Which HN stories are admitted to the timeline: the day quota plus the two
@@ -48,33 +51,39 @@ export function HnFeedRulesMenu({ rules }: { rules: HnFeedRules }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Let in per day</DropdownMenuLabel>
-        {HN_DISPLAY_MODES.map((m) => (
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {t('subscriptions:hnRules.dailyLimit')}
+        </DropdownMenuLabel>
+        {HN_DISPLAY_MODES.map((mode) => (
           <RuleOption
-            key={m.value}
-            label={m.label}
-            selected={m.value === rules.mode}
-            onSelect={() => patch('display_mode', m.value, rules.mode)}
+            key={mode}
+            label={hnModeLabel(mode)}
+            selected={mode === rules.mode}
+            onSelect={() => patch('display_mode', mode, rules.mode)}
           />
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Minimum score</DropdownMenuLabel>
-        {HN_MIN_SCORES.map((s) => (
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {t('subscriptions:hnRules.minScore')}
+        </DropdownMenuLabel>
+        {HN_MIN_SCORES.map((score) => (
           <RuleOption
-            key={s.value}
-            label={s.label}
-            selected={s.value === rules.minScore}
-            onSelect={() => patch('min_score', s.value, rules.minScore)}
+            key={score}
+            label={hnMinScoreLabel(score)}
+            selected={score === rules.minScore}
+            onSelect={() => patch('min_score', score, rules.minScore)}
           />
         ))}
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-xs text-muted-foreground">Front-page peak rank</DropdownMenuLabel>
-        {HN_MAX_PEAK_RANKS.map((r) => (
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {t('subscriptions:hnRules.maxPeakRank')}
+        </DropdownMenuLabel>
+        {HN_MAX_PEAK_RANKS.map((rank) => (
           <RuleOption
-            key={r.value}
-            label={r.label}
-            selected={r.value === rules.maxPeakRank}
-            onSelect={() => patch('max_peak_rank', r.value, rules.maxPeakRank)}
+            key={rank}
+            label={hnPeakRankLabel(rank)}
+            selected={rank === rules.maxPeakRank}
+            onSelect={() => patch('max_peak_rank', rank, rules.maxPeakRank)}
           />
         ))}
       </DropdownMenuContent>

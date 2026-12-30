@@ -1,0 +1,42 @@
+{
+  "title": "Filters",
+  "description": "Exclude messages by keyword — globally or per channel (whole words; * to widen).",
+  "create": "Create filter",
+  "empty": "No filters yet.",
+  "emptyHint": "Click <b>Create filter</b> to hide messages matching a keyword.",
+  "global": "Global",
+  "keywords_other": "{{count}} keywords",
+  "removeKeyword": "Remove keyword {{keyword}}",
+  "createFailed": "Could not create filter",
+  "removeFailed": "Could not remove filter",
+  "dialog": {
+    "description": "Hide messages that mention the keyword (case-insensitive). English and other spaced words match whole words only; Chinese, Japanese and Korean match anywhere. Add * to match inside words: arc* also hides archive.",
+    "scope": "Scope",
+    "globalHint": "Applies to every channel",
+    "singleChannel": "Single channel",
+    "singleChannelHint": "Applies to one channel",
+    "channel": "Channel",
+    "keyword": "Keyword",
+    "keywordPlaceholder": "e.g. promo, arc*, 广告",
+    "preview": "Preview",
+    "previewFailed": "Preview failed",
+    "createHiding_other": "Create filter (hides {{count}})"
+  },
+  "picker": {
+    "select": "Select a channel…",
+    "search": "Search channels…",
+    "noMatch": "No channels match."
+  },
+  "preview": {
+    "scanning": "Scanning recent messages…",
+    "nothingToScan": "Nothing to scan yet — no cached messages for this scope.",
+    "noMatchGlobal_other": "No matches in the last {{count}} messages across all channels.",
+    "noMatchChannel_other": "No matches in the last {{count}} messages in this channel.",
+    "willHideGlobal_other": "Will hide {{matched}} of the last {{count}} messages across all channels.",
+    "willHideChannel_other": "Will hide {{matched}} of the last {{count}} messages in this channel.",
+    "showing_other": "Showing {{shown}} of {{count}} matches.",
+    "nearMiss_other": "{{count}} messages only contain \"{{keyword}}\" inside a longer word, like \"{{example}}\". They stay visible.",
+    "nearMissMore_other": "{{count}} more messages only contain \"{{keyword}}\" inside a longer word, like \"{{example}}\". They stay visible.",
+    "useSuggestion": "Use <suggestion/>"
+  }
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { t } from '@/lib/i18n';
 import { xAggregateLabel, xAggregateModes } from '@/hooks/useXAggregate';
 import { isXSyntheticFeed, xFeedLabel } from '@/lib/sources';
 
@@ -13,7 +14,7 @@ describe('X aggregate modes', () => {
 
   it('falls back to the raw value for a mode it has no label for', () => {
     expect(xAggregateLabel('following', 'positive')).toBe('positive');
-    expect(xAggregateLabel('foryou', 'positive')).toBe('只进推荐的');
+    expect(xAggregateLabel('foryou', 'positive')).toBe(t('subscriptions:xAggregate.positive'));
   });
 });
 

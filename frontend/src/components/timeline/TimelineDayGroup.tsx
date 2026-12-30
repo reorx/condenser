@@ -1,4 +1,5 @@
 import { dayLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 import type { ReadTarget, TimelineItem } from '@/lib/types';
 
 import { HnCard } from './HnCard';
@@ -37,7 +38,9 @@ export function TimelineDayGroup({ items, labels, observe, pendingKeys }: Timeli
             <MessageCard
               key={it.key}
               item={it}
-              channelLabel={labels.get(it.telegram.channel_id) ?? `Channel ${it.telegram.channel_id}`}
+              channelLabel={
+                labels.get(it.telegram.channel_id) ?? t('channel.numbered', { id: it.telegram.channel_id })
+              }
               observe={observe}
               pendingKeys={pendingKeys}
             />

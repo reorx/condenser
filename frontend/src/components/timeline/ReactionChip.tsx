@@ -1,5 +1,6 @@
 import { SmilePlus } from 'lucide-react';
 
+import { t } from '@/lib/i18n';
 import type { ReactionCount } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -16,7 +17,7 @@ export function ReactionChip({ reaction }: { reaction: ReactionCount }) {
       {reaction.kind === 'emoji' && reaction.emoji ? (
         <span aria-hidden>{reaction.emoji}</span>
       ) : (
-        <SmilePlus className="size-3" aria-label="custom reaction" />
+        <SmilePlus className="size-3" aria-label={t('timeline:stats.customReaction')} />
       )}
       {reaction.count}
     </span>
