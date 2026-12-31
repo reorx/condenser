@@ -234,6 +234,11 @@ saved or has a note or annotations, so these writes also move the Saved list.
   build found in the background raises a persistent 「发现新版本」 toast, and confirming
   activates it and reloads. Checks run hourly and on `visibilitychange`
   (`lib/swUpdate.ts`, wired in `main.tsx` through `virtual:pwa-register`).
+- `/sw.js` is served with `Cache-Control: no-cache` (`SPAStaticFiles` in `condenser/app.py`).
+  Without it Cloudflare keeps the old file for 4 hours after a deploy and installed apps get no
+  prompt. Verified in production on 2026-12-31: repeated requests answer `cf-cache-status:
+  REVALIDATED`. The `max-age=14400` still seen there is Cloudflare's browser TTL, which
+  browsers ignore when they check a service worker for updates.
 - ⚠️ The navigation-fallback denylist (`lib/swDenylist.ts`, pinned by its test) excludes
   `/api`, `/p` and `/pa`. The Mac Catalyst app opens Purifier `/p/…?_pt=` links in the
   system browser, where the PWA's worker lives; without the entry the worker answers with
