@@ -144,3 +144,22 @@ def test_spa_fallback_serves_index_for_client_routes(env, tmp_path, monkeypatch)
             assert r.text == '<html>SPA</html>'
         # unknown /api paths still 404, never index.html
         assert client.get('/api/nonexistent').status_code == 404
+
+
+def test_service_worker_is_never_served_from_a_cache_unchecked(env, tmp_path, monkeypatch):
+    # Without the header Cloudflare kept sw.js for 4 hours, so installed web apps
+    # could not see a new release until it expired.
+    static = tmp_path / 'dist'
+    (static / 'assets').mkdir(parents=True)
+    (static / 'index.html').write_text('<html>SPA</html>')
+    (static / 'sw.js').write_text('// v1')
+    (static / 'assets' / 'app.js').write_text('console.log(1)')
+    monkeypatch.setenv('CONDENSER_STATIC_DIR', str(static))
+
+    with _client() as client:
+        fresh = client.get('/sw.js')
+        assert (fresh.text, fresh.headers['cache-control']) == ('// v1', 'no-cache')
+        unchanged = client.get('/sw.js', headers={'If-None-Match': fresh.headers['etag']})
+        assert (unchanged.status_code, unchanged.headers['cache-control']) == (304, 'no-cache')
+        # hashed bundles stay cacheable
+        assert 'cache-control' not in client.get('/assets/app.js').headers

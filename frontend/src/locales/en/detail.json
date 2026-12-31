@@ -1,1 +1,176 @@
-{}
+{
+  "title": "Item details",
+  "subtitle": {
+    "hn": "Details for this Hacker News story.",
+    "x": "Details for this tweet.",
+    "rss": "Details for this article.",
+    "telegram": "Details for this message."
+  },
+  "actions": {
+    "save": "Save",
+    "saved": "Saved",
+    "saveFailed": "Couldn't save item",
+    "unsaveFailed": "Couldn't unsave item",
+    "note": "Note",
+    "forward": "Forward",
+    "hide": "Hide",
+    "hideTooltip": "Permanently hide this item from your timeline on all devices",
+    "hidden": "Hidden",
+    "hiddenDescription": "This item will be removed from your timeline on all devices.",
+    "undoHide": "Undo",
+    "hideFailed": "Couldn't hide item",
+    "openHn": "Open HN comments",
+    "openX": "Open tweet",
+    "openRss": "Open original",
+    "openTelegram": "Open in Telegram"
+  },
+  "linkPreview": {
+    "title": "Link preview",
+    "loadFailed": "Couldn't load link preview.",
+    "emptyHn": "This story has no external link. View the discussion on Hacker News.",
+    "emptyX": "This tweet has no external link.",
+    "emptyRss": "This article has no original link.",
+    "emptyTelegram": "No links in this message."
+  },
+  "body": {
+    "loading": "Loading full text…",
+    "loadFailed": "Couldn't load full text",
+    "xArticleMissing": "Article body unavailable"
+  },
+  "label": {
+    "channel": "Channel",
+    "author": "Author",
+    "publishedAt": "Published",
+    "editedAt": "Edited",
+    "forwardedFrom": "Forwarded from",
+    "media": "Media",
+    "itemId": "Item ID",
+    "xSource": "Source",
+    "fetchedAt": "Fetched",
+    "engagement": "Stats",
+    "retweetedFrom": "Retweeted from",
+    "quotedTweet": "Quoted tweet",
+    "reply": "Reply",
+    "feedback": "My feedback",
+    "verdict": "Verdict",
+    "feed": "Feed",
+    "feedUrl": "Feed URL",
+    "sortedAt": "Sorted at",
+    "source": "Source",
+    "submittedAt": "Submitted",
+    "frontPageAt": "First on front page",
+    "includedAt": "Included at",
+    "popularity": "Stats",
+    "rank": "Rank",
+    "domain": "Domain"
+  },
+  "value": {
+    "unknownSource": "Unknown source",
+    "unknownAuthor": "Unknown author",
+    "mediaCount_one": "{{count}} item",
+    "mediaCount_other": "{{count}} items",
+    "xForYouSource": "X · For You (recommended)",
+    "xLikes_one": "{{value}} like",
+    "xLikes_other": "{{value}} likes",
+    "xRetweets_one": "{{value}} retweet",
+    "xRetweets_other": "{{value}} retweets",
+    "xReplies_one": "{{value}} reply",
+    "xReplies_other": "{{value}} replies",
+    "isReply": "This tweet is a reply",
+    "feedbackMore": "More like this",
+    "feedbackLess": "Less like this",
+    "untrustedTime": "Publish time unreliable; sorted by fetch time",
+    "job": "(Job)",
+    "hnPoints_one": "{{count}} point",
+    "hnPoints_other": "{{count}} points",
+    "hnComments_one": "{{count}} comment",
+    "hnComments_other": "{{count}} comments",
+    "dailyRank": "Daily #{{rank}}",
+    "peakRank": "Peak rank #{{rank}}"
+  },
+  "verdict": {
+    "overall": {
+      "positive": "Recommended",
+      "neutral": "Neutral",
+      "negative": "Likely not for you"
+    },
+    "vote": {
+      "positive": "Positive",
+      "neutral": "Neutral",
+      "negative": "Negative"
+    },
+    "signal": {
+      "author": "Author history",
+      "topic": "Topic similarity",
+      "attributes": "Content attributes",
+      "words": "Word patterns"
+    },
+    "attribute": {
+      "promo_cta": "Promo / CTA",
+      "engagement_bait": "Engagement bait",
+      "thread_bait": "Thread bait",
+      "ai_slop": "AI explainer tone",
+      "listicle": "Listicle",
+      "emoji_spam": "Emoji spam",
+      "humblebrag": "Humblebrag",
+      "outrage": "Rage bait",
+      "poll_bait": "Poll bait",
+      "giveaway": "Giveaway",
+      "crypto_shill": "Crypto shill",
+      "dropshipping": "Dropshipping"
+    },
+    "reason": {
+      "outOfDomain": "Too far from your labeled or saved tweets to judge",
+      "noText": "No text to judge"
+    },
+    "score": "Score {{score}}",
+    "neighborTooltip": "{{id}} · distance {{distance}}",
+    "neighborsTitle": "Similar tweets used",
+    "signalsTitle": "Signal votes",
+    "authorHistory": "@{{handle}} · Score: {{more}} positive, {{less}} negative",
+    "observing": "Observing (not voting)"
+  },
+  "note": {
+    "title": "My note",
+    "description": "Only visible to you. \"Save & forward\" prefills the caption, which you can edit before posting.",
+    "placeholder": "Write a note…",
+    "placeholderExisting": "Clear and save to delete this note",
+    "saveAndForward": "Save & forward",
+    "saveAndForwardTooltip": "Save the note and prefill it as the forward caption",
+    "saveFailed": "Couldn't save. Please try again.",
+    "deleteFailed": "Couldn't delete. Please try again.",
+    "savedNeedsForwardChannel": "Note saved. Set a forward channel in Settings first."
+  },
+  "highlight": {
+    "create": "Highlight",
+    "createFailed": "Couldn't highlight. Please try again.",
+    "delete": "Delete",
+    "deleteFailed": "Couldn't delete. Please try again.",
+    "deleteNamed": "Delete highlight",
+    "unmatchedTitle": "Unmatched highlights",
+    "unmatchedHint": "Original text changed; quote kept"
+  },
+  "highlightNote": {
+    "action": "Highlight note",
+    "title": "Highlight note",
+    "description": "Only visible to you.",
+    "placeholder": "Add a note to this highlight…",
+    "placeholderExisting": "Clear and save to delete the note and keep the highlight",
+    "saveFailed": "Couldn't save highlight note. Please try again.",
+    "confirm": "Save note"
+  },
+  "forward": {
+    "title": "Forward to channel",
+    "descriptionTelegram": "Your caption is posted with a link to the original message. Leave blank to forward as is.",
+    "descriptionOther": "Your caption appears above the forwarded item and is visible to channel readers.",
+    "captionPlaceholderTelegram": "Caption (optional)",
+    "captionPlaceholderOther": "Caption (optional)",
+    "confirm": "Forward",
+    "sentWithCaption": "Item and caption forwarded to channel",
+    "sent": "Forwarded to channel",
+    "sentNotRecorded": "Sent, but couldn't save forward record",
+    "open": "Open",
+    "failed": "Couldn't forward",
+    "needsForwardChannel": "Set a forward channel in Settings first"
+  }
+}

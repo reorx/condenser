@@ -5,10 +5,16 @@
       "comment" : "系统请求相册写入权限时的说明",
       "extractionState" : "manual",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used only to save generated share images to your Photos library when you choose \"Save Image\" in the share sheet. Condenser never reads or accesses your existing photos."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从分享面板选择「存储图像」时，需要把生成的图片写入相册。Condenser 不会读取你的照片。"
+            "value" : "在分享面板将生成的图片保存到相册时，需要写入权限。Condenser 不会读取你的照片。"
           }
         }
       }

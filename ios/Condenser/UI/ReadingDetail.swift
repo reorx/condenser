@@ -78,7 +78,8 @@ struct ReadingDetail<Avatar: View, Story: View>: View {
                     Text(subtitle)
                         .readingFont(.footnote)
                         .foregroundStyle(Color.feedMetadata)
-                        .lineLimit(1)
+                        // 英文的「转发自 · 日期」一行放不下，换行比截掉日期好
+                        .lineLimit(2)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -53,11 +53,17 @@ class SPAStaticFiles(StaticFiles):
     React Router path (/authorize, /saved, ...) must return the SPA shell instead
     of 404. Unmatched /api paths keep 404ing — this mount sits after the routers,
     so anything reaching it under /api is a genuinely unknown endpoint.
+
+    ``sw.js`` must be revalidated on every fetch: Cloudflare caches ``.js`` for 4 hours
+    when the origin says nothing, which hid new releases from installed web apps.
     """
 
     async def get_response(self, path: str, scope):
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
+            if path == 'sw.js':
+                response.headers['Cache-Control'] = 'no-cache'
+            return response
         except StarletteHTTPException as exc:
             if exc.status_code == 404 and not path.startswith('api/'):
                 return await super().get_response('index.html', scope)

@@ -17,7 +17,7 @@ export function TelegramSection() {
 
   return (
     <section>
-      <div className="flex items-start justify-between gap-3 px-4 py-3 sm:px-5">
+      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between sm:px-5">
         <p className="text-xs text-muted-foreground">{t('subscriptions:telegram.description')}</p>
         <div className="flex shrink-0 gap-2">
           <Button variant="outline" size="sm" onClick={() => setBrowseOpen(true)}>

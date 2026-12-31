@@ -121,7 +121,7 @@ export function SearchView() {
       {committed ? (
         <SearchResults query={query} />
       ) : (
-        <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 px-6 py-24 text-center text-balance text-muted-foreground">
           <Search className="size-8" />
           <p className="text-sm">{t('search:intro')}</p>
         </div>

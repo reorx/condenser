@@ -74,7 +74,7 @@ struct ShareCardView: View {
                     Text(subtitle.string)
                         .readingFont(.caption)
                         .foregroundStyle(ShareStyle.secondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
             }
             Spacer(minLength: 0)

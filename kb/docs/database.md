@@ -38,6 +38,11 @@ deserve care:
 | Full-text search | `search_index` (FTS5 virtual table) |
 | App state & infra | `tg_session`, `devices`, `app_meta`, `link_previews` |
 
+`app_meta` holds single settings and markers as text. `content_language` (`zh` / `en`, absent or
+unknown reads as `zh`, `db.get_content_language()`) is the language of AI summaries and forward
+captions. It is read when each one is written, so a switch leaves existing rows alone. It is not the
+per-device UI language, which the server never stores.
+
 ## Initialization order (`condenser/db.py:init_db`)
 
 `init_db()` initializes telememo tables (+ `is_filtered`), then condenser tables. Two

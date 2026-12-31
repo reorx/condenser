@@ -72,7 +72,7 @@ function LanguageSettings() {
           {OPEN_LANGUAGES.map((language) => (
             <SegmentedOption
               key={language}
-              label={t(`languageName.${language}`)}
+              label={t(`displayLanguageName.${language}`)}
               active={preference === language}
               onClick={() => setLanguagePreference(language)}
             />
@@ -86,7 +86,7 @@ function LanguageSettings() {
           {OPEN_LANGUAGES.map((language) => (
             <SegmentedOption
               key={language}
-              label={t(`languageName.${language}`)}
+              label={t(`displayLanguageName.${language}`)}
               active={(meta.data?.content_language ?? 'zh') === language}
               onClick={() => setContentLanguage.mutate(language)}
             />
@@ -207,7 +207,7 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
 
         <div className="space-y-2">
           <SectionLabel>{t('settings:tweetLanguage.title')}</SectionLabel>
-          <div className="grid grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {TWEET_LANGUAGES.map((code) => (
               <LanguageOption
                 key={code}

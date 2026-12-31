@@ -119,7 +119,20 @@
 - 记录：2026-12-30（Vibench #2，中文化之前就有）
 - 401 会触发登录状态重查，登录页重新加载，错误随之丢失。文案 `errors:invalid_password` 已备好，只差显示。
 
+## Web：发版后更新提示可能晚到 4 小时，Cloudflare 缓存了 `sw.js`
+
+- 记录：2026-12-30（中文版上线时实测，之前就有）
+- 源站返回 `/sw.js` 时没有 `Cache-Control`，Cloudflare 按 `max-age=14400` 缓存。容器换新后，边缘节点仍返回旧的 `sw.js`，装过的网页查不到新版，一直显示旧界面，直到缓存过期。`/` 不被缓存（`cf-cache-status: DYNAMIC`）。
+- 核对：`curl -sI https://condenser.reorx.com/sw.js` 看 `cf-cache-status` 和 `age`，再比对 `sw.js` 与首页引用的 `index-*.js` 是否一致。
+- 处理方向：让 `app.py` 的 `SPAStaticFiles` 给 `sw.js` 加 `Cache-Control: no-cache`，上线后复查响应头。临时办法是在 Cloudflare 清除这一个 URL 的缓存。
+
 ## iOS：很长的文章分享成图片时可能整张全黑
 
 - 记录：2026-12-30（Vibench #3，中文化之前就有）
 - 样本里一篇 RSS 长文导出的图高 8193 像素，超过 8192 的上限。推测是按上限缩放后取整多出 1 像素，未证实，先看 `ShareCard.renderScale` 和 `ShareImageGenerator.makeFile`。
+
+## iOS：「界面语言」在模拟器上只打开「设置」首页，真机未验证
+
+- 记录：2026-12-31（`kb/docs/ios.md`「从设置页跳去改语言」）
+- iOS 26.5 模拟器上点这一行，停在「设置」首页，要自己再进 App → Condenser → 语言。语言本身能改，也会生效。
+- 处理方向：先在真机点一次。真机也这样的话，像 Mac 那样把路径写在这一行里。

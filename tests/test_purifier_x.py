@@ -502,7 +502,7 @@ def test_route_failure_is_a_502_page_with_the_original_link_and_no_full_page_off
     _install(monkeypatch, _fx({'code': 404, 'status': None}, 404))
     with TestClient(create_app()) as client:
         _login(client)
-        r = client.get('/p/x.com/jack/status/20')
+        r = client.get('/p/x.com/jack/status/20', headers={'Accept-Language': 'zh-CN'})
         assert r.status_code == 502
         assert 'https://x.com/jack/status/20' in r.text
         assert '整页模式' not in r.text

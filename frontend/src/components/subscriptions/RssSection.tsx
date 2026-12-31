@@ -146,7 +146,7 @@ export function RssSection() {
         )}
         <div className="flex flex-wrap items-center gap-2">
           <form
-            className="flex items-center gap-2"
+            className="flex max-w-full items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               if (url.trim()) subscribe.mutate(url.trim());
@@ -156,7 +156,7 @@ export function RssSection() {
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder={t('subscriptions:rss.urlPlaceholder')}
-              className="h-8 w-64"
+              className="h-8 w-64 min-w-0"
               disabled={disabled}
               aria-label={t('subscriptions:rss.urlLabel')}
             />

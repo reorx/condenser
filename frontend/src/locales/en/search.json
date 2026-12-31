@@ -1,1 +1,25 @@
-{}
+{
+  "title": "Search",
+  "results_one": "{{value}} result",
+  "results_other": "{{value}} results",
+  "placeholder": "Search archive…",
+  "clear": "Clear search",
+  "intro": "Search archived items from Telegram, Hacker News, X, and RSS, including unsubscribed sources.",
+  "allSources": "All sources",
+  "scopeTooltip": "Search one source only",
+  "status": {
+    "all": "All",
+    "unread": "Unread",
+    "saved": "Saved"
+  },
+  "sort": {
+    "newest": "Newest",
+    "relevance": "Relevance",
+    "newestTooltip": "Sorted newest first. Click to sort by relevance.",
+    "relevanceTooltip": "Sorted by relevance. Click to sort newest first."
+  },
+  "unsearchable": "Enter searchable words or numbers",
+  "failed": "Search failed. Please try again.",
+  "noMatch": "No matching results. Try fewer keywords or broader filters.",
+  "end": "End of results"
+}

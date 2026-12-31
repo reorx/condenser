@@ -24,10 +24,17 @@ import { XVerdictDetail } from './XVerdictDetail';
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 text-sm">
-      <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 flex-1 break-words text-foreground/90">{children}</dd>
-    </div>
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 break-words text-foreground/90">{children}</dd>
+    </>
+  );
+}
+
+/** Two columns, the first as wide as its longest label (English ones run past 64px). */
+function DetailList({ children }: { children: ReactNode }) {
+  return (
+    <dl className="grid grid-cols-[minmax(4rem,max-content)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">{children}</dl>
   );
 }
 
@@ -49,7 +56,7 @@ export function ItemDetailInfo({ item, sub }: Props) {
     const fwdName = fwd?.from_channel_name || fwd?.from_user_name || fwd?.post_author || null;
     const title = sub ? channelName(sub) : channelName(msg.channel);
     return (
-      <dl className="space-y-1.5">
+      <DetailList>
         <DetailRow label={t('detail:label.channel')}>
           <span className="inline-flex items-center gap-1.5">
             <ChannelAvatar channelId={msg.channel_id} name={title} className="size-4 text-[8px]" />
@@ -68,14 +75,14 @@ export function ItemDetailInfo({ item, sub }: Props) {
         )}
         {msg.media_items.length > 0 && <DetailRow label={t('detail:label.media')}>{t('detail:value.mediaCount', { count: msg.media_items.length })}</DetailRow>}
         <DetailRow label={t('detail:label.itemId')}>{item.key}</DetailRow>
-      </dl>
+      </DetailList>
     );
   }
 
   if (tweet) {
     const m = tweet.metrics;
     return (
-      <dl className="space-y-1.5">
+      <DetailList>
         <DetailRow label={t('detail:label.author')}>
           <span className="inline-flex items-center gap-1.5">
             <XAvatar handle={tweet.author_handle} name={tweet.author_name} className="size-4 text-[8px]" />
@@ -130,13 +137,13 @@ export function ItemDetailInfo({ item, sub }: Props) {
           </DetailRow>
         )}
         <DetailRow label={t('detail:label.itemId')}>{item.key}</DetailRow>
-      </dl>
+      </DetailList>
     );
   }
 
   if (rss) {
     return (
-      <dl className="space-y-1.5">
+      <DetailList>
         <DetailRow label={t('detail:label.feed')}>
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <RssGlyph className="size-4" />
@@ -158,13 +165,13 @@ export function ItemDetailInfo({ item, sub }: Props) {
           <span className="break-all text-muted-foreground">{rss.feed_url}</span>
         </DetailRow>
         <DetailRow label={t('detail:label.itemId')}>{item.key}</DetailRow>
-      </dl>
+      </DetailList>
     );
   }
 
   if (!hn) return null;
   return (
-    <dl className="space-y-1.5">
+    <DetailList>
       <DetailRow label={t('detail:label.source')}>
         <span className="inline-flex items-center gap-1.5">
           <HnGlyph className="size-4 text-[8px]" />
@@ -200,6 +207,6 @@ export function ItemDetailInfo({ item, sub }: Props) {
       )}
       {hn.domain && <DetailRow label={t('detail:label.domain')}>{hn.domain}</DetailRow>}
       <DetailRow label={t('detail:label.itemId')}>{item.key}</DetailRow>
-    </dl>
+    </DetailList>
   );
 }

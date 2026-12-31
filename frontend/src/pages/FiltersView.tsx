@@ -70,7 +70,7 @@ export function FiltersView() {
           <Spinner className="size-5 text-muted-foreground" />
         </div>
       ) : groups.length === 0 ? (
-        <div className="px-4 py-16 text-center text-sm text-muted-foreground">
+        <div className="px-4 py-16 text-center text-sm text-balance text-muted-foreground">
           <p>{t('filters:empty')}</p>
           <p className="mt-1 text-xs">
             <Trans i18nKey="filters:emptyHint" components={{ b: <span className="font-medium" /> }} />

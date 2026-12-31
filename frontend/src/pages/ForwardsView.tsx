@@ -33,7 +33,7 @@ export function ForwardsView() {
       )}
 
       {query.isError && (
-        <div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
+        <div className="flex flex-col items-center gap-3 px-6 py-16 text-center text-sm text-muted-foreground">
           <p>{t('timeline:forwardLog.loadFailed')}</p>
           <button className="underline" onClick={() => query.refetch()}>
             {t('retry')}
@@ -42,7 +42,7 @@ export function ForwardsView() {
       )}
 
       {query.data && entries.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-24 text-center text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 px-6 py-24 text-center text-balance text-muted-foreground">
           <Repeat2 className="size-8" />
           <p className="text-sm">{t('timeline:forwardLog.empty')}</p>
         </div>

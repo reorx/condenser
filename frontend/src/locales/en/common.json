@@ -1,13 +1,38 @@
 {
+  "cancel": "Cancel",
+  "retry": "Retry",
+  "save": "Save",
+  "confirm": "Confirm",
+  "close": "Close",
+  "previous": "Previous",
+  "next": "Next",
+  "showAll": "Show all",
+  "somethingWentWrong": "Something went wrong. Please try again.",
+  "notifications": "Notifications",
+  "today": "Today",
+  "yesterday": "Yesterday",
   "dateFormat": {
     "day": "EEE, MMM d",
     "monthDay": "MMM d",
     "full": "MMM d, yyyy · HH:mm"
   },
-  "languageName": {
+  "displayLanguageName": {
     "zh": "中文",
+    "en": "English"
+  },
+  "languageName": {
+    "zh": "Chinese",
     "en": "English",
-    "ja": "日本語",
-    "ko": "한국어"
+    "ja": "Japanese",
+    "ko": "Korean"
+  },
+  "channel": {
+    "unknown": "Unknown channel",
+    "numbered": "Channel {{id}}"
+  },
+  "appUpdate": {
+    "title": "Update available",
+    "description": "Click \"Update\" to load the latest version.",
+    "action": "Update"
   }
 }

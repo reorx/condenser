@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import re
 
-RELEASED = {'zh'}
+RELEASED = {'zh', 'en'}
 LOCALES = Path(__file__).with_name('locales')
 CATALOGS = {lang: json.loads((LOCALES / f'{lang}.json').read_text()) for lang in ('zh', 'en')}
 VARIABLE = re.compile(r'\{\{\s*([\w.]+)\s*\}\}')

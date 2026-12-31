@@ -16,12 +16,12 @@ React Router v7, pnpm. Read module comments before editing and
   when specific to one feature. Keep distinct siblings (sidebar rows, `Lightbox` and `XLightbox`)
   separate to avoid excessive props. Exclude generated `components/ui/` from the inventory,
   import as `@/components/ui/<name>`.
-- **No copy in components.** Add a key to `src/locales/zh/<namespace>.json` (named for its meaning,
+- **No copy in components.** Add a key to both `src/locales/zh/<namespace>.json` and `src/locales/en/` (Chinese first, named for its meaning,
   terms from the [glossary](../kb/docs/glossary.md)), then `t('namespace:key')` or `<Trans>`, both from
   `@/lib/i18n`, while rendering. Module-level tables store the key. Whole sentences with `{{name}}`,
   counts as `key_other` read through `t('key', { count })`. A wrong key fails `pnpm build`. Check with
-  `pnpm i18n:lint` and, from root, `uv run scripts/i18n_check.py --surface web --langs zh`.
-  Tests expect `t('…')`, not literals.
+  `pnpm i18n:lint` and, from root, `uv run scripts/i18n_check.py --surface web --langs zh,en`.
+  Tests expect `t('…')`, not literals. English runs longer, so check both languages at 390px.
 - Behavior changes usually need the [Swift counterpart](../kb/docs/ios.md) updated too.
   Check the twins named in the inventory.
 - Read the [Telegram card tree](../kb/docs/timeline-message-box-components.md) before restructuring
@@ -37,7 +37,7 @@ React Router v7, pnpm. Read module comments before editing and
 - **Preview harness** at `/preview.html` runs in dev without backend or auth.
   `src/preview/main.tsx` provides theme, unread indicator and query client.
   `PreviewApp.tsx` adds the detail-pane provider, the gallery and a theme / unread / language toolbar
-  (`?lang=en` works before English is open to readers).
+  (`?lang=en`).
   Add a case there for the state you are checking. `mocks.ts` has `makeMsg`, `makeItem`,
   `makeHnItem`, `makeXItem`, `makeRssItem`. Avatars 404 into initials there, as expected.
 - To check **Vibe Reader without the extension**, use the harness bridge. Posting

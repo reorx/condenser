@@ -26,10 +26,10 @@ SwiftUI 阅读端（iOS 18+ 和 Mac Catalyst），Telegram / HN / X / RSS 各有
 - 新增权限在 project.yml 补 usage description，下次提审可见。新增文件时间戳、磁盘容量、
   系统启动时间等 required-reason API 时同步补 `Condenser/PrivacyInfo.xcprivacy`（现仅 UserDefaults）。
 - 界面文字先在 `Localizable.xcstrings`（app 或 Kit 各一份）加键，代码用生成的符号
-  （`login.server` → `Text(.loginServer)`），一句话整句入库，不拼接。`TextField`、`LabeledContent`、`Tab`
+  （`login.server` → `Text(.loginServer)`），中英文都写，一句话整句入库，不拼接。`TextField`、`LabeledContent`、`Tab`
   用 `label` 闭包传文字。有意不翻译的用 `Text(verbatim:)`。还没定稿的文案 state 填 `needs_review`。
-  改完在仓库根目录跑 `uv run scripts/i18n_check.py --surface ios --langs zh`。
-  语言声明现有三处临时设置，见 [界面文字与语言](../kb/docs/ios.md#界面文字与语言2026-12-30)。
+  改完在仓库根目录跑 `uv run scripts/i18n_check.py --surface ios --langs zh,en`。
+  界面跟随哪种语言、怎样换，见 [界面文字与语言](../kb/docs/ios.md#界面文字与语言2026-12-30)。
 - App Icon 与 PWA 同设计。从主检出的 `ios/` 看，改图先改 `../tmp/make_pwa_icons.py`，
   再同步 `../tmp/make_ios_appicon.py`。
 

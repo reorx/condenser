@@ -1,1 +1,66 @@
-{}
+{
+  "title": "Settings",
+  "description": "Manage your account, reading preferences, and authorized devices.",
+  "telegram": {
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "connect": "Connect Telegram",
+    "disconnect": "Disconnect Telegram",
+    "disconnectTitle": "Disconnect Telegram?",
+    "disconnectDescription": "After disconnecting, you'll need to sign in with a verification code to receive channel messages again. Your saved items won't be affected.",
+    "disconnectConfirm": "Disconnect"
+  },
+  "displayLanguage": {
+    "title": "Display language",
+    "system": "System"
+  },
+  "contentLanguage": {
+    "title": "Summary & forward language",
+    "hint": "Shared across all devices. Only applies to newly generated AI summaries and captions when you forward items.",
+    "saveFailed": "Couldn't save summary & forward language"
+  },
+  "tweetLanguage": {
+    "title": "Tweet language filter",
+    "hint": "When language filtering is on for X For You, only new tweets in the selected languages are kept. If none are selected or the language can't be detected, tweets aren't filtered.",
+    "saveFailed": "Couldn't save tweet language filter"
+  },
+  "appearance": {
+    "title": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "unreadMarker": {
+    "title": "Unread marker",
+    "divider": "Divider",
+    "dot": "Dot"
+  },
+  "forwardChannel": {
+    "title": "Forward channel",
+    "placeholder": "@channel or t.me link",
+    "hint": "Forwarded items are posted to this Telegram channel. Clear and save to remove.",
+    "saved": "Forward channel saved",
+    "saveFailed": "Couldn't save forward channel"
+  },
+  "vibeReader": {
+    "linked": "Connected · Linked",
+    "unlinked": "Connected · Link off",
+    "versionMismatch": "Connected · Protocol mismatch (v{{version}})",
+    "notDetected": "Extension not detected",
+    "switchLabel": "Vibe Reader link",
+    "hint": "When linked, links opened here are automatically summarized in the Vibe Reader sidebar. The extension remembers this setting."
+  },
+  "devices": {
+    "title": "Authorized devices",
+    "lastActive": "Last active {{when}}",
+    "neverUsed": "Never used",
+    "revoke": "Revoke",
+    "revokeFailed": "Couldn't revoke device",
+    "empty": "No authorized devices",
+    "revokeTitle": "Revoke access for \"{{name}}\"?",
+    "genericName": "this device",
+    "revokeDescription": "This device will immediately lose access and must be re-authorized to sign in again.",
+    "revokeConfirm": "Revoke"
+  },
+  "lockApp": "Lock app"
+}
